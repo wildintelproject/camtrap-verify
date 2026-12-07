@@ -390,6 +390,12 @@ To move a session, open it on the species index and press **Export session**: yo
 
 The photos and the CamtrapDP are not in the ZIP, so the app must find them on the new computer. If it cannot, a **Fix links** notice appears (also after moving the data on the same computer): choose the CamtrapDP folder and, if needed, the photos folder. The folder must hold the same dataset (same `deployments.csv`) or the app refuses it. If you already used that dataset on this computer, the folders are found automatically. The results files are regenerated from your decisions.
 
+### Changing the data folders or the reviewer
+
+On the species index, **Data folders…** opens the same dialog at any time, for example when the photos folder is wrong. The notice about missing photos also appears when the `filePath` values are web addresses (e.g. TRAPPER) and the photos are not in the folder you chose.
+
+**Classified by** is shown under the session name; press **✎** to change it, for instance when you continue a colleague's session. There is one value per session, so list every reviewer in it. An empty value goes back to `expert_review`, and the verified CamtrapDP is rebuilt with the new value.
+
 ## 6. Species Index
 
 After setup (or when resuming a session), you arrive at the **Species Index** — an overview of all target species and their review progress.
@@ -510,12 +516,12 @@ When you review one species you will sometimes see a clear animal of **another t
 | You do | Effect on the detection histories |
 |---|---|
 | Confirm the species you are reviewing | It is a detection (1) for that species and occasion. |
-| Click another species in the panel | If the classifier had flagged that species at that location and occasion, it is a **verified detection (1)** of it. If it had **not** (the button reads *no candidates here: recorded apart*), the confirmation recovers a classifier miss, and such misses are found only where other target species are being reviewed, so counting them would make detection differ among sites for a reason unrelated to the classifier: it is kept apart (`added` in `cell_status_<sp>.csv`, `added_cells` in `verification_summary.csv`, and `dethist_verified_with_additions_<sp>.csv`), and Results lists them. In both cases its rounds for that occasion are skipped, and the verified CamtrapDP marks that photo's observation of the species as human-confirmed, or adds one (`observationID` ending in `_expert`, tagged `camtrapverify:confirmed`, plus `camtrapverify:added` when kept apart). |
+| Click another species in the panel | If the classifier had flagged that species at that location and occasion, it is a **verified detection (1)** of it. If it had **not** (the button reads *not flagged here by the classifier: kept apart*), the confirmation recovers a classifier miss, and such misses are found only where other target species are being reviewed, so counting them would make detection differ among sites for a reason unrelated to the classifier: it is kept apart (`added` in `cell_status_<sp>.csv`, `added_cells` in `verification_summary.csv`, and `dethist_verified_with_additions_<sp>.csv`), and Results lists them. In both cases its rounds for that occasion are skipped, and the verified CamtrapDP marks that photo's observation of the species as human-confirmed, or adds one (`observationID` ending in `_expert`, tagged `camtrapverify:confirmed`, plus `camtrapverify:added` when kept apart). |
 | Reject an event and type its *actual species* | **Nothing changes in the histories.** The actual species is only recorded (`rejection_corrections.csv`, the false-positive table). It is not counted as a detection of that species. |
 
 So to count another species as present, use the panel; typing the actual species of a rejection never does. Undoing leaves no trace in the outputs (they are rebuilt when you open Results).
 
-If you confirm another species from a photo of an event and then mark that same event *Confirmed* or *Unsure*, the large view reminds you that this is right only if the photo has animals of both species (if the photo shows a single animal, the decision here should be *Rejected*) and stays on the card until you press the same decision again. A species already confirmed in that occasion, in its own review or from another detection event, is shown grey and cannot be changed from this photo. Confirmations are stored in `decisions/cross_<species>.csv`.
+If you confirm another species from a photo of an event and then mark that same event *Confirmed* or *Unsure*, the large view reminds you that this is right only if the photo has animals of both species (if the photo shows a single animal, the decision here should be *Rejected*) and stays on the card until you press the same decision again. A species already confirmed in that occasion, in its own review or from another detection event, is shown grey and cannot be changed from this photo. The same happens with a confirmation made from this photo while you were reviewing a different species (a photo can be a candidate of several species): the button reads *confirmed while reviewing* followed by that species, and it can only be undone from its review. Confirmations are stored in `decisions/cross_<species>.csv`.
 
 ### Unsure cases and pending expert review
 
