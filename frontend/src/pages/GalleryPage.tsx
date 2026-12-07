@@ -99,7 +99,7 @@ export default function GalleryPage() {
   const chosenRepRef = useRef<Record<string, string>>({})     // cell key -> event confirmed while looking at it
   const [recordRejection, setRecordRejection] = useState(false)
   const [showBoxes, setShowBoxes] = useState<boolean>(() => {
-    try { return localStorage.getItem('camtrapShowBoxes') !== '0' } catch { return true }
+    try { return localStorage.getItem('camtrapShowBoxes') === '1' } catch { return false }
   })
   function toggleBoxes(on: boolean) {
     setShowBoxes(on)
