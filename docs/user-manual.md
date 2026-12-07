@@ -541,11 +541,11 @@ The values are saved in `rejection_corrections.csv` in the session folder. From 
 
 ### Bounding boxes
 
-When the data say where the animal is in the photo, the review **draws a box around the animal being verified**, on the cards and in the large view. This matters when a photo contains several animals or labels: the box shows which one you are asked about.
+When the data say where the animal is in the photo, the review can **draw a box around the animal being verified**, on the cards and in the large view. The boxes are **off by default**. This matters when a photo contains several animals or labels: the box shows which one you are asked about.
 
 - The **amber** box with a dark outline is the box of the species you are reviewing (the one the classifier is most confident about). If the photo has other boxes of the **same species** (several animals), they are drawn thinner and lighter. Boxes of **other species** in the same photo are not drawn: the same photo shows a different box in the review of each species.
 - The box is part of the picture that is shown, so it stays in place when you zoom, rotate, invert or enlarge the photo.
-- Use the **Show boxes** checkbox at the top of the gallery to hide or show them (it appears only when the data have boxes, and the choice is remembered). The files on disk are never changed.
+- Tick the **Show boxes** checkbox at the top of the gallery to show them, and untick it to hide them (it appears only when the data have boxes, and the choice is remembered in the browser). The files on disk are never changed.
 - If a photo has **no box**, nothing is drawn. Photos that the app loads from a remote server (for example some Trapper links) are shown without boxes.
 
 Where the boxes come from: the CamtrapDP columns `bboxX`, `bboxY`, `bboxWidth` and `bboxHeight` of `observations.csv`, which give the top-left corner and the size of the box as **fractions of the image width and height (0 to 1)**. They are read from a CamtrapDP folder and from a *Custom CSV* that has columns with those same names. The DeepFaune CSV format has no boxes, so photos imported from it are shown without them. Boxes that are missing, not numbers, empty or outside the image are ignored.
