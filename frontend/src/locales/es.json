@@ -445,7 +445,7 @@
   "classified_by": {
     "label": "Clasificado por",
     "edit": "Cambiar quién figura en classifiedBy",
-    "placeholder": "p. ej. Jennifer R.; Santiago G.",
+    "placeholder": "p. ej. Ana P.; Luis M.",
     "hint": "Se escribe en classifiedBy de cada observación confirmada del CamtrapDP verificado. Es un único valor por sesión: si la revisaron varias personas, pon a todas."
   },
   "relink": {

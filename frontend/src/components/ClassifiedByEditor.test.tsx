@@ -15,16 +15,16 @@ const edit = () => screen.getByRole('button', { name: 'Change who is credited as
 
 describe('ClassifiedByEditor', () => {
   it('saves with Enter and shows the value the server kept', async () => {
-    api.setClassifiedBy.mockResolvedValue({ classified_by: 'Jennifer R.; Santiago G.' })
+    api.setClassifiedBy.mockResolvedValue({ classified_by: 'Ana P.; Luis M.' })
     const onChanged = vi.fn()
-    render(<ClassifiedByEditor value="Jennifer R." onChanged={onChanged} />)
-    expect(screen.getByTestId('classified-by')).toHaveTextContent('Jennifer R.')
+    render(<ClassifiedByEditor value="Ana P." onChanged={onChanged} />)
+    expect(screen.getByTestId('classified-by')).toHaveTextContent('Ana P.')
     await userEvent.click(edit())
     const box = screen.getByRole('textbox')
-    expect(box).toHaveValue('Jennifer R.')
-    await userEvent.type(box, ';  Santiago G.{Enter}')
-    await waitFor(() => expect(onChanged).toHaveBeenCalledWith('Jennifer R.; Santiago G.'))
-    expect(api.setClassifiedBy).toHaveBeenCalledWith('Jennifer R.;  Santiago G.')
+    expect(box).toHaveValue('Ana P.')
+    await userEvent.type(box, ';  Luis M.{Enter}')
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith('Ana P.; Luis M.'))
+    expect(api.setClassifiedBy).toHaveBeenCalledWith('Ana P.;  Luis M.')
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 

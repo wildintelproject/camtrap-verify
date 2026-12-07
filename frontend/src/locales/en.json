@@ -445,7 +445,7 @@
   "classified_by": {
     "label": "Classified by",
     "edit": "Change who is credited as classifiedBy",
-    "placeholder": "e.g. Jennifer R.; Santiago G.",
+    "placeholder": "e.g. Ana P.; Luis M.",
     "hint": "Written to classifiedBy of every observation confirmed in the verified CamtrapDP. One value per session: if several people reviewed it, list them all."
   },
   "relink": {
