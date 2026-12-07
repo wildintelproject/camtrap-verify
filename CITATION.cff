@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "CamTrap Verify: an open tool for targeted verification of AI and citizen-science camera-trap classifications"
+abstract: >-
+  Open-source web application to review and validate species detections made by
+  AI classifiers or citizen-science platforms on camera-trap data in CamtrapDP
+  format. Detection events are reviewed in rounds, highest confidence first, for
+  each site, sampling occasion and species, and the results are exported as a
+  verified CamtrapDP package with detection histories for occupancy models.
+authors:
+  - family-names: "Fernández de Viana"
+    given-names: "Iñaki"
+    affiliation: "University of Huelva"
+    orcid: "https://orcid.org/0000-0002-9689-8884"
+  - family-names: "Santoro"
+    given-names: "Simone"
+    affiliation: "University of Huelva"
+    orcid: "https://orcid.org/0000-0003-0986-3278"
+  - family-names: "Gutiérrez-Zapata"
+    given-names: "Santiago"
+    affiliation: "University of Huelva"
+    orcid: "https://orcid.org/0000-0002-9162-4331"
+version: "0.6.0"
+license: GPL-3.0-or-later
+repository-code: "https://github.com/wildintelproject/wildintel-trapverify"
+keywords:
+  - camera traps
+  - CamtrapDP
+  - species classification
+  - expert verification
+  - occupancy modelling
+  - citizen science
