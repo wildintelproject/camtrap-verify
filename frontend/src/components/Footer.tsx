@@ -27,7 +27,7 @@ export default function Footer() {
           </a>
           <a
             className={iconLink}
-            href="https://github.com/wildintelproject/wildintel-trapverify"
+            href="https://github.com/wildintelproject/camtrap-verify"
             target="_blank"
             rel="noopener noreferrer"
             title={t('footer.github')}

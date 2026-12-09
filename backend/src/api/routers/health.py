@@ -3,7 +3,7 @@ from fastapi import APIRouter
 
 router = APIRouter(tags=["health"])
 
-_GITHUB_RELEASES = "https://api.github.com/repos/wildintelproject/wildintel-trapverify/releases/latest"
+_GITHUB_RELEASES = "https://api.github.com/repos/wildintelproject/camtrap-verify/releases/latest"
 
 
 def _current_version() -> str:

@@ -9,7 +9,7 @@ import type { McResult } from '../types'
  */
 
 const METHODS = ['raw', 'levels', 'levels_calibrated', 'learned', 'learned_context'] as const
-const DOCS_URL = 'https://wildintelproject.github.io/wildintel-trapverify/multiclassifier/'
+const DOCS_URL = 'https://wildintelproject.github.io/camtrap-verify/multiclassifier/'
 // Species with fewer reference cells than this are not filtered (PipelineConfig.min_ref_cells).
 const MIN_REF_CELLS = 100
 

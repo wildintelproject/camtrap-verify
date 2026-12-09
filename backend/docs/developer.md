@@ -47,8 +47,8 @@ backend/
 ## Setting up the development environment
 
 ```bash
-git clone https://github.com/wildintelproject/wildintel-trapverify.git
-cd wildintel-trapverify/backend
+git clone https://github.com/wildintelproject/camtrap-verify.git
+cd camtrap-verify/backend
 
 # Install all dependencies (including dev group) and register the CLI
 uv sync
@@ -254,7 +254,7 @@ Source files are in `backend/docs/`. The MkDocs configuration is `backend/mkdocs
 
 ### Reporting issues
 
-Open a [GitHub Issue](https://github.com/wildintelproject/wildintel-trapverify/issues) with:
+Open a [GitHub Issue](https://github.com/wildintelproject/camtrap-verify/issues) with:
 
 - CamTrap Verify version (`uv run cli --version` once implemented)
 - OS and Python version

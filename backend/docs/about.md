@@ -58,6 +58,6 @@ If you use CamTrap Verify in your research, please cite:
 
 ## Contact and contributions
 
-- **Issues and feature requests**: [GitHub Issues](https://github.com/wildintelproject/wildintel-trapverify/issues)
+- **Issues and feature requests**: [GitHub Issues](https://github.com/wildintelproject/camtrap-verify/issues)
 - **Pull requests**: see the [Developer guide](developer.md)
 - **Project website**: [wildintel.eu](https://wildintel.eu/)

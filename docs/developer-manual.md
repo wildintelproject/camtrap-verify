@@ -63,7 +63,7 @@ In **development mode**, the Vite dev server runs on port 5173 and proxies `/api
 ## 3. Project Structure
 
 ```
-wildintel-trapverify/
+camtrap-verify/
 ├── backend/
 │   ├── src/
 │   │   ├── api/
@@ -112,8 +112,8 @@ wildintel-trapverify/
 ### Clone and install
 
 ```bash
-git clone https://github.com/your-org/wildintel-trapverify.git
-cd wildintel-trapverify
+git clone https://github.com/your-org/camtrap-verify.git
+cd camtrap-verify
 uv sync --group dev        # installs Python deps + dev tools (mkdocs, pyinstaller…)
 cd frontend && npm install # installs Node deps
 cd ..
@@ -365,8 +365,8 @@ All HTTP calls go through `frontend/src/api.ts`. The base URL is `/api` in produ
 5. Run the frontend linter: `uv run cli frontend lint`.
 6. Open a pull request against `development` (releases are merged from `development` into `main`).
 
-See also [`CONTRIBUTING.md`](https://github.com/wildintelproject/wildintel-trapverify/blob/main/CONTRIBUTING.md), the
-[Code of Conduct](https://github.com/wildintelproject/wildintel-trapverify/blob/main/CODE_OF_CONDUCT.md) and
+See also [`CONTRIBUTING.md`](https://github.com/wildintelproject/camtrap-verify/blob/main/CONTRIBUTING.md), the
+[Code of Conduct](https://github.com/wildintelproject/camtrap-verify/blob/main/CODE_OF_CONDUCT.md) and
 [Maintenance and support](maintenance.md).
 
 ### Commit style

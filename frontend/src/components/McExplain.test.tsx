@@ -53,6 +53,6 @@ describe('McHowItWorks', () => {
     await user.click(screen.getByRole('button', { name: /How the new probability is calculated/ }))
     expect(screen.getByText(/It is the product of two parts/)).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(5)
-    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://wildintelproject.github.io/wildintel-trapverify/multiclassifier/')
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://wildintelproject.github.io/camtrap-verify/multiclassifier/')
   })
 })

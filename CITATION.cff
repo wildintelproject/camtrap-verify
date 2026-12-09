@@ -23,7 +23,7 @@ authors:
     orcid: "https://orcid.org/0000-0002-9162-4331"
 version: "0.6.0"
 license: GPL-3.0-or-later
-repository-code: "https://github.com/wildintelproject/wildintel-trapverify"
+repository-code: "https://github.com/wildintelproject/camtrap-verify"
 keywords:
   - camera traps
   - CamtrapDP

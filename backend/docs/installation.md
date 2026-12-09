@@ -6,13 +6,13 @@ CamTrap Verify can be installed from **pre-built binaries** (recommended for end
 
 ## Option A — Pre-built binaries
 
-Binary releases are available on the [GitHub Releases](https://github.com/wildintelproject/wildintel-trapverify/releases) page. No Python or Node.js installation is required.
+Binary releases are available on the [GitHub Releases](https://github.com/wildintelproject/camtrap-verify/releases) page. No Python or Node.js installation is required.
 
 === "Linux (.deb — Debian / Ubuntu)"
 
     ```bash
     # Download the latest release
-    wget https://github.com/wildintelproject/wildintel-trapverify/releases/latest/download/camtrap-verify-backend_0.1.0_amd64.deb
+    wget https://github.com/wildintelproject/camtrap-verify/releases/latest/download/camtrap-verify-backend_0.1.0_amd64.deb
 
     # Install
     sudo apt install ./camtrap-verify-backend_0.1.0_amd64.deb
@@ -25,7 +25,7 @@ Binary releases are available on the [GitHub Releases](https://github.com/wildin
 
     ```bash
     # Download the latest release
-    wget https://github.com/wildintelproject/wildintel-trapverify/releases/latest/download/camtrap-verify-backend-0.1.0-1.x86_64.rpm
+    wget https://github.com/wildintelproject/camtrap-verify/releases/latest/download/camtrap-verify-backend-0.1.0-1.x86_64.rpm
 
     # Install
     sudo dnf localinstall camtrap-verify-backend-0.1.0-1.x86_64.rpm
@@ -36,7 +36,7 @@ Binary releases are available on the [GitHub Releases](https://github.com/wildin
 
 === "Windows"
 
-    1. Download `camtrap-verify-backend-0.1.0-windows-x64.exe` from [GitHub Releases](https://github.com/wildintelproject/wildintel-trapverify/releases/latest).
+    1. Download `camtrap-verify-backend-0.1.0-windows-x64.exe` from [GitHub Releases](https://github.com/wildintelproject/camtrap-verify/releases/latest).
     2. Double-click the `.exe`. The server starts and opens the interface in your default browser automatically.
 
 !!! note "Firewall prompt on Windows"
@@ -78,8 +78,8 @@ See [Configuration](configuration.md) for all available options.
 ### Clone and install
 
 ```bash
-git clone https://github.com/wildintelproject/wildintel-trapverify.git
-cd wildintel-trapverify/backend
+git clone https://github.com/wildintelproject/camtrap-verify.git
+cd camtrap-verify/backend
 
 # Install dependencies and register the CLI
 uv sync
@@ -142,7 +142,7 @@ curl http://localhost:8765/api/health
 
 === "Binary"
 
-    Download and reinstall the new package from [GitHub Releases](https://github.com/wildintelproject/wildintel-trapverify/releases).
+    Download and reinstall the new package from [GitHub Releases](https://github.com/wildintelproject/camtrap-verify/releases).
 
 === "From source"
 

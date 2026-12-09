@@ -4,13 +4,16 @@ WildINTEL project provides up-to-date release notes for the CamTrap Verify appli
 document contains information about recent changes, including new features, bug fixes, and improvements. It is intended to 
 help users and developers understand the evolution of the project over time. 
 
-You can download the latest version of CamTrap Verify from the [releases page](https://github.com/wildintelproject/wildintel-trapverify/releases).
+You can download the latest version of CamTrap Verify from the [releases page](https://github.com/wildintelproject/camtrap-verify/releases).
 
-To report a bug or request a new feature, please open an [issue](https://github.com/wildintelproject/wildintel-trapverify/issues).
+To report a bug or request a new feature, please open an [issue](https://github.com/wildintelproject/camtrap-verify/issues).
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),  and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Upcoming release
+
+#### Changed
+- **The repository is now `wildintelproject/camtrap-verify`** (it was `wildintelproject/wildintel-trapverify`), to match the name of the application. GitHub redirects the old address (web, `git clone`, issues, releases); the documentation site moves to `https://wildintelproject.github.io/camtrap-verify/`. Update your remote with `git remote set-url origin https://github.com/wildintelproject/camtrap-verify.git`.
 
 #### Added
 - **Change the data folders and *Classified by* from the session page**: **Data folders…** is always available, and *Classified by* can be edited with **✎** (`PUT /api/session/classified-by`; empty goes back to `expert_review`). The verified CamtrapDP is rebuilt with the new value.
@@ -92,7 +95,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 **Note:** The information in past release notes may have been superseded by newer releases. Please refer to the latest release for the most up-to-date information.
 
-### [0.4.2](https://github.com/wildintelproject/wildintel-trapverify/compare/v0.4.1...v0.4.2) - 2026-08-18
+### [0.4.2](https://github.com/wildintelproject/camtrap-verify/compare/v0.4.1...v0.4.2) - 2026-08-18
 
 #### Fixed
 - Gallery images whose `filePath` is a remote URL (e.g. a TRAPPER export) are now resolved locally first when an **Images directory** is set — the structured `image_base_dir/deploymentID/fileName` lookup used to only apply to local `filePath` values, so a remote-but-already-downloaded photo always hit the network proxy and 404'd for anyone without access to the source server.
@@ -103,9 +106,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 #### Changed
 - User manual refreshed throughout: Setup Wizard steps 1–4, Species Index, Image Gallery and Results sections now match the current UI (updated terminology, new/removed fields, missing screenshots added), including a new explanation of how image paths are resolved and in what order.
 
-**Full Changelog:** [`v0.4.1...v0.4.2`](https://github.com/wildintelproject/wildintel-trapverify/compare/v0.4.1...v0.4.2)
+**Full Changelog:** [`v0.4.1...v0.4.2`](https://github.com/wildintelproject/camtrap-verify/compare/v0.4.1...v0.4.2)
 
-### [0.4.1](https://github.com/wildintelproject/wildintel-trapverify/compare/v0.4.0...v0.4.1) - 2026-07-30
+### [0.4.1](https://github.com/wildintelproject/camtrap-verify/compare/v0.4.0...v0.4.1) - 2026-07-30
 
 #### Added
 - `scripts/anonymize_repo.py`: exports an anonymized snapshot of the repo (via `git archive`, so no commit history or author metadata) for double-blind review. Strips author names/emails, this repo's own GitHub URLs, project branding, and funding/grant identifiers using the redaction map in `scripts/anonymize_repo.config.json`; genuinely external dependencies (fastapi, pandas, ...) are left alone, but `wildintel-trapper-sdk` -- another WildINTEL repo, not a third-party package -- is vendored and anonymized locally too via `--vendor wildintel-trapper-sdk=<path>#<ref>` (`scripts/anonymize_trapper_sdk.config.json`), with `uv.lock` regenerated against the vendored copy so the exported app still builds and runs. The tooling's own config (which would otherwise contain the real org/repo URL as literal data) is excluded from the snapshot outright rather than relying on self-redaction, and a hard `verify_no_leaks()` gate aborts the run (no zip produced) if any real value from either redaction map is found anywhere in the output. Also rebuilds `backend/site/` so the in-app Help button, repointed at the local `/docs/` mount, still resolves to a (now-anonymized) manual instead of leaking the public docs site.
@@ -119,9 +122,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `deployments.csv`/`media.csv`/`observations.csv` are now located via the `path` each resource declares in `datapackage.json` (resolved relative to its own directory) before falling back to the `{name}.csv`/`{name}.csv.gz` naming convention. Packages using non-standard file names, or shipping only gzip-compressed tables (e.g. some Trapper exports), previously failed to load even though the descriptor already pointed at the right files.
 - `uv run cli` (and every subcommand) silently ran `wildintel-trapper-sdk`'s own management CLI instead of this project's: both installed a top-level module literally named `cli`, and since the dependency installs non-editably (a physical `cli.py` in `site-packages/`) while this project installs editably (a meta-path finder, checked after the standard one), the dependency's always won. Renamed this project's own script `cli.py` → `manage.py` (`[project.scripts]` still exposes it as the `cli` command, only the underlying module name changed) so the two can never collide again.
 
-**Full Changelog:** [`v0.4.0...v0.4.1`](https://github.com/wildintelproject/wildintel-trapverify/compare/v0.4.0...v0.4.1)
+**Full Changelog:** [`v0.4.0...v0.4.1`](https://github.com/wildintelproject/camtrap-verify/compare/v0.4.0...v0.4.1)
 
-### [0.4.0](https://github.com/wildintelproject/wildintel-trapverify/compare/v0.3.0...v0.4.0) - 2026-07-27
+### [0.4.0](https://github.com/wildintelproject/camtrap-verify/compare/v0.3.0...v0.4.0) - 2026-07-27
 
 #### Added
 - Optional **Images directory** field in the CamtrapDP setup flow: when provided, relative `filePath` values in `media.csv` are resolved against this directory instead of the parent of the data directory.
@@ -153,9 +156,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `predictionbase`/`scorebase` (DeepFaune's per-image base classifier) now take priority over `top1`/`score` when a CSV has both, matching the reference R tool — previously `top1`/`score` always won, silently ignoring `predictionbase`/`scorebase`.
 - The in-process flat-search file index (used when the *Images directory* option's subfolder search is enabled) is now cleared at the start of every `/api/setup`, so starting a new session no longer risks resolving images against a listing scanned before files were added, moved, or removed on disk.
 
-**Full Changelog:** [`v0.3.0...v0.4.0`](https://github.com/wildintelproject/wildintel-trapverify/compare/v0.3.0...v0.4.0)
+**Full Changelog:** [`v0.3.0...v0.4.0`](https://github.com/wildintelproject/camtrap-verify/compare/v0.3.0...v0.4.0)
 
-### [0.3.0](https://github.com/wildintelproject/wildintel-trapverify/compare/v0.2.0...v0.3.0) - 2026-07-01
+### [0.3.0](https://github.com/wildintelproject/camtrap-verify/compare/v0.2.0...v0.3.0) - 2026-07-01
 
 #### Added
 - German (Deutsch) and Polish (Polski) UI translations.
@@ -173,9 +176,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 #### Fixed
 - Lightbox left/right navigation is now bounded to the current sampling period; up/down arrows switch between sampling periods within the same location.
 
-**Full Changelog:** [`v0.2.0...v0.3.0`](https://github.com/wildintelproject/wildintel-trapverify/compare/v0.2.0...v0.3.0)
+**Full Changelog:** [`v0.2.0...v0.3.0`](https://github.com/wildintelproject/camtrap-verify/compare/v0.2.0...v0.3.0)
 
-### [0.2.0](https://github.com/wildintelproject/wildintel-trapverify/compare/v0.1.0...v0.2.0) - 2026-06-30
+### [0.2.0](https://github.com/wildintelproject/camtrap-verify/compare/v0.1.0...v0.2.0) - 2026-06-30
 
 #### Fixed
 - Documentation links in Navbar and README now point to the correct project website and user manual URLs.
@@ -184,9 +187,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Documentation deployment workflow updated to use `mike` for versioned docs.
 - Previous alias is deleted before deploying a new version with `mike`.
 
-**Full Changelog:** [`v0.1.0...v0.2.0`](https://github.com/wildintelproject/wildintel-trapverify/compare/v0.1.0...v0.2.0)
+**Full Changelog:** [`v0.1.0...v0.2.0`](https://github.com/wildintelproject/camtrap-verify/compare/v0.1.0...v0.2.0)
 
-### [0.1.0](https://github.com/wildintelproject/wildintel-trapverify/releases/tag/v0.1.0) - 2026-06-30
+### [0.1.0](https://github.com/wildintelproject/camtrap-verify/releases/tag/v0.1.0) - 2026-06-30
 
 #### Added
 - Initial release of CamTrap Verify.
@@ -202,4 +205,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - MkDocs documentation site with user manual and developer guide.
 - Docker Compose setup for local development (Caddy + backend + frontend).
 
-**Full Changelog:** [`v0.1.0`](https://github.com/wildintelproject/wildintel-trapverify/releases/tag/v0.1.0)
+**Full Changelog:** [`v0.1.0`](https://github.com/wildintelproject/camtrap-verify/releases/tag/v0.1.0)
