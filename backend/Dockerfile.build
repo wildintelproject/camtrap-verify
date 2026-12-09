@@ -30,7 +30,7 @@ RUN npm run build
 # ── Backend sources ───────────────────────────────────────────────────────────
 # Build context is the repo root so uv can find pyproject.toml + uv.lock
 WORKDIR /build
-COPY pyproject.toml uv.lock ./
+COPY pyproject.toml uv.lock .python-version ./
 COPY backend/ ./
 
 # ── Build PyInstaller binary ──────────────────────────────────────────────────
