@@ -1,10 +1,17 @@
+import SessionNameEditor from '../components/SessionNameEditor'
+import { cleanSpeciesCutoffs } from '../utils/minScore'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import DirectoryPicker from '../components/DirectoryPicker'
+import MultiClassifierForm, { type McParams } from '../components/MultiClassifierForm'
+import OccasionLength from '../components/OccasionLength'
+import { occasionDuration } from '../utils/occasionDuration'
+import { wholeNumber } from '../utils/integer'
 import CsvImportForm from '../components/CsvImportForm'
-import type { RecentSession, WorkflowConfig } from '../types'
+import RelinkDialog from '../components/RelinkDialog'
+import type { RecentSession, RelinkStatus, WorkflowConfig } from '../types'
 
 interface Props { onSetup: () => void; ready: boolean }
 
@@ -17,12 +24,18 @@ const DEFAULT: WorkflowConfig = {
   study_start: '',
   study_end: '',
   occasion_days: 5,
+  occasion_hours: 0,
   total_iterations: 100000,
   gap_seconds: 60,
   min_score: 0.5,
+  min_score_by_species: {},
+  session_name: '',
   include_burst_context: false,
   classified_by: 'expert_review',
   extended_confirmation: false,
+  record_rejection_species: false,
+  review_idle_seconds: 120,
+  review_order: 'score',
 }
 
 const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
@@ -53,6 +66,8 @@ export default function SetupPage({ onSetup, ready }: Props) {
 
   const [step, setStep] = useState(-1)
   const [form, setForm] = useState<WorkflowConfig>(DEFAULT)
+  const hoursMode = (form.occasion_hours ?? 0) > 0     // occasions in hours instead of days
+  const cutoffs = form.min_score_by_species ?? {}      // per-species minimum detection confidence
   const [availableSpecies, setAvailableSpecies] = useState<string[]>([])
   const [selectedSpecies, setSelectedSpecies] = useState<Set<string>>(new Set())
   const [dataRange, setDataRange] = useState<{ min: string; max: string } | null>(null)
@@ -64,7 +79,11 @@ export default function SetupPage({ onSetup, ready }: Props) {
   const [loadingClassProjects, setLoadingClassProjects] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [genError, setGenError] = useState<string | null>(null)
-  const [localFormat, setLocalFormat] = useState<'camtrapdp' | 'deepfaune' | 'csv' | null>(null)
+  const [localFormat, setLocalFormat] = useState<'camtrapdp' | 'deepfaune' | 'csv' | 'multiclassifier' | null>(null)
+  // Dataset made by "Classifiers and reference": period, occasions, gap and minimum confidence
+  // were fixed when it was scored and cannot change here.
+  const [mcLocked, setMcLocked] = useState(false)
+  const [mcFilter, setMcFilter] = useState<string | null>(null)
   const [deepfauneForm, setDeepfauneForm] = useState({ csvPath: '' })
   const [converting, setConverting] = useState(false)
   const [convertError, setConvertError] = useState<string | null>(null)
@@ -80,14 +99,17 @@ export default function SetupPage({ onSetup, ready }: Props) {
   const [sessionSummary, setSessionSummary] = useState<{
     speciesCount: number; resolved: number; total: number; pct: number
   } | null>(null)
+  const [importPickerOpen, setImportPickerOpen] = useState(false)
+  const [pendingRelink, setPendingRelink] = useState<RelinkStatus | null>(null)
   const [recentSessions, setRecentSessions] = useState<RecentSession[]>([])
+  const [renamingDir, setRenamingDir] = useState<string | null>(null)
   const [imageCheck, setImageCheck] = useState<{ total: number; missing: number; permission_denied: number; ambiguous: { fileName: string }[] } | null>(null)
   const [checkingImages, setCheckingImages] = useState(false)
 
   useEffect(() => {
     api.getState().then((s) => {
       if (s.config) {
-        setForm(s.config)
+        setForm({ ...s.config, session_name: '' })      // a new session must not inherit the old name
         setSelectedSpecies(new Set(s.config.target_species))
         setAvailableSpecies(s.config.target_species)
       }
@@ -219,6 +241,28 @@ export default function SetupPage({ onSetup, ready }: Props) {
     return null
   }
 
+  // The combined dataset was scored with its own study period, occasion length and event gap:
+  // the session must use the same ones, and its probabilities are already filtered, so no
+  // minimum confidence is applied.
+  async function afterMcConversion(camtrap_dir: string, p: McParams) {
+    await afterConversion(camtrap_dir)
+    setForm((f) => ({
+      ...f,
+      study_start: p.study_start,
+      study_end: p.study_end,
+      occasion_days: p.occasion_days,
+      occasion_hours: p.occasion_hours ?? 0,
+      gap_seconds: p.gap_seconds,
+      min_score: 0,
+      min_score_by_species: {},
+      image_base_dir: p.images_dir || f.image_base_dir,
+    }))
+    setDataRange({ min: p.study_start, max: p.study_end })
+    setSelectedSpecies(new Set(p.species))
+    setMcLocked(true)
+    setMcFilter(p.filter_mode ?? null)
+  }
+
   async function goNext() {
     let currentDataRange = dataRange
     if (step === 0 && !dataRange && form.camtrap_dir.trim()) {
@@ -242,7 +286,8 @@ export default function SetupPage({ onSetup, ready }: Props) {
     const err = validate(currentDataRange)
     if (err) { setStepError(err); return }
     setStepError(null)
-    setStep((s) => s + 1)
+    // The study period of a combined dataset was set when combining the classifiers: skip that step.
+    setStep((s) => (mcLocked && s + 1 === 2 ? 3 : s + 1))
   }
 
   function goBack() {
@@ -250,11 +295,13 @@ export default function SetupPage({ onSetup, ready }: Props) {
     if (step === 0 && sourceType === 'local' && localFormat !== null) {
       setLocalFormat(null)
       setConvertError(null)
+      setMcLocked(false)
     } else if (step === 0 && sourceType !== null) {
       setSourceType(null)
       setLocalFormat(null)
+      setMcLocked(false)
     } else {
-      setStep((s) => s - 1)
+      setStep((s) => (mcLocked && s - 1 === 2 ? 1 : s - 1))
     }
   }
 
@@ -262,7 +309,11 @@ export default function SetupPage({ onSetup, ready }: Props) {
     setSubmitting(true)
     setStepError(null)
     try {
-      await api.setup({ ...form, target_species: [...selectedSpecies] })
+      await api.setup({
+        ...form,
+        target_species: [...selectedSpecies],
+        min_score_by_species: cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies),
+      })
       onSetup()
       navigate('/species')
     } catch (e) {
@@ -277,9 +328,28 @@ export default function SetupPage({ onSetup, ready }: Props) {
     setLoadingSession(true)
     setSessionError(null)
     try {
-      await api.loadSession(path)
+      const r = await api.loadSession(path)
       onSetup()
-      navigate('/species')
+      if (r.relink?.needs_relink) setPendingRelink(r.relink)
+      else navigate('/species')
+    } catch (e) {
+      setSessionError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoadingSession(false)
+    }
+  }
+
+  // A session exported on another computer ("Export session" on the species index).
+  // Its folders usually need pointing at this computer's.
+  async function handleImportSession(path: string) {
+    setImportPickerOpen(false)
+    setLoadingSession(true)
+    setSessionError(null)
+    try {
+      const r = await api.importSession(path)
+      onSetup()
+      if (r.relink.needs_relink) setPendingRelink(r.relink)
+      else navigate('/species')
     } catch (e) {
       setSessionError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -376,7 +446,8 @@ export default function SetupPage({ onSetup, ready }: Props) {
   function toggleSpecies(sp: string) {
     setSelectedSpecies((prev) => {
       const next = new Set(prev)
-      next.has(sp) ? next.delete(sp) : next.add(sp)
+      if (next.has(sp)) next.delete(sp)
+      else next.add(sp)
       return next
     })
   }
@@ -424,6 +495,13 @@ export default function SetupPage({ onSetup, ready }: Props) {
             )}
           </button>
           <button
+            className="px-6 py-2.5 border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors text-base disabled:opacity-50"
+            onClick={() => setImportPickerOpen(true)}
+            disabled={loadingSession}
+          >
+            {t('transfer.import')}
+          </button>
+          <button
             className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-base flex items-center gap-2"
             onClick={() => setStep(0)}
           >
@@ -455,23 +533,53 @@ export default function SetupPage({ onSetup, ready }: Props) {
             <ul className="list-none p-0 m-0 space-y-1.5">
               {recentSessions.map((s) => (
                 <li key={s.session_dir}>
-                  <button
-                    className="w-full text-left px-3 py-2 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50"
-                    onClick={() => handleLoadSession(s.session_dir)}
-                    disabled={loadingSession}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                        {s.target_species.join(', ') || t('welcome.recent_untitled')}
-                      </span>
-                      <span className="text-xs text-zinc-400 dark:text-zinc-500 flex-shrink-0">
-                        {new Date(s.last_opened).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' })}
-                      </span>
+                  {renamingDir === s.session_dir ? (
+                    <div className="px-3 py-2 rounded border border-blue-400 dark:border-blue-600">
+                      <SessionNameEditor
+                        startEditing
+                        sessionDir={s.session_dir}
+                        name={s.session_name ?? ''}
+                        fallback=""
+                        className="w-full"
+                        onRenamed={() => api.getRecentSessions().then(setRecentSessions).catch(() => {})}
+                        onDone={() => setRenamingDir(null)}
+                      />
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate font-mono mt-1">{s.session_dir}</div>
                     </div>
-                    <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate font-mono mt-0.5">
-                      {s.session_dir}
+                  ) : (
+                    <div className="flex items-stretch gap-1">
+                      <button
+                        className="flex-1 min-w-0 text-left px-3 py-2 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50"
+                        onClick={() => handleLoadSession(s.session_dir)}
+                        disabled={loadingSession}
+                        aria-label={t('session_name.open', { name: s.session_name || s.target_species.join(', ') || s.session_dir })}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                            {s.session_name || s.target_species.join(', ') || t('welcome.recent_untitled')}
+                          </span>
+                          <span className="text-xs text-zinc-400 dark:text-zinc-500 flex-shrink-0">
+                            {new Date(s.last_opened).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' })}
+                          </span>
+                        </div>
+                        {s.session_name && s.target_species.length > 0 && (
+                          <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate mt-0.5">{s.target_species.join(', ')}</div>
+                        )}
+                        <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate font-mono mt-0.5">
+                          {s.session_dir}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        className="flex-shrink-0 px-2 rounded border border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:text-blue-600 dark:hover:text-blue-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        title={t('session_name.rename_one', { name: s.session_name || s.target_species.join(', ') || s.session_dir })}
+                        aria-label={t('session_name.rename_one', { name: s.session_name || s.target_species.join(', ') || s.session_dir })}
+                        onClick={() => setRenamingDir(s.session_dir)}
+                      >
+                        ✎
+                      </button>
                     </div>
-                  </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -484,6 +592,22 @@ export default function SetupPage({ onSetup, ready }: Props) {
       <DirectoryPicker
         onSelect={handleLoadSession}
         onClose={() => { setSessionPickerOpen(false); setSessionError(null) }}
+      />
+    )}
+    {importPickerOpen && (
+      <DirectoryPicker
+        showFiles
+        fileExt=".zip"
+        title={t('transfer.import_title')}
+        onSelect={handleImportSession}
+        onClose={() => { setImportPickerOpen(false); setSessionError(null) }}
+      />
+    )}
+    {pendingRelink && (
+      <RelinkDialog
+        status={pendingRelink}
+        onClose={() => { setPendingRelink(null); navigate('/species') }}
+        onDone={() => { setPendingRelink(null); navigate('/species') }}
       />
     )}
     </>
@@ -753,7 +877,7 @@ export default function SetupPage({ onSetup, ready }: Props) {
         <div>
           <h4 className="text-lg font-semibold mb-1">{t('setup.local_format_title')}</h4>
           <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t('setup.local_format_desc')}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <button
               className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
               onClick={() => setLocalFormat('camtrapdp')}
@@ -784,6 +908,16 @@ export default function SetupPage({ onSetup, ready }: Props) {
               </strong>
               <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_csv_desc')}</span>
             </button>
+            <button
+              className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
+              onClick={() => setLocalFormat('multiclassifier')}
+            >
+              <span className="text-4xl">🧩</span>
+              <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
+                {t('setup.local_format_mc')}
+              </strong>
+              <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_mc_desc')}</span>
+            </button>
           </div>
         </div>
       )}
@@ -791,9 +925,16 @@ export default function SetupPage({ onSetup, ready }: Props) {
       {/* ── Step 0d: CamtrapDP directory ── */}
       {step === 0 && sourceType === 'local' && localFormat === 'camtrapdp' && (
         <div>
-          <h4 className="text-lg font-semibold mb-1">{t('setup.step0_title')}</h4>
-          <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t('setup.step0_desc')}</p>
+          <h4 className="text-lg font-semibold mb-1">{t(mcLocked ? 'setup.mc_dataset_title' : 'setup.step0_title')}</h4>
+          <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t(mcLocked ? 'setup.mc_dataset_desc' : 'setup.step0_desc')}</p>
 
+          {mcLocked && (
+            <div className="mb-6">
+              <label className={labelClass}>{t('setup.label_data_dir')}</label>
+              <p className="font-mono text-sm break-all text-zinc-800 dark:text-zinc-200" data-testid="mc-dataset-path">{form.camtrap_dir}</p>
+            </div>
+          )}
+          {!mcLocked && (
           <div className="mb-6">
             <label className={labelClass}>{t('setup.label_data_dir')}</label>
             <div className="flex">
@@ -809,6 +950,7 @@ export default function SetupPage({ onSetup, ready }: Props) {
               </button>
             </div>
           </div>
+          )}
 
           <div className="mb-6">
             <label className={labelClass}>
@@ -947,6 +1089,11 @@ export default function SetupPage({ onSetup, ready }: Props) {
         <CsvImportForm onConverted={afterConversion} onBack={goBack} />
       )}
 
+      {/* ── Step 0g: combine several classifiers ── */}
+      {step === 0 && sourceType === 'local' && localFormat === 'multiclassifier' && (
+        <MultiClassifierForm onConverted={afterMcConversion} onBack={goBack} />
+      )}
+
       {/* ── Step 1 ── */}
       {step === 1 && (
         <div>
@@ -1007,13 +1154,13 @@ export default function SetupPage({ onSetup, ready }: Props) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>{t('setup.label_start')}</label>
-              <input type="date" className={inputClass} value={form.study_start}
+              <input type="date" className={inputClass} value={form.study_start} disabled={mcLocked}
                 min={dataRange?.min} max={dataRange?.max}
                 onChange={(e) => set('study_start', e.target.value)} />
             </div>
             <div>
               <label className={labelClass}>{t('setup.label_end')}</label>
-              <input type="date" className={inputClass} value={form.study_end}
+              <input type="date" className={inputClass} value={form.study_end} disabled={mcLocked}
                 min={dataRange?.min} max={dataRange?.max}
                 onChange={(e) => set('study_end', e.target.value)} />
             </div>
@@ -1025,6 +1172,17 @@ export default function SetupPage({ onSetup, ready }: Props) {
       {step === 3 && (
         <div>
           <h4 className="text-lg font-semibold mb-6">{t('setup.step3_title')}</h4>
+
+          <div className="mb-6">
+            <label className={labelClass}>{t('session_name.label')}</label>
+            <input
+              type="text" className={inputClass} maxLength={120}
+              placeholder={t('session_name.placeholder')}
+              value={form.session_name ?? ''}
+              onChange={(e) => set('session_name', e.target.value)}
+            />
+            <p className={hintClass}>{t('session_name.hint')}</p>
+          </div>
 
           {/* ── Output location ── */}
           <div className="mb-6">
@@ -1053,23 +1211,51 @@ export default function SetupPage({ onSetup, ready }: Props) {
           <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
             {t('setup.section_sampling')}
           </p>
+          {!mcLocked && (
           <p className="text-zinc-500 dark:text-zinc-400 mb-4 text-sm"
             dangerouslySetInnerHTML={{ __html: t('setup.step3_desc') }} />
+          )}
+          {mcLocked && (
+            <div className="mb-6 px-3.5 py-2.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-sm" data-testid="mc-sampling-summary">
+              {t('setup.mc_sampling_summary', {
+                start: formatDate(form.study_start), end: formatDate(form.study_end),
+                duration: occasionDuration(t, form.occasion_days, form.occasion_hours),
+                gap: form.gap_seconds,
+              })}
+            </div>
+          )}
 
+          {!mcLocked && (
           <div className="mb-6">
-            <label className={labelClass}>{t('setup.label_occasion_days')}</label>
-            <input type="number" className={inputClass} min={1} value={form.occasion_days}
-              onChange={(e) => set('occasion_days', Number(e.target.value))} />
-            <p className={hintClass}>{t('setup.hint_occasion_days')}</p>
+            <label htmlFor="setup-occ" className={labelClass}>{t('setup.label_occasion_length')}</label>
+            <OccasionLength id="setup-occ" days={form.occasion_days} hours={form.occasion_hours} inputClass={inputClass}
+              onChange={(d, h) => setForm((f) => ({ ...f, occasion_days: d, occasion_hours: h }))} />
+            <p className={hintClass}>{hoursMode ? t('setup.hint_occasion_hours') : t('setup.hint_occasion_days')}</p>
+            {hoursMode && (
+              <p className="mt-2 text-xs rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200" role="note">
+                {t('setup.warn_occasion_hours')}
+              </p>
+            )}
           </div>
+          )}
 
+          {!mcLocked && (
           <div className="mb-6">
             <label className={labelClass}>{t('setup.label_gap')}</label>
             <input type="number" className={inputClass} min={1} value={form.gap_seconds}
-              onChange={(e) => set('gap_seconds', Number(e.target.value))} />
+              onChange={(e) => set('gap_seconds', wholeNumber(e.target.value, 1, 60))} />
             <p className={hintClass}>{t('setup.hint_gap')}</p>
           </div>
+          )}
 
+          {mcLocked && (
+            <div className="mb-6">
+              <label className={labelClass}>{t('setup.label_min_score')}</label>
+              <p className="text-sm text-zinc-700 dark:text-zinc-300">{t('setup.mc_locked_score')}</p>
+            </div>
+          )}
+
+          {!mcLocked && (
           <div className="mb-6">
             <label className={labelClass}>{t('setup.label_min_score')}</label>
             <div className="flex items-center gap-3">
@@ -1081,6 +1267,61 @@ export default function SetupPage({ onSetup, ready }: Props) {
               </span>
             </div>
             <p className={hintClass}>{t('setup.hint_min_score')}</p>
+            {selectedSpecies.size > 0 && (
+              <details className="mt-3 rounded border border-zinc-300 dark:border-zinc-700 px-3 py-2">
+                <summary className="cursor-pointer text-sm font-semibold text-zinc-700 dark:text-zinc-300 select-none">
+                  {t('setup.label_min_score_by_species')}
+                  {Object.keys(cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies)).length > 0 && (
+                    <span className="ml-2 px-1.5 py-0.5 text-xs rounded-full bg-blue-600 text-white">
+                      {Object.keys(cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies)).length}
+                    </span>
+                  )}
+                </summary>
+                <p className={hintClass}>{t('setup.hint_min_score_by_species')}</p>
+                <div className="mt-2 flex flex-col gap-1.5">
+                  {[...selectedSpecies].sort().map((sp) => (
+                    <label key={sp} className="flex items-center justify-between gap-3 text-sm">
+                      <span className="italic text-zinc-700 dark:text-zinc-300">{sp}</span>
+                      <input
+                        type="number" min={0} max={1} step={0.05} className={inputClass} style={{ width: 110 }}
+                        aria-label={`${t('setup.label_min_score')} — ${sp}`}
+                        placeholder={form.min_score.toFixed(2)}
+                        value={cutoffs[sp] ?? ''}
+                        onChange={(e) => {
+                          const next = { ...cutoffs }
+                          if (e.target.value === '') delete next[sp]
+                          else next[sp] = Number(e.target.value)
+                          set('min_score_by_species', next)
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+                {Object.keys(form.min_score_by_species ?? {}).length > 0 && (
+                  <button type="button" className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                    onClick={() => set('min_score_by_species', {})}>
+                    {t('setup.reset_min_score_by_species')}
+                  </button>
+                )}
+              </details>
+            )}
+          </div>
+          )}
+
+          <div className="mb-6">
+            <label className={labelClass}>{t('setup.label_review_order')}</label>
+            <select className={inputClass} value={form.review_order ?? 'score'}
+              onChange={(e) => set('review_order', e.target.value as 'score' | 'time')}>
+              <option value="score">{t('setup.review_order_score')}</option>
+              <option value="time">{t('setup.review_order_time')}</option>
+            </select>
+            <p className={hintClass}>{t('setup.hint_review_order')}</p>
+            {form.review_order === 'time' && mcLocked && mcFilter === 'cells' && (
+              <p className="text-xs mt-1 text-amber-600 dark:text-amber-400">{t('setup.review_order_mc_warning')}</p>
+            )}
+            {form.review_order === 'time' && (form.min_score > 0 || Object.values(form.min_score_by_species ?? {}).some((v) => v > 0)) && (
+              <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">{t('setup.hint_review_order_cutoff')}</p>
+            )}
           </div>
 
           {/* ── Confirmation parameters ── */}
@@ -1099,6 +1340,19 @@ export default function SetupPage({ onSetup, ready }: Props) {
               onChange={(e) => set('classified_by', e.target.value)}
             />
             <p className={hintClass}>{t('setup.hint_classified_by')}</p>
+          </div>
+
+          <div className="mb-6">
+            <label className={labelClass}>{t('setup.label_review_idle_seconds')}</label>
+            <input
+              type="number"
+              min={10}
+              step={10}
+              className={inputClass}
+              value={form.review_idle_seconds}
+              onChange={(e) => set('review_idle_seconds', wholeNumber(e.target.value, 10, 120))}
+            />
+            <p className={hintClass}>{t('setup.hint_review_idle_seconds')}</p>
           </div>
 
           <div className="mb-4">
@@ -1125,6 +1379,34 @@ export default function SetupPage({ onSetup, ready }: Props) {
                   {t('setup.label_extended_confirmation')}
                 </span>
                 <span className={hintClass}>{t('setup.hint_extended_confirmation')}</span>
+              </span>
+            </button>
+          </div>
+
+          <div className="mb-4">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={form.record_rejection_species}
+              onClick={() => set('record_rejection_species', !form.record_rejection_species)}
+              className="flex items-start gap-3 w-full text-left group"
+            >
+              <span
+                className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
+                  form.record_rejection_species ? 'bg-blue-600' : 'bg-zinc-600'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                    form.record_rejection_species ? 'translate-x-4' : 'translate-x-0'
+                  }`}
+                />
+              </span>
+              <span>
+                <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+                  {t('setup.label_record_rejection_species')}
+                </span>
+                <span className={hintClass}>{t('setup.hint_record_rejection_species')}</span>
               </span>
             </button>
           </div>
@@ -1161,13 +1443,13 @@ export default function SetupPage({ onSetup, ready }: Props) {
 
       {/* Navigation */}
       <div className="flex justify-between mt-10">
-        {step === 0 && sourceType === 'local' && (localFormat === 'deepfaune' || localFormat === 'csv')
+        {step === 0 && sourceType === 'local' && (localFormat === 'deepfaune' || localFormat === 'csv' || localFormat === 'multiclassifier')
           ? <div />
           : <button type="button" className={btnOutline} onClick={goBack}>
               {step === 0 && sourceType === null ? t('setup.back_welcome') : t('setup.back')}
             </button>
         }
-        {(step === 0 && sourceType === null) || (step === 0 && sourceType === 'local' && localFormat === null) || (step === 0 && sourceType === 'local' && localFormat === 'deepfaune') || (step === 0 && sourceType === 'local' && localFormat === 'csv') || (step === 0 && sourceType === 'trapper') ? (
+        {(step === 0 && sourceType === null) || (step === 0 && sourceType === 'local' && localFormat === null) || (step === 0 && sourceType === 'local' && localFormat === 'deepfaune') || (step === 0 && sourceType === 'local' && localFormat === 'csv') || (step === 0 && sourceType === 'local' && localFormat === 'multiclassifier') || (step === 0 && sourceType === 'trapper') ? (
           <div />
         ) : step < STEP_LABELS.length - 1 ? (
           <button type="button" className={btnPrimary} onClick={goNext}>

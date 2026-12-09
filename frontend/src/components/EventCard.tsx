@@ -1,11 +1,7 @@
-import { useState } from 'react'
-import { Swiper, SwiperSlide } from 'swiper/react'
-import { Navigation, Pagination } from 'swiper/modules'
+import { memo, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import 'swiper/css'
-import 'swiper/css/navigation'
-import 'swiper/css/pagination'
 import type { DetectionEvent } from '../types'
+import { frameSrc } from '../utils/frameImage'
 import { isPermissionDenied } from '../utils/imageError'
 
 function bestFrameIndex(frames: DetectionEvent['frames']): number {
@@ -16,17 +12,30 @@ function bestFrameIndex(frames: DetectionEvent['frames']): number {
   return best
 }
 
+export type Decision = 'confirmed' | 'rejected' | 'unsure'
+
 interface Props {
   event: DetectionEvent
-  decision: 'confirmed' | 'rejected' | null
+  decision: Decision | null
   needsDecision: boolean
-  onDecide: (key: string, repObsId: string, d: 'confirmed' | 'rejected') => void
+  onDecide: (key: string, repObsId: string, d: Decision) => void
   onOpenLightbox: (eventIdx: number, frameIdx: number) => void
   eventIdx: number
   readOnly?: boolean
+  allowUnsure?: boolean
+  showBoxes?: boolean
+  recordCorrection?: boolean
+  correction?: string
+  onCorrect?: (key: string, value: string) => void
 }
 
-export default function EventCard({
+/**
+ * One gallery card. It renders a single <img> (the frame being looked at) with arrows, instead of
+ * a carousel that mounts every frame of the event: a round can have over a thousand cards and some
+ * events have hundreds of frames. The whole event is in the large view. Memoised, so a decision
+ * re-renders one card and not the whole page.
+ */
+function EventCard({
   event,
   decision,
   needsDecision,
@@ -34,78 +43,130 @@ export default function EventCard({
   onOpenLightbox,
   eventIdx,
   readOnly = false,
+  allowUnsure = true,
+  showBoxes = false,
+  recordCorrection = false,
+  correction = '',
+  onCorrect,
 }: Props) {
   const { t, i18n } = useTranslation()
   const imgError = i18n.language.startsWith('es') ? '/img-error-es.svg' : '/img-error-en.svg'
   const [activeIndex, setActiveIndex] = useState(() => bestFrameIndex(event.frames))
+  const n = event.frames.length
+  const frame = event.frames[Math.min(activeIndex, n - 1)]
+  // On a pending card the decision is about the detection event of the photo being looked at.
+  const repObsId = frame?.burstRepObsId ?? event.repObsId
+
+  // Warm the browser cache with the neighbouring frames once the pointer is over the card, so the
+  // arrows switch frames instantly. Not before, so a page of cards does not download every neighbour.
+  const [warm, setWarm] = useState(false)
+  useEffect(() => {
+    if (!warm || n < 2) return
+    for (const i of [activeIndex + 1, activeIndex - 1]) {
+      const f = event.frames[(i + n) % n]
+      if (f) new Image().src = frameSrc(f, showBoxes)
+    }
+  }, [warm, activeIndex, event.frames, n, showBoxes])
+
+  function step(delta: number) {
+    setActiveIndex((i) => (i + delta + n) % n)
+  }
+
+  const navBtn = 'absolute top-1/2 -translate-y-1/2 bg-black/50 text-white w-7 h-7 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 transition-opacity'
 
   const borderClass = decision === 'confirmed'
     ? 'border-2 border-emerald-500'
     : decision === 'rejected'
     ? 'border-2 border-red-500'
+    : decision === 'unsure'
+    ? 'border-2 border-amber-500'
     : needsDecision
     ? 'border-2 border-amber-400'
     : 'border border-zinc-700'
 
   return (
-    <div className={`rounded-lg overflow-hidden bg-zinc-900 text-zinc-100 ${borderClass}`}>
+    <div
+      className={`rounded-lg overflow-hidden bg-zinc-900 text-zinc-100 ${borderClass}`}
+      onPointerEnter={() => setWarm(true)}
+      onFocus={() => setWarm(true)}
+    >
       <div className="relative" style={{ aspectRatio: '16/10', background: '#000' }}>
-        <Swiper
-          modules={[Navigation, Pagination]}
-          navigation={event.frames.length > 1}
-          pagination={event.frames.length > 1 ? { clickable: true } : false}
-          slidesPerView={1}
-          initialSlide={activeIndex}
-          onSlideChange={(swiper) => setActiveIndex(swiper.activeIndex)}
-          style={{ width: '100%', height: '100%' }}
-        >
-          {event.frames.map((frame, i) => (
-            <SwiperSlide key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-              <img
-                src={frame.img}
-                alt=""
-                style={{
-                  width: '100%', height: '100%', objectFit: 'contain', cursor: 'pointer',
-                  opacity: frame.isContext ? 0.6 : 1,
-                }}
-                onClick={() => onOpenLightbox(eventIdx, i)}
-                loading="lazy"
-                onError={(e) => {
-                  const img = e.currentTarget
-                  const failedSrc = img.src
-                  img.onerror = null
-                  img.src = imgError
-                  img.style.objectFit = 'contain'
-                  isPermissionDenied(failedSrc).then((denied) => {
-                    if (denied) img.title = t('gallery.image_permission_denied')
-                  })
-                }}
-              />
-              {frame.isContext && (
-                <span
-                  className="absolute top-1.5 left-1.5 bg-zinc-800/80 text-zinc-300 text-xs px-1.5 py-0.5 rounded"
-                  style={{ zIndex: 15, pointerEvents: 'none' }}
-                >
-                  {t('gallery.context_frame')}
-                </span>
-              )}
-              <div
-                className="absolute bottom-0 left-0 right-0 flex justify-between px-2 py-1"
-                style={{
-                  background: 'linear-gradient(transparent, rgba(0,0,0,.8))',
-                  fontSize: 11,
-                  pointerEvents: 'none',
-                  zIndex: 10,
-                }}
-              >
-                <span>{frame.ts}</span>
-                {!frame.isContext && frame.prob != null && (
-                  <span className="bg-black/50 px-1.5 py-0.5 rounded text-xs">{frame.prob.toFixed(2)}</span>
-                )}
-              </div>
-            </SwiperSlide>
-          ))}
-        </Swiper>
+        {frame && (
+          <img
+            key={frameSrc(frame, showBoxes)}
+            src={frameSrc(frame, showBoxes)}
+            alt=""
+            style={{
+              width: '100%', height: '100%', objectFit: 'contain', cursor: 'pointer',
+              opacity: frame.isContext ? 0.6 : 1,
+            }}
+            onClick={() => onOpenLightbox(eventIdx, activeIndex)}
+            loading="lazy"
+            onError={(e) => {
+              const img = e.currentTarget
+              const failedSrc = img.src
+              img.onerror = null
+              img.src = imgError
+              img.style.objectFit = 'contain'
+              isPermissionDenied(failedSrc).then((denied) => {
+                if (denied) img.title = t('gallery.image_permission_denied')
+              })
+            }}
+          />
+        )}
+        {frame?.isContext && (
+          <span
+            className="absolute top-1.5 left-8 bg-zinc-800/80 text-zinc-300 text-xs px-1.5 py-0.5 rounded"
+            style={{ zIndex: 15, pointerEvents: 'none' }}
+          >
+            {t('gallery.context_frame')}
+          </span>
+        )}
+        {frame && (
+          <div
+            className="absolute bottom-0 left-0 right-0 flex justify-between px-2 py-1"
+            style={{
+              background: 'linear-gradient(transparent, rgba(0,0,0,.8))',
+              fontSize: 11,
+              pointerEvents: 'none',
+              zIndex: 10,
+            }}
+          >
+            <span>{frame.ts}</span>
+            {!frame.isContext && frame.prob != null && (
+              <span className="bg-black/50 px-1.5 py-0.5 rounded text-xs">{frame.prob.toFixed(2)}</span>
+            )}
+          </div>
+        )}
+        {n > 1 && (
+          <>
+            <button
+              className={`${navBtn} left-1`}
+              style={{ zIndex: 20 }}
+              aria-label={t('gallery.prev_frame')}
+              title={t('gallery.prev_frame')}
+              onClick={() => step(-1)}
+            >
+              ‹
+            </button>
+            <button
+              className={`${navBtn} right-1`}
+              style={{ zIndex: 20 }}
+              aria-label={t('gallery.next_frame')}
+              title={t('gallery.next_frame')}
+              onClick={() => step(1)}
+            >
+              ›
+            </button>
+            <span
+              className="absolute left-1/2 -translate-x-1/2 bottom-6 bg-black/60 text-white text-[10px] px-1.5 rounded"
+              style={{ zIndex: 20, pointerEvents: 'none' }}
+              aria-hidden="true"
+            >
+              {Math.min(activeIndex, n - 1) + 1}/{n}
+            </span>
+          </>
+        )}
 
         <span
           className="absolute top-0 right-0 m-1 flex flex-col items-end bg-black/75 px-1.5 py-0.5 rounded"
@@ -113,6 +174,11 @@ export default function EventCard({
         >
           <span>{t('gallery.occasion_label', { n: event.occasion })}</span>
           <span>{t('gallery.sequence', { rank: event.rank, total: event.totalSeqs })}</span>
+          {event.pendingTotal != null && event.pendingTotal > 1 && (
+            <span className="text-amber-300" data-testid="pending-pos">
+              {t('gallery.pending_pos', { i: event.pendingIndex, n: event.pendingTotal })}
+            </span>
+          )}
         </span>
 
         <button
@@ -132,7 +198,7 @@ export default function EventCard({
               ? 'bg-emerald-600 text-white hover:bg-emerald-700'
               : 'border border-emerald-600 text-emerald-400 hover:bg-emerald-600 hover:text-white'
           }`}
-          onClick={() => onDecide(event.key, event.repObsId, 'confirmed')}
+          onClick={() => onDecide(event.key, repObsId, 'confirmed')}
           disabled={readOnly}
         >
           {t('gallery.confirmed_btn')}
@@ -143,12 +209,42 @@ export default function EventCard({
               ? 'bg-red-600 text-white hover:bg-red-700'
               : 'border border-red-600 text-red-400 hover:bg-red-600 hover:text-white'
           }`}
-          onClick={() => onDecide(event.key, event.repObsId, 'rejected')}
+          onClick={() => onDecide(event.key, repObsId, 'rejected')}
           disabled={readOnly}
         >
           {t('gallery.rejected_btn')}
         </button>
+        {allowUnsure && (
+          <button
+            className={`flex-1 py-1.5 text-sm rounded font-medium transition-colors disabled:opacity-50 ${
+              decision === 'unsure'
+                ? 'bg-amber-600 text-white hover:bg-amber-700'
+                : 'border border-amber-600 text-amber-400 hover:bg-amber-600 hover:text-white'
+            }`}
+            onClick={() => onDecide(event.key, repObsId, 'unsure')}
+            disabled={readOnly}
+            title={t('gallery.unsure_hint')}
+          >
+            {t('gallery.unsure_btn')}
+          </button>
+        )}
       </div>
+      {recordCorrection && decision === 'rejected' && !readOnly && (
+        <div className="px-2 pb-2">
+          <input
+            type="text"
+            list="actual-species-list"
+            className="w-full px-2 py-1 text-xs rounded border border-zinc-600 bg-zinc-900 text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            placeholder={t('gallery.actual_species_placeholder')}
+            title={t('gallery.actual_species_hint')}
+            value={correction}
+            onChange={(e) => onCorrect?.(event.key, e.target.value)}
+            onKeyDown={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   )
 }
+
+export default memo(EventCard)

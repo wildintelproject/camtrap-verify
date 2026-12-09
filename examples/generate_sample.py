@@ -97,12 +97,12 @@ obs_sample.to_csv(out_camtrap / "observations.csv", index=False)
 print(f"CamtrapDP escrito en {out_camtrap}")
 
 # ── Tabla combinada para los otros formatos ───────────────────────────────────
-# DeepFaune y custom CSV usan rutas absolutas (no tienen mecanismo de resolución relativa)
+# DeepFaune y custom CSV usan rutas relativas (images/<deployment>/<fichero>): al cargar el
+# ejemplo se indica examples/images como carpeta de imágenes
 merged = med_out.merge(
     obs_sample[["mediaID", "scientificName", "classificationProbability", "observationType"]],
     on="mediaID", how="left"
 )
-merged["abs_path"] = merged["filePath"].apply(lambda p: str((BASE / p).resolve()))
 
 def to_label(row) -> str:
     obs_type = row.get("observationType", "")
@@ -124,7 +124,7 @@ merged["date_str"] = merged["timestamp"].str.replace("T", " ", regex=False)
 out_deepfaune = BASE / "deepfaune"
 out_deepfaune.mkdir(exist_ok=True)
 deepfaune_df = pd.DataFrame({
-    "filename": merged["abs_path"],
+    "filename": merged["filePath"],
     "date":     merged["date_str"],
     "top1":     merged["label"],
     "score":    merged["score"],
@@ -137,7 +137,7 @@ print(f"DeepFaune CSV escrito en {out_deepfaune / 'deepfaune_results.csv'} ({len
 out_custom = BASE / "custom_csv"
 out_custom.mkdir(exist_ok=True)
 custom_df = pd.DataFrame({
-    "image_path":    merged["abs_path"],
+    "image_path":    merged["filePath"],
     "datetime":      merged["date_str"],
     "species_label": merged["label"],
     "probability":   merged["score"],

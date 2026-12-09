@@ -15,7 +15,7 @@ py-modules = ["manage"]
 
 [project]
 name = "camtrap-verify"
-version = "0.1.0"
+version = "0.6.0"
 description = "CamTrap Verify — FastAPI backend for iterative camera trap verification"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -26,6 +26,7 @@ dependencies = [
     "numpy>=2.0",
     "pandas>=3.0.3",
     "pandas-stubs~=3.0.3",
+    "pillow>=11",
     "platformdirs>=4.10.0",
     "pydantic-settings>=2.0",
     "python-multipart>=0.0.32",

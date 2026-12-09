@@ -1,3 +1,4 @@
+import { pathCrumbs } from '../utils/breadcrumbs'
 import { useEffect, useRef, useState } from 'react'
 
 interface DirEntry { name: string; path: string }
@@ -54,6 +55,8 @@ export default function DirectoryPicker({ onSelect, onClose, initialPath, showFi
     }
   }
 
+  // Opens the folder once, when the picker appears (later changes to the path come from the user's clicks).
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { browse(initialPath) }, [])
 
   function handleManualGo(e: React.FormEvent) {
@@ -61,12 +64,7 @@ export default function DirectoryPicker({ onSelect, onClose, initialPath, showFi
     browse(manualPath)
   }
 
-  const parts = data
-    ? data.current.split('/').filter(Boolean).map((part, i, arr) => ({
-        label: part || '/',
-        path: '/' + arr.slice(0, i + 1).join('/'),
-      }))
-    : []
+  const parts = data ? pathCrumbs(data.current) : []
 
   return (
     <div

@@ -6,13 +6,21 @@ and detection event (burst) level, for the active session.
 """
 import json
 import logging
-import re
 
 import pandas as pd
 from fastapi import HTTPException
 
-from camtrap_workflow import confirmed_keys_set
-from services import session_service
+from camtrap_workflow import (
+    build_false_positive_sources,
+    added_cross_keys,
+    build_species_effort,
+    cell_states,
+    confirmed_keys_set,
+    load_cross,
+    load_review_log,
+    rounds_completed,
+)
+from services import session_service, workflow_service
 
 logger = logging.getLogger(__name__)
 
@@ -50,18 +58,13 @@ def compute_results() -> dict:
     if candidates is None:
         raise HTTPException(400, "Aún no hay sesión activa.")
     logger.info("Computing results for %d candidate rows", len(candidates))
+    workflow_service.ensure_export_fresh()
 
     p = session_service.paths()
     decisions_dir = p["decisions"]
 
     # ── Rounds completed per species ──────────────────────────────────────────
-    iter_by_sp: dict[str, int] = {}
-    if decisions_dir.exists():
-        for f in decisions_dir.glob("*.csv"):
-            m = re.match(r"decisions_(.+)_iter(\d+)\.csv", f.name)
-            if m:
-                sp, it = m.group(1), int(m.group(2))
-                iter_by_sp[sp] = max(iter_by_sp.get(sp, 0), it)
+    iter_by_sp = rounds_completed(decisions_dir)
 
     # ── Confirmed keys and burst mapping ─────────────────────────────────────
     conf_keys = confirmed_keys_set(decisions_dir) if decisions_dir.exists() else set()
@@ -85,22 +88,8 @@ def compute_results() -> dict:
         for _, r in conf_rows.iterrows():
             conf_burst_by_key[r["site_occasion_key"]] = (int(r["burst_id"]), int(r["rank"]))
 
-    # ── Period-level stats ────────────────────────────────────────────────────
-    periods = (
-        candidates
-        .groupby(["site_occasion_key", "species_safe"])
-        .agg(scientificName=("scientificName", "first"), max_rank=("rank", "max"))
-        .reset_index()
-    )
-
-    def _period_status(row) -> str:
-        if row["site_occasion_key"] in conf_keys:
-            return "confirmed"
-        if row["max_rank"] <= iter_by_sp.get(row["species_safe"], 0):
-            return "rejected"
-        return "unverified"
-
-    periods["status"] = periods.apply(_period_status, axis=1)
+    # ── Period-level stats (one row per site × occasion × species cell) ───────
+    periods = cell_states(candidates, decisions_dir)
     p_counts = periods["status"].value_counts().to_dict()
 
     by_species: list[dict] = [
@@ -108,6 +97,7 @@ def compute_results() -> dict:
             "species":    grp["scientificName"].iloc[0],
             "confirmed":  int(c.get("confirmed", 0)),
             "rejected":   int(c.get("rejected", 0)),
+            "pending":    int(c.get("pending", 0)),
             "unverified": int(c.get("unverified", 0)),
         }
         for _, grp in periods.groupby("species_safe", sort=True)
@@ -147,12 +137,30 @@ def compute_results() -> dict:
     ]
 
     logger.info(
-        "Results: %d periods (confirmed=%d rejected=%d unverified=%d)",
+        "Results: %d periods (confirmed=%d rejected=%d pending=%d unverified=%d)",
         len(periods),
         int(p_counts.get("confirmed", 0)),
         int(p_counts.get("rejected", 0)),
+        int(p_counts.get("pending", 0)),
         int(p_counts.get("unverified", 0)),
     )
+    exclusions = pd.read_csv(p["exclusions"]) if p["exclusions"].exists() else None
+    effort_df = build_species_effort(
+        candidates, decisions_dir, p["occupancy_out"], iter_by_sp, exclusions=exclusions,
+        review_log=load_review_log(p["review_log"]),
+        idle_seconds=int((session_service.get_config() or {}).get("review_idle_seconds", 120)),
+    )
+    effort_by_species = json.loads(effort_df.to_json(orient="records"))
+    fp_df = build_false_positive_sources(effort_df, decisions_dir, p["corrections"], p["occupancy_out"])
+    false_positive_sources = json.loads(fp_df.to_json(orient="records")) if fp_df is not None else []
+    # Confirmations from another species' photo where the classifier had not
+    # flagged that species: kept out of the verified histories (added_cross_keys).
+    added_keys = added_cross_keys(decisions_dir, candidates) if decisions_dir.exists() else set()
+    cross = load_cross(decisions_dir) if added_keys else pd.DataFrame()
+    added_by_species: dict[str, int] = {}
+    if added_keys:
+        rows = cross[cross["site_occasion_key"].isin(added_keys)].drop_duplicates("site_occasion_key")
+        added_by_species = {str(k): int(v) for k, v in rows["scientificName"].value_counts().items()}
     datapackage_generated, datapackage_fabricated_fields = _datapackage_warning(p["camtrap_out"])
     return {
         "session_dir":     str(session_service.session_dir()),
@@ -164,10 +172,22 @@ def compute_results() -> dict:
         "confirmed":       int(p_counts.get("confirmed", 0)),
         "rejected":        int(p_counts.get("rejected", 0)),
         "unverified":      int(p_counts.get("unverified", 0)),
+        "pending":         int(p_counts.get("pending", 0)),
         "by_species":      by_species,
+        "added":           len(added_keys),
+        "added_by_species": added_by_species,
         "seq_total":       len(seqs),
         "seq_confirmed":   int(s_counts.get("confirmed", 0)),
         "seq_rejected":    int(s_counts.get("rejected", 0)),
         "seq_unverified":  int(s_counts.get("unverified", 0)),
         "by_species_seqs": by_species_seqs,
+        "effort_by_species": effort_by_species,
+        "occasion_hours": int((session_service.get_config() or {}).get("occasion_hours", 0) or 0),
+        "review_idle_seconds": int((session_service.get_config() or {}).get("review_idle_seconds", 120)),
+        "record_rejection_species": bool((session_service.get_config() or {}).get("record_rejection_species", False)),
+        "false_positive_sources": false_positive_sources,
+        "min_score":       float((session_service.get_config() or {}).get("min_score", 0) or 0),
+        "min_score_by_species": {
+            sp: float(v) for sp, v in ((session_service.get_config() or {}).get("min_score_by_species") or {}).items()
+        },
     }

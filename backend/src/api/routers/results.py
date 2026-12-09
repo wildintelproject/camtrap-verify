@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
 from occupancy_model import fit_naive_vs_verified
-from services import results_service, session_service
+from services import results_service, session_service, workflow_service
 
 router = APIRouter(prefix="/api", tags=["results"])
 logger = logging.getLogger(__name__)
@@ -35,6 +35,7 @@ def get_occupancy() -> list[dict]:
 
     Reads occupancy_fit.csv if it already exists; otherwise runs the fit on demand.
     """
+    workflow_service.ensure_export_fresh()      # an imported session has no histories until they are rebuilt
     p = session_service.paths()
     fit_csv = p["occupancy_out"] / "occupancy_fit.csv"
 
@@ -66,6 +67,7 @@ def download_results() -> FileResponse:
     if sd is None:
         raise HTTPException(400, "No hay sesión activa.")
 
+    workflow_service.ensure_export_fresh()
     zip_name = f"wildintel-camtrap-verify-{sd.name}"
     tmp = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)
     tmp_path = Path(tmp.name)
@@ -73,7 +75,7 @@ def download_results() -> FileResponse:
     try:
         with zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_DEFLATED) as zf:
             for f in sd.rglob("*"):
-                if f.is_file():
+                if f.is_file() and f.name not in (".outputs_stale", ".outputs_all_stale"):
                     zf.write(f, f.relative_to(sd))
     except Exception:
         tmp_path.unlink(missing_ok=True)
@@ -94,6 +96,7 @@ def open_folder() -> dict:
     if sd is None:
         raise HTTPException(400, "No hay sesión activa.")
 
+    workflow_service.ensure_export_fresh()
     folder = str(sd)
     logger.info("Opening session folder: %s", folder)
     cmd = _OPEN_FOLDER_CMD.get(sys.platform, "xdg-open")

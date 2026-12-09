@@ -107,21 +107,29 @@ def test_check_images_all_missing_by_default(client, camtrap_dir):
     assert len(data["examples"]) == 5
 
 def test_check_images_reports_permission_denied_separately_from_missing(client, camtrap_dir, monkeypatch):
-    """A PermissionError while checking a file must be counted as permission_denied,
-    not lumped in with genuinely missing files."""
+    """A folder the app may not read must count its images as permission_denied,
+    not lump them in with genuinely missing files. (Existence is checked from
+    one cached listing per folder, so access is denied at folder level.)"""
+    import os
+
+    med = pd.read_csv(camtrap_dir / "media.csv", dtype=str)
+    med.loc[med["mediaID"] == "m001", "filePath"] = "locked/frame0.jpg"
+    med.to_csv(camtrap_dir / "media.csv", index=False)
+    (camtrap_dir / "locked").mkdir()
+    (camtrap_dir / "locked" / "frame0.jpg").write_bytes(b"\xff\xd8\xff\xe0")
     img_dir = camtrap_dir / "img"
     img_dir.mkdir()
-    for i in range(5):
+    for i in range(1, 5):
         (img_dir / f"frame{i}.jpg").write_bytes(b"\xff\xd8\xff\xe0")
 
-    real_exists = Path.exists
+    real_listdir = os.listdir
 
-    def fake_exists(self):
-        if self.name == "frame0.jpg":
+    def fake_listdir(path="."):
+        if Path(path).name == "locked":
             raise PermissionError("denied")
-        return real_exists(self)
+        return real_listdir(path)
 
-    monkeypatch.setattr(Path, "exists", fake_exists)
+    monkeypatch.setattr(os, "listdir", fake_listdir)
     resp = client.get("/api/fs/check-images", params={
         "camtrap_dir": str(camtrap_dir), "image_base_dir": str(camtrap_dir),
     })
@@ -683,7 +691,7 @@ def test_get_events_unknown_species_returns_empty(client, setup_session):
 def test_get_decisions_empty(client, setup_session):
     resp = client.get("/api/decisions", params={"species": "Vulpes_vulpes", "iteration": 1})
     assert resp.status_code == 200
-    assert resp.json() == {"confirmed": []}
+    assert resp.json() == {"confirmed": [], "unsure": [], "corrections": {}}
 
 def test_post_decisions_save_and_retrieve(client, setup_session):
     # Get events to find a valid observationID
@@ -1231,3 +1239,1529 @@ def test_serve_image_structured_precedence_over_wrong_absolute_filepath(client, 
 
     resp = client.get("/api/image/m001")
     assert resp.status_code == 200
+
+
+# ─── effort report ↔ results consistency ──────────────────────────────────────
+
+def _effort_csv(setup_session):
+    import pandas as pd
+    from pathlib import Path
+    return pd.read_csv(Path(setup_session["session_dir"]) / "occupancy_inputs" / "effort_report.csv")
+
+def test_effort_report_total_matches_results_on_partial_session(client, setup_session):
+    events = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    client.post("/api/decisions", json={
+        "species": "Vulpes_vulpes", "iteration": 1, "confirmed": [events[0]["repObsId"]],
+    })
+    csv_total = _effort_csv(setup_session).iloc[-1]       # written on save, before Results
+    data = client.get("/api/results").json()
+    tot = next(r for r in data["effort_by_species"] if r["species"] == "TOTAL")
+    assert csv_total["cells_detection"] == tot["cells_detection"] == data["confirmed"]
+    assert csv_total["cells_non_detection"] == tot["cells_non_detection"] == data["rejected"]
+    assert csv_total["cells_unverified"] == tot["cells_unverified"] == data["unverified"]
+
+def test_effort_report_total_matches_results_when_finished(client, setup_session):
+    client.post("/api/decisions", json={
+        "species": "Vulpes_vulpes", "iteration": 1, "confirmed": [],
+    })
+    client.post("/api/decisions", json={
+        "species": "Vulpes_vulpes", "iteration": 2, "confirmed": [],
+    })
+    data = client.get("/api/results").json()
+    tot = next(r for r in data["effort_by_species"] if r["species"] == "TOTAL")
+    assert tot["cells_detection"] == data["confirmed"]
+    assert tot["cells_non_detection"] == data["rejected"]
+    assert tot["cells_unverified"] == data["unverified"]
+
+
+# ─── min_score exclusions ─────────────────────────────────────────────────────
+
+def _setup_with_min_score(client, camtrap_dir, tmp_path, min_score):
+    resp = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"),
+        "target_species": ["Vulpes vulpes"], "study_start": "2025-11-01",
+        "study_end": "2025-11-10", "occasion_days": 5, "total_iterations": 100_000,
+        "gap_seconds": 60, "min_score": min_score,
+    })
+    assert resp.status_code == 200
+    return resp.json()
+
+def test_results_report_exclusions_with_active_cutoff(client, camtrap_dir, tmp_path):
+    _setup_with_min_score(client, camtrap_dir, tmp_path, 0.75)
+    data = client.get("/api/results").json()
+    assert data["min_score"] == 0.75
+    tot = next(r for r in data["effort_by_species"] if r["species"] == "TOTAL")
+    assert tot["excluded_photos"] == 2 and tot["excluded_cells"] == 1
+
+def test_results_exclusions_zero_without_cutoff(client, camtrap_dir, tmp_path):
+    _setup_with_min_score(client, camtrap_dir, tmp_path, 0.0)
+    data = client.get("/api/results").json()
+    assert data["min_score"] == 0
+    tot = next(r for r in data["effort_by_species"] if r["species"] == "TOTAL")
+    assert (tot["excluded_photos"], tot["excluded_events"], tot["excluded_cells"]) == (0, 0, 0)
+
+
+# ─── unsure decisions ──────────────────────────────────────────────────────
+
+def test_post_decisions_without_unsure_still_works(client, setup_session):
+    """Older clients (and existing sessions) never send the field."""
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    r = client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1,
+                                            "confirmed": [ev[0]["repObsId"]]})
+    assert r.status_code == 200
+    got = client.get("/api/decisions", params={"species": "Vulpes_vulpes", "iteration": 1}).json()
+    assert got["unsure"] == []
+
+def test_unsure_roundtrip_counts_as_rejection_and_is_reported(client, setup_session):
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    unc, conf = [e["repObsId"] for e in ev[1:]], [ev[0]["repObsId"]]
+    r = client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1,
+                                            "confirmed": conf, "unsure": unc + conf})
+    assert r.status_code == 200
+    got = client.get("/api/decisions", params={"species": "Vulpes_vulpes", "iteration": 1}).json()
+    assert got["confirmed"] == conf and sorted(got["unsure"]) == sorted(unc)  # confirm wins
+    data = client.get("/api/results").json()
+    tot = next(x for x in data["effort_by_species"] if x["species"] == "TOTAL")
+    assert tot["unsure_events"] == len(unc)
+    assert data["confirmed"] == 1                                               # unsure != confirmed
+
+
+# ─── rejection corrections ("actual species") ─────────────────────────────────
+
+def _setup_corr(client, camtrap_dir, tmp_path, on):
+    r = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"),
+        "target_species": ["Vulpes vulpes"], "study_start": "2025-11-01", "study_end": "2025-11-10",
+        "occasion_days": 5, "total_iterations": 100_000, "gap_seconds": 60, "min_score": 0.5,
+        "record_rejection_species": on})
+    assert r.status_code == 200
+    return r.json()
+
+def test_corrections_ignored_when_option_off(client, camtrap_dir, tmp_path):
+    info = _setup_corr(client, camtrap_dir, tmp_path, False)
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [],
+                                        "corrections": {ev[0]["repObsId"]: "Dama dama"}})
+    from pathlib import Path
+    assert not (Path(info["session_dir"]) / "rejection_corrections.csv").exists()
+    data = client.get("/api/results").json()
+    assert data["record_rejection_species"] is False and data["false_positive_sources"] == []
+
+def test_corrections_roundtrip_and_false_positive_table(client, camtrap_dir, tmp_path):
+    _setup_corr(client, camtrap_dir, tmp_path, True)
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    conf, rest = ev[0]["repObsId"], [e["repObsId"] for e in ev[1:]]
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [conf],
+                                        "corrections": {rest[0]: "Dama dama", conf: "Homo sapiens"}})
+    got = client.get("/api/decisions", params={"species": "Vulpes_vulpes", "iteration": 1}).json()
+    assert got["corrections"] == {rest[0]: "Dama dama"}                 # the confirmed one is dropped
+    data = client.get("/api/results").json()
+    assert data["record_rejection_species"] is True
+    row = next(r for r in data["false_positive_sources"] if r["actual_species"] == "Dama dama")
+    assert row["species"] == "Vulpes vulpes" and row["rejected_events"] == 1
+
+def test_taxa_endpoint_lists_dataset_species_and_extras(client, setup_session):
+    data = client.get("/api/taxa").json()
+    assert "Vulpes vulpes" in data["taxa"]
+    assert "Homo sapiens" in data["extra"] and "No animal / empty" in data["extra"]
+
+
+# ─── review time ──────────────────────────────────────────────────────────────
+
+def test_decision_times_give_active_review_time_in_results(client, setup_session):
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    ids = [e["repObsId"] for e in ev]
+    t0 = 1_767_261_600_000
+    times = {oid: t0 + 40_000 * i for i, oid in enumerate(ids)}                    # 40 s apart
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1,
+                                        "confirmed": [ids[0]], "decision_times": times})
+    data = client.get("/api/results").json()
+    tot = next(r for r in data["effort_by_species"] if r["species"] == "TOTAL")
+    assert tot["review_active_seconds"] == 40 * (len(ids) - 1)
+    assert tot["review_decisions_timed"] == len(ids) and data["review_idle_seconds"] == 120
+
+def test_results_review_time_is_none_without_timestamps(client, setup_session):
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1,
+                                        "confirmed": [ev[0]["repObsId"]]})       # older client: no times
+    tot = next(r for r in client.get("/api/results").json()["effort_by_species"] if r["species"] == "TOTAL")
+    assert tot["review_active_seconds"] is None and tot["review_est_saved_seconds"] is None
+
+def test_idle_threshold_comes_from_setup(client, camtrap_dir, tmp_path):
+    client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"),
+        "target_species": ["Vulpes vulpes"], "study_start": "2025-11-01", "study_end": "2025-11-10",
+        "occasion_days": 5, "total_iterations": 100_000, "gap_seconds": 60, "min_score": 0.5,
+        "review_idle_seconds": 30})
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    ids = [e["repObsId"] for e in ev]
+    t0 = 1_767_261_600_000
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [],
+                                        "decision_times": {oid: t0 + 40_000 * i for i, oid in enumerate(ids)}})
+    data = client.get("/api/results").json()
+    tot = next(r for r in data["effort_by_species"] if r["species"] == "TOTAL")
+    assert data["review_idle_seconds"] == 30 and tot["review_active_seconds"] == 0   # every 40 s gap is idle
+
+
+# ─── bounding boxes on served images ──────────────────────────────────────────
+
+@pytest.fixture
+def boxed_session(client, camtrap_dir, tmp_path):
+    """The minimal dataset with real image files and a box on o001 only."""
+    from PIL import Image
+    (camtrap_dir / "img").mkdir(exist_ok=True)
+    media = pd.read_csv(camtrap_dir / "media.csv")
+    for fp in media["filePath"]:
+        Image.new("RGB", (160, 100), (80, 80, 80)).save(camtrap_dir / fp, quality=95)
+    obs = pd.read_csv(camtrap_dir / "observations.csv")
+    for c in ("bboxX", "bboxY", "bboxWidth", "bboxHeight"):
+        obs[c] = None
+    obs.loc[obs["observationID"] == "o001", ["bboxX", "bboxY", "bboxWidth", "bboxHeight"]] = [0.2, 0.2, 0.5, 0.5]
+    obs.to_csv(camtrap_dir / "observations.csv", index=False)
+    r = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"), "target_species": ["Vulpes vulpes"],
+        "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5,
+        "total_iterations": 100_000, "gap_seconds": 60, "min_score": 0.5})
+    assert r.status_code == 200
+    return camtrap_dir
+
+
+def _pixels(resp):
+    from PIL import Image
+    import io
+    return Image.open(io.BytesIO(resp.content)).convert("RGB")
+
+
+def test_image_is_served_untouched_by_default(client, boxed_session):
+    plain = client.get("/api/image/m001")
+    assert plain.status_code == 200 and plain.content == (boxed_session / "img" / "frame0.jpg").read_bytes()
+    assert plain.content == client.get("/api/image/m001", params={"boxes": "false", "obs": "o001"}).content
+
+
+def test_boxes_are_drawn_for_the_requested_observation(client, boxed_session):
+    plain = _pixels(client.get("/api/image/m001"))
+    boxed = client.get("/api/image/m001", params={"boxes": "true", "obs": "o001"})
+    assert boxed.status_code == 200 and boxed.headers["content-type"] == "image/jpeg"
+    img = _pixels(boxed)
+    assert img.size == plain.size == (160, 100)
+    x0, y0 = round(0.2 * 160), round(0.2 * 100)
+    r, g, b = img.getpixel((x0, y0 + 20))
+    assert r > 200 and b < 80 and (r, g, b) != plain.getpixel((x0, y0 + 20))      # the amber edge
+    assert img.getpixel((5, 90)) == pytest.approx(plain.getpixel((5, 90)), abs=6)   # elsewhere unchanged (JPEG noise)
+
+
+def test_observation_without_a_box_gets_the_original_file(client, boxed_session):
+    orig = (boxed_session / "img" / "frame3.jpg").read_bytes()
+    assert client.get("/api/image/m004", params={"boxes": "true", "obs": "o004"}).content == orig
+    assert client.get("/api/image/m001", params={"boxes": "true", "obs": "does-not-exist"}).content \
+        == (boxed_session / "img" / "frame0.jpg").read_bytes()
+    assert client.get("/api/image/m001", params={"boxes": "true"}).content \
+        == (boxed_session / "img" / "frame0.jpg").read_bytes()                  # no obs given
+
+
+def test_event_frames_report_how_many_boxes_they_have(client, boxed_session):
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    boxes = {f["obsId"]: f["boxes"] for e in ev for f in e["frames"]}
+    assert boxes["o001"] == 1 and all(v == 0 for k, v in boxes.items() if k != "o001")
+
+
+# ─── occasions shorter than a day ─────────────────────────────────────────────
+
+def _hourly_setup(client, camtrap_dir, tmp_path, hours):
+    return client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"), "target_species": ["Vulpes vulpes"],
+        "study_start": "2025-11-02", "study_end": "2025-11-03", "occasion_days": 1, "occasion_hours": hours,
+        "total_iterations": 100_000, "gap_seconds": 60, "min_score": 0.0})
+
+
+def test_one_hour_session_also_fits_the_occupancy_model_but_reports_the_hours(client, camtrap_dir, tmp_path):
+    r = _hourly_setup(client, camtrap_dir, tmp_path, 1)
+    assert r.status_code == 200
+    from pathlib import Path
+    occ = Path(r.json()["session_dir"]) / "occupancy_inputs"
+    assert (occ / "dethist_naive_Vulpes_vulpes.csv").exists()                       # histories are written
+    assert (occ / "occupancy_fit.csv").exists()                                     # and the model is fitted, as in the fork
+    assert client.get("/api/results/occupancy").status_code == 200
+    assert client.get("/api/results").json()["occasion_hours"] == 1                 # so the page can caution about it
+
+
+def test_day_session_still_fits_the_model_and_reports_no_hours(client, setup_session):
+    data = client.get("/api/results").json()
+    assert data["occasion_hours"] == 0
+
+
+def test_negative_occasion_hours_is_rejected(client, camtrap_dir, tmp_path):
+    assert _hourly_setup(client, camtrap_dir, tmp_path, -1).status_code == 422
+
+
+# ─── completed species: confirmed event, rounds kept when editing ─────────────
+# Fixture: A/occ1 has two events (rank 1 = o001/o002, rank 2 = o005); A/occ2 and B/occ1 have one.
+
+@pytest.fixture
+def finished_in_two_rounds(client, setup_session):
+    """Round 1 confirms A/occ2 and B/occ1 and rejects A/occ1; round 2 confirms A/occ1's second event (o005)."""
+    ev1 = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    keep = [e["repObsId"] for e in ev1 if e["key"] != "SITE_A_occ1_Vulpes_vulpes"]
+    r1 = client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": keep}).json()
+    assert r1["done"] is False and r1["next_iteration"] == 2
+    ev2 = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 2}).json()
+    assert [e["repObsId"] for e in ev2] == ["o005"]
+    r2 = client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": ["o005"]}).json()
+    assert r2["done"] is True
+    return client
+
+
+def _species_stats(client):
+    return next(s for s in client.get("/api/species").json() if s["species_safe"] == "Vulpes_vulpes")
+
+
+def test_review_shows_the_event_that_was_confirmed_not_the_rank_1_event(finished_in_two_rounds):
+    review = {e["key"]: e for e in finished_in_two_rounds.get("/api/species/Vulpes_vulpes/review").json()}
+    a1 = review["SITE_A_occ1_Vulpes_vulpes"]
+    assert a1["status"] == "confirmed" and a1["rank"] == 2 and a1["repObsId"] == "o005"
+    assert [f["obsId"] for f in a1["frames"]] == ["o005"]                       # not the rank-1 frames o001/o002
+    assert review["SITE_A_occ2_Vulpes_vulpes"]["rank"] == 1                     # confirmed in round 1: unchanged
+
+
+def test_unconfirmed_cells_still_show_their_rank_1_event_in_the_review(finished_in_two_rounds):
+    client = finished_in_two_rounds
+    client.put("/api/species/Vulpes_vulpes/decisions", json={"confirmed_keys": ["SITE_A_occ2_Vulpes_vulpes"]})
+    a1 = next(e for e in client.get("/api/species/Vulpes_vulpes/review").json() if e["key"] == "SITE_A_occ1_Vulpes_vulpes")
+    assert a1["status"] == "not_confirmed" and a1["rank"] == 1 and a1["repObsId"] == "o001"
+
+
+def test_update_decisions_keeps_the_confirmed_event(finished_in_two_rounds):
+    client = finished_in_two_rounds
+    keys = [e["key"] for e in client.get("/api/species/Vulpes_vulpes/review").json()]
+    client.put("/api/species/Vulpes_vulpes/decisions", json={"confirmed_keys": keys})          # confirm all again
+    got = client.get("/api/decisions", params={"species": "Vulpes_vulpes", "iteration": 1}).json()["confirmed"]
+    assert "o005" in got and "o001" not in got                                  # the event confirmed in round 2 survives
+    a1 = next(e for e in client.get("/api/species/Vulpes_vulpes/review").json() if e["key"] == "SITE_A_occ1_Vulpes_vulpes")
+    assert a1["rank"] == 2 and a1["repObsId"] == "o005"
+
+
+def test_update_decisions_keeps_the_number_of_rounds_done(finished_in_two_rounds):
+    client = finished_in_two_rounds
+    before = _species_stats(client)
+    assert before["current_iteration"] == 3 and before["n_resolved"] == before["n_total_combos"]
+    # Leave A/occ1 (two events) unconfirmed: it must stay settled as "not detected", not re-open
+    client.put("/api/species/Vulpes_vulpes/decisions",
+               json={"confirmed_keys": ["SITE_A_occ2_Vulpes_vulpes", "SITE_B_occ1_Vulpes_vulpes"]})
+    after = _species_stats(client)
+    assert after["current_iteration"] == 3                                      # rounds done unchanged
+    assert after["n_resolved"] == after["n_total_combos"]                        # nothing re-opened for review
+    assert after["n_confirmed_combos"] == 2
+
+
+def test_update_decisions_with_nothing_confirmed_keeps_the_rounds(finished_in_two_rounds):
+    client = finished_in_two_rounds
+    client.put("/api/species/Vulpes_vulpes/decisions", json={"confirmed_keys": []})
+    stats = _species_stats(client)
+    assert stats["current_iteration"] == 3 and stats["n_resolved"] == stats["n_total_combos"]
+    assert client.get("/api/results").json()["unverified"] == 0
+
+
+def test_effort_report_uses_the_real_rank_of_the_confirmed_event_after_an_edit(finished_in_two_rounds):
+    client = finished_in_two_rounds
+    keys = [e["key"] for e in client.get("/api/species/Vulpes_vulpes/review").json()]
+    client.put("/api/species/Vulpes_vulpes/decisions", json={"confirmed_keys": keys})
+    tot = next(r for r in client.get("/api/results").json()["effort_by_species"] if r["species"] == "TOTAL")
+    assert tot["cells_detection"] == 3 and tot["events_inspected"] == 4          # A/occ1 needed 2 events, the others 1
+
+
+# ─── Trapper-style export: web addresses in filePath, photos in deployment folders ───
+
+@pytest.fixture
+def trapper_style(client, camtrap_dir, tmp_path):
+    """filePath is a URL with no file name, fileName says .JPEG and the photos are images/<group>/<deployment>/*.jpg."""
+    from PIL import Image
+    media = pd.read_csv(camtrap_dir / "media.csv")
+    media["fileName"] = [f"frame{i}.JPEG" for i in range(len(media))]
+    media["filePath"] = [f"https://trap.example/storage/resource/media/{i}/file/" for i in range(len(media))]
+    media.to_csv(camtrap_dir / "media.csv", index=False)
+    images = tmp_path / "images"
+    for _, r in media.iterrows():
+        d = images / "group1" / r["deploymentID"]
+        d.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (64, 40), (70, 70, 70)).save(d / r["fileName"].replace(".JPEG", ".jpg"))
+    return camtrap_dir, images
+
+
+def test_check_images_counts_trapper_style_photos_as_found(client, trapper_style):
+    data, images = trapper_style
+    without = client.get("/api/fs/check-images", params={"camtrap_dir": str(data)}).json()
+    with_dir = client.get("/api/fs/check-images", params={"camtrap_dir": str(data), "image_base_dir": str(images)}).json()
+    assert without["total"] == 0                                    # remote paths are skipped without an images folder
+    assert with_dir["total"] == 5 and with_dir["missing"] == 0
+
+
+def test_gallery_and_image_route_serve_trapper_style_photos_locally(client, trapper_style, tmp_path):
+    data, images = trapper_style
+    r = client.post("/api/setup", json={
+        "camtrap_dir": str(data), "image_base_dir": str(images), "output_dir": str(tmp_path / "out"),
+        "target_species": ["Vulpes vulpes"], "study_start": "2025-11-01", "study_end": "2025-11-10",
+        "occasion_days": 5, "total_iterations": 100_000, "gap_seconds": 60, "min_score": 0.5})
+    assert r.status_code == 200
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    imgs = {f["img"] for e in ev for f in e["frames"]}
+    assert imgs and all(u.startswith("/api/image/") for u in imgs)          # none through the network proxy
+    first = next(iter(imgs))
+    resp = client.get(first)
+    assert resp.status_code == 200 and resp.content[:3] == b"\xff\xd8\xff"   # a real JPEG from the deployment folder
+
+
+def test_images_folder_one_level_too_deep_is_checked_through_the_data_folder(client, camtrap_dir):
+    from PIL import Image
+    media = pd.read_csv(camtrap_dir / "media.csv")                  # filePath: img/frame0.jpg ...
+    (camtrap_dir / "img").mkdir(exist_ok=True)
+    for fp in media["filePath"]:
+        Image.new("RGB", (8, 8)).save(camtrap_dir / fp)
+    too_deep = camtrap_dir / "img"                                  # the user picked img/ as the Images directory
+    res = client.get("/api/fs/check-images", params={"camtrap_dir": str(camtrap_dir), "image_base_dir": str(too_deep)}).json()
+    assert res["total"] == 5 and res["missing"] == 0
+
+
+# ─── minimum score per species ────────────────────────────────────────────────
+# Fixture scores for Vulpes vulpes: m001=0.9 m002=0.8 m005=0.6 m003=0.7 m004=0.85
+
+def _setup_cutoffs(client, camtrap_dir, tmp_path, general, by_species):
+    r = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"), "target_species": ["Vulpes vulpes"],
+        "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5, "total_iterations": 100_000,
+        "gap_seconds": 60, "min_score": general, "min_score_by_species": by_species})
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_species_cutoff_replaces_the_general_one_in_the_report(client, camtrap_dir, tmp_path):
+    _setup_cutoffs(client, camtrap_dir, tmp_path, 0.5, {"Vulpes vulpes": 0.7})
+    data = client.get("/api/results").json()
+    assert data["min_score"] == 0.5 and data["min_score_by_species"] == {"Vulpes vulpes": 0.7}
+    row = next(r for r in data["effort_by_species"] if r["species"] == "Vulpes vulpes")
+    assert row["min_score"] == 0.7
+    assert row["excluded_photos"] == 1                   # m005 (0.6) is below 0.7; m003 (0.7) equals it and is kept
+
+
+def test_general_only_sessions_report_no_species_cutoffs(client, setup_session):
+    data = client.get("/api/results").json()
+    assert data["min_score_by_species"] == {}
+    row = next(r for r in data["effort_by_species"] if r["species"] == "Vulpes vulpes")
+    assert row["min_score"] == 0.5 and row["excluded_photos"] == 0
+
+
+def test_species_cutoff_is_stored_in_the_session_config(client, camtrap_dir, tmp_path):
+    info = _setup_cutoffs(client, camtrap_dir, tmp_path, 0.5, {"Vulpes vulpes": 0.8})
+    import json
+    from pathlib import Path
+    cfg = json.loads((Path(info["session_dir"]) / "config.json").read_text())
+    assert cfg["min_score_by_species"] == {"Vulpes vulpes": 0.8}
+    assert info["n_candidates"] == 3                      # 0.9, 0.8 (kept: equal) and 0.85; 0.7 and 0.6 are below 0.8
+
+
+def test_a_cutoff_that_leaves_nothing_to_review_is_a_clear_error_not_a_crash(client, camtrap_dir, tmp_path):
+    r = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"), "target_species": ["Vulpes vulpes"],
+        "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5, "total_iterations": 100_000,
+        "gap_seconds": 60, "min_score": 0.5, "min_score_by_species": {"Vulpes vulpes": 0.95}})
+    assert r.status_code == 400 and "puntuación mínima" in r.json()["detail"]
+
+
+def test_one_species_losing_all_its_photos_does_not_break_the_session(client, camtrap_dir, tmp_path):
+    """Two target species; the cut-off of one removes everything of it, the other still has candidates."""
+    import pandas as pd
+    obs = pd.read_csv(camtrap_dir / "observations.csv")
+    extra = obs.iloc[:2].copy()
+    extra["observationID"] = ["z1", "z2"]
+    extra["scientificName"] = "Sus scrofa"
+    extra["classificationProbability"] = [0.55, 0.6]
+    pd.concat([obs, extra]).to_csv(camtrap_dir / "observations.csv", index=False)
+    r = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"),
+        "target_species": ["Vulpes vulpes", "Sus scrofa"], "study_start": "2025-11-01", "study_end": "2025-11-10",
+        "occasion_days": 5, "total_iterations": 100_000, "gap_seconds": 60, "min_score": 0.5,
+        "min_score_by_species": {"Sus scrofa": 0.9}})
+    assert r.status_code == 200
+    data = client.get("/api/results").json()
+    assert data["min_score_by_species"] == {"Sus scrofa": 0.9}
+    rows = {x["species"]: x for x in data["effort_by_species"]}
+    sus = rows["Sus scrofa"]                               # still reported, not silently dropped
+    assert sus["candidate_events"] == 0 and sus["excluded_photos"] == 2 and sus["min_score"] == 0.9
+    assert rows["Vulpes vulpes"]["candidate_events"] == 4 and rows["TOTAL"]["excluded_photos"] == 2
+    assert [x["species"] for x in data["effort_by_species"]] == ["Sus scrofa", "Vulpes vulpes", "TOTAL"]   # alphabetical, TOTAL last
+    assert [s["species_safe"] for s in client.get("/api/species").json()] == ["Vulpes_vulpes"]   # nothing of Sus to review
+    assert client.get("/api/results/occupancy").status_code == 200
+
+
+def test_sessions_saved_before_the_option_existed_still_report(client, setup_session):
+    """A config.json without min_score_by_species (an older session) must not break Results."""
+    from services import session_service
+    cfg = session_service.get_config()
+    cfg.pop("min_score_by_species", None)
+    assert client.get("/api/results").json()["min_score_by_species"] == {}
+
+
+# ─── session names (ported from the community fork) ───────────────────────────
+
+def _setup_named(client, camtrap_dir, tmp_path, name, out="out"):
+    r = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / out), "target_species": ["Vulpes vulpes"],
+        "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5, "total_iterations": 100_000,
+        "gap_seconds": 60, "min_score": 0.5, "session_name": name})
+    assert r.status_code == 200
+    return r.json()["session_dir"]
+
+
+def test_setup_stores_a_cleaned_session_name_and_lists_it(client, camtrap_dir, tmp_path):
+    sd = _setup_named(client, camtrap_dir, tmp_path, "  Doñana   spring 2023 ")
+    assert client.get("/api/state").json()["config"]["session_name"] == "Doñana spring 2023"
+    recent = client.get("/api/session/recent").json()
+    assert recent[0]["session_dir"] == sd and recent[0]["session_name"] == "Doñana spring 2023"
+
+
+def test_sessions_without_a_name_have_an_empty_one(client, setup_session):
+    assert client.get("/api/session/recent").json()[0]["session_name"] == ""
+
+
+def test_rename_the_active_session(client, setup_session):
+    r = client.put("/api/session/name", json={"name": "Spring"})
+    assert r.status_code == 200 and r.json()["session_name"] == "Spring"
+    assert client.get("/api/state").json()["config"]["session_name"] == "Spring"
+    assert client.get("/api/session/recent").json()[0]["session_name"] == "Spring"
+
+
+def test_rename_writes_config_json_whole_and_leaves_no_temp_file(client, setup_session):
+    import json
+    from pathlib import Path
+    sd = Path(setup_session["session_dir"])
+    client.put("/api/session/name", json={"name": "A name"})
+    assert json.loads((sd / "config.json").read_text())["session_name"] == "A name"
+    assert not list(sd.glob("*.tmp"))
+
+
+def test_an_empty_name_clears_it(client, camtrap_dir, tmp_path):
+    _setup_named(client, camtrap_dir, tmp_path, "Old name")
+    assert client.put("/api/session/name", json={"name": "   "}).json()["session_name"] == ""
+    assert client.get("/api/session/recent").json()[0]["session_name"] == ""
+
+
+def test_rename_a_recent_session_that_is_not_the_active_one(client, camtrap_dir, tmp_path):
+    first = _setup_named(client, camtrap_dir, tmp_path, "", out="o1")
+    import time
+    time.sleep(1.1)                                           # session folders are named by the second
+    second = _setup_named(client, camtrap_dir, tmp_path, "Second", out="o2")
+    assert first != second
+    r = client.put("/api/session/name", json={"session_dir": first, "name": "First one"})
+    assert r.status_code == 200
+    names = {s["session_dir"]: s["session_name"] for s in client.get("/api/session/recent").json()}
+    assert names == {first: "First one", second: "Second"}
+    assert client.get("/api/state").json()["config"]["session_name"] == "Second"      # the active one is untouched
+
+
+def test_rename_refuses_a_folder_that_is_not_a_known_session(client, setup_session, tmp_path):
+    other = tmp_path / "elsewhere"
+    other.mkdir()
+    (other / "config.json").write_text('{"keep": "me"}')
+    r = client.put("/api/session/name", json={"session_dir": str(other), "name": "Hacked"})
+    assert r.status_code == 400
+    assert (other / "config.json").read_text() == '{"keep": "me"}'                    # nothing written
+
+
+def test_rename_without_any_session_is_a_clear_error(client):
+    assert client.put("/api/session/name", json={"name": "x"}).status_code == 400
+
+
+def test_a_name_longer_than_120_characters_is_rejected(client, setup_session):
+    assert client.put("/api/session/name", json={"name": "x" * 121}).status_code == 422
+    assert client.put("/api/session/name", json={"name": "x" * 120}).status_code == 200
+
+
+def test_sessions_saved_before_names_existed_still_list(client, setup_session):
+    import json
+    from pathlib import Path
+    cfg = Path(setup_session["session_dir"]) / "config.json"
+    data = json.loads(cfg.read_text())
+    data.pop("session_name", None)
+    cfg.write_text(json.dumps(data))
+    assert client.get("/api/session/recent").json()[0]["session_name"] == ""
+
+
+# ─── Session export / import / relink ─────────────────────────────────────────
+
+@pytest.fixture
+def import_root(monkeypatch, tmp_path):
+    import services.session_service as ss
+    root = tmp_path / "imports"
+    root.mkdir()
+    monkeypatch.setattr(ss, "DEFAULT_OUTPUT_DIR", root)
+    return root
+
+
+@pytest.fixture(autouse=False)
+def photos(camtrap_dir):
+    """The fixture's photos (img/frameN.jpg next to the CamtrapDP), so image links resolve."""
+    (camtrap_dir / "img").mkdir(exist_ok=True)
+    for i in range(5):
+        (camtrap_dir / "img" / f"frame{i}.jpg").write_bytes(b"\xff\xd8\xff\xe0")
+
+
+def _export_to(client, tmp_path, name="exp.zip"):
+    r = client.get("/api/session/export")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
+    zp = tmp_path / name
+    zp.write_bytes(r.content)
+    return zp
+
+
+def test_setup_stores_the_dataset_fingerprint(client, setup_session):
+    fp = client.get("/api/state").json()["config"]["dataset_fingerprint"]
+    assert isinstance(fp, str) and len(fp) == 40
+
+
+def test_export_contains_only_review_state(client, setup_session, tmp_path):
+    import zipfile
+    sd = __import__("pathlib").Path(setup_session["session_dir"])
+    (sd / "decisions").mkdir(exist_ok=True)
+    (sd / "decisions" / "decisions_x_iter1.csv").write_text("a\n1\n")
+    (sd / "secret.txt").write_text("no")
+    names = set(zipfile.ZipFile(_export_to(client, tmp_path)).namelist())
+    assert {"config.json", "candidate_manifest.csv", "decisions/decisions_x_iter1.csv"} <= names
+    assert "secret.txt" not in names
+
+
+def test_export_without_session_is_an_error(client):
+    assert client.get("/api/session/export").status_code == 400
+
+
+def test_import_opens_the_session_in_a_new_folder(client, setup_session, tmp_path, import_root):
+    from pathlib import Path
+    sd = Path(setup_session["session_dir"])
+    (sd / "decisions").mkdir(exist_ok=True)
+    (sd / "decisions" / "decisions_x_iter1.csv").write_text("a\n1\n")
+    zp = _export_to(client, tmp_path)
+    r = client.post("/api/session/import", json={"zip_path": str(zp)})
+    assert r.status_code == 200
+    dest = Path(r.json()["session_dir"])
+    assert dest.parent == import_root and dest != sd
+    assert (dest / "decisions" / "decisions_x_iter1.csv").read_text() == "a\n1\n"
+    cfg = r.json()["config"]
+    assert cfg["session_dir"] == str(dest) and cfg["output_dir"] == str(dest / "camtrap_dp_verified")
+    assert client.get("/api/state").json()["session_dir"] == str(dest)
+
+
+def test_import_ignores_unsafe_members(client, tmp_path, import_root):
+    import zipfile
+    zp = tmp_path / "evil.zip"
+    with zipfile.ZipFile(zp, "w") as zf:
+        zf.writestr("config.json", "{}")
+        zf.writestr("candidate_manifest.csv", "mediaID\n")
+        zf.writestr("../escape.csv", "x")
+        zf.writestr("/abs.json", "x")
+        zf.writestr("decisions/../../up.csv", "x")
+        zf.writestr("C:/win.json", "x")
+        zf.writestr("other.txt", "x")
+    from services import session_transfer
+    dest = session_transfer.import_zip(str(zp))
+    assert sorted(p.name for p in dest.rglob("*") if p.is_file()) == ["candidate_manifest.csv", "config.json"]
+    assert not (import_root.parent / "escape.csv").exists()
+
+
+def test_import_rejects_non_sessions(client, tmp_path, import_root):
+    import zipfile
+    bad = tmp_path / "bad.zip"
+    bad.write_text("not a zip")
+    assert client.post("/api/session/import", json={"zip_path": str(bad)}).status_code == 400
+    nocfg = tmp_path / "nocfg.zip"
+    with zipfile.ZipFile(nocfg, "w") as zf:
+        zf.writestr("review_log.csv", "x")
+    assert client.post("/api/session/import", json={"zip_path": str(nocfg)}).status_code == 400
+    assert client.post("/api/session/import", json={"zip_path": str(tmp_path / "missing.zip")}).status_code == 400
+
+
+def _break_link(sd, new_dir):
+    import json
+    cfg = sd / "config.json"
+    data = json.loads(cfg.read_text())
+    data["camtrap_dir"] = str(new_dir)
+    cfg.write_text(json.dumps(data))
+
+
+def test_state_reports_relink_ok_for_a_healthy_session(client, setup_session, photos):
+    rl = client.get("/api/state").json()["relink"]
+    assert rl["camtrap_dir_ok"] and not rl["needs_relink"]
+
+
+def test_relink_needed_when_data_folder_is_missing(client, setup_session, tmp_path):
+    from pathlib import Path
+    _break_link(Path(setup_session["session_dir"]), tmp_path / "gone")
+    client.post("/api/session/load", json={"session_dir": setup_session["session_dir"]})
+    assert client.get("/api/state").json()["relink"]["needs_relink"] is True
+
+
+def test_relink_endpoint_repoints_the_session(client, setup_session, camtrap_dir, tmp_path, photos):
+    from pathlib import Path
+    sd = Path(setup_session["session_dir"])
+    _break_link(sd, tmp_path / "gone")
+    client.post("/api/session/load", json={"session_dir": str(sd)})
+    r = client.post("/api/session/relink", json={"camtrap_dir": str(camtrap_dir)})
+    assert r.status_code == 200 and r.json()["relink"]["needs_relink"] is False
+    import json
+    assert json.loads((sd / "config.json").read_text())["camtrap_dir"] == str(camtrap_dir)
+
+
+def test_relink_refuses_a_different_dataset(client, setup_session, camtrap_dir, tmp_path):
+    import shutil
+    other = tmp_path / "other"
+    shutil.copytree(camtrap_dir, other)
+    dep = next(other.glob("deployments*"))
+    dep.write_text(dep.read_text() + "\n")
+    r = client.post("/api/session/relink", json={"camtrap_dir": str(other)})
+    assert r.status_code == 400
+    assert client.post("/api/session/relink", json={"camtrap_dir": str(tmp_path / "nope")}).status_code == 400
+
+
+def test_import_auto_relinks_when_the_dataset_is_known_locally(client, setup_session, tmp_path, import_root, photos):
+    import json
+    from pathlib import Path
+    zp = _export_to(client, tmp_path)
+    # Simulate another computer: the exported config points to a path that does not exist here.
+    import zipfile
+    moved = tmp_path / "moved.zip"
+    with zipfile.ZipFile(zp) as zin, zipfile.ZipFile(moved, "w") as zout:
+        for n in zin.namelist():
+            data = zin.read(n)
+            if n == "config.json":
+                cfg = json.loads(data)
+                cfg["camtrap_dir"] = "/other/computer/data"
+                data = json.dumps(cfg).encode()
+            zout.writestr(n, data)
+    r = client.post("/api/session/import", json={"zip_path": str(moved)})
+    assert r.status_code == 200
+    assert r.json()["relink"]["needs_relink"] is False
+    assert r.json()["config"]["camtrap_dir"] == json.loads((Path(setup_session["session_dir"]) / "config.json").read_text())["camtrap_dir"]
+
+
+# ─── Progress of an unfinished round / reopening the previous round ───────────
+
+def _setup_recording(client, camtrap_dir, tmp_path):
+    r = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"),
+        "target_species": ["Vulpes vulpes"], "study_start": "2025-11-01", "study_end": "2025-11-10",
+        "occasion_days": 5, "total_iterations": 100_000, "gap_seconds": 60, "min_score": 0.5,
+        "record_rejection_species": True,
+    })
+    assert r.status_code == 200
+    return Path(r.json()["session_dir"])
+
+
+def _round1_events(client):
+    return client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+
+
+def _key(e):
+    return e["key"]
+
+
+def _progress(client, **params):
+    return client.get("/api/species/Vulpes_vulpes/progress", params=params).json()["progress"]
+
+
+def _put(client, body):
+    return client.put("/api/species/Vulpes_vulpes/progress", json={"mode": "rounds", **body})
+
+
+def test_no_progress_by_default(client, setup_session):
+    assert client.get("/api/species/Vulpes_vulpes/progress", params={"mode": "rounds", "iteration": 1}).json() == {"progress": None}
+    assert _progress(client) is None                                           # nor "the latest saved one"
+
+
+def test_progress_is_saved_and_read_back(client, setup_session):
+    ev = _round1_events(client)
+    body = {"iteration": 1,
+            "decisions": {_key(ev[0]): "confirmed", _key(ev[1]): "unsure", _key(ev[2]): "rejected"},
+            "corrections": {_key(ev[2]): " Canis lupus "},
+            "decision_times": {_key(ev[0]): 1700000000000}}
+    r = _put(client, body)
+    assert r.status_code == 200 and r.json()["n"] == 3
+    got = _progress(client, mode="rounds", iteration=1)
+    assert got["mode"] == "rounds" and got["iteration"] == 1
+    assert got["decisions"] == body["decisions"]
+    assert got["corrections"] == {_key(ev[2]): "Canis lupus"}
+    assert got["decision_times"] == {_key(ev[0]): 1700000000000}
+    assert got["saved_at"]
+
+
+def test_the_latest_saved_progress_is_returned_without_parameters(client, setup_session):
+    ev = _round1_events(client)
+    _put(client, {"iteration": 1, "decisions": {_key(ev[0]): "confirmed"}})
+    assert _progress(client)["decisions"] == {_key(ev[0]): "confirmed"}
+
+
+def test_progress_is_one_file_per_species(client, setup_session):
+    from pathlib import Path
+    ev = _round1_events(client)
+    _put(client, {"iteration": 1, "decisions": {_key(ev[0]): "confirmed"}})
+    client.put("/api/species/Vulpes_vulpes/progress", json={"mode": "pending", "iteration": 0, "decisions": {_key(ev[1]): "rejected"}})
+    files = list((Path(setup_session["session_dir"]) / "decisions").glob("progress_*.csv"))
+    assert [f.name for f in files] == ["progress_Vulpes_vulpes.csv"]
+    assert _progress(client, mode="pending", iteration=0)["decisions"] == {_key(ev[1]): "rejected"}
+    assert _progress(client, mode="rounds", iteration=1)["decisions"] == {_key(ev[0]): "confirmed"}   # the other piece of work is kept
+
+
+def test_progress_changes_no_result(client, setup_session):
+    ev = _round1_events(client)
+    before = client.get("/api/species").json()
+    _put(client, {"iteration": 1, "decisions": {_key(ev[0]): "confirmed"}})
+    assert client.get("/api/species").json() == before
+
+
+def test_progress_ignores_unknown_values_and_empty_removes_it(client, setup_session):
+    ev = _round1_events(client)
+    r = _put(client, {"iteration": 1, "decisions": {_key(ev[0]): "confirmed", _key(ev[1]): "maybe"}})
+    assert r.status_code == 200
+    assert list(_progress(client, mode="rounds", iteration=1)["decisions"]) == [_key(ev[0])]
+    _put(client, {"iteration": 1, "decisions": {}})
+    assert _progress(client, mode="rounds", iteration=1) is None
+
+
+def test_an_invalid_mode_is_refused(client, setup_session):
+    assert client.put("/api/species/Vulpes_vulpes/progress", json={"mode": "later", "iteration": 1, "decisions": {}}).status_code == 400
+
+
+def test_finishing_the_round_removes_its_progress(client, setup_session):
+    ev = _round1_events(client)
+    _put(client, {"iteration": 1, "decisions": {_key(ev[0]): "confirmed"}})
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [ev[0]["repObsId"]]})
+    assert _progress(client, mode="rounds", iteration=1) is None
+
+
+def test_progress_of_a_finished_round_is_refused(client, setup_session):
+    ev = _round1_events(client)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [ev[0]["repObsId"]]})
+    assert _put(client, {"iteration": 1, "decisions": {_key(ev[0]): "confirmed"}}).status_code == 400
+
+
+def test_progress_travels_in_the_session_export(client, setup_session, tmp_path, import_root):
+    ev = _round1_events(client)
+    _put(client, {"iteration": 1, "decisions": {_key(ev[0]): "confirmed"}})
+    zp = _export_to(client, tmp_path)
+    assert "decisions/progress_Vulpes_vulpes.csv" in zipfile.ZipFile(zp).namelist()
+    client.post("/api/session/import", json={"zip_path": str(zp)})
+    assert _progress(client, mode="rounds", iteration=1)["decisions"] == {_key(ev[0]): "confirmed"}
+
+
+def test_pending_progress_keeps_the_event_being_looked_at(client, camtrap_dir, tmp_path):
+    _round1_with_two_unsure(client, camtrap_dir, tmp_path)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": []})
+    pend = client.get("/api/species/Vulpes_vulpes/pending").json()
+    key, rep = pend[0]["key"], pend[0]["frames"][0]["burstRepObsId"]
+    r = client.put("/api/species/Vulpes_vulpes/progress", json={"mode": "pending", "iteration": 0,
+                                                                "decisions": {key: "confirmed"}, "chosen_rep": {key: rep}})
+    assert r.status_code == 200
+    got = _progress(client, mode="pending", iteration=0)
+    assert got["decisions"] == {key: "confirmed"} and got["chosen_rep"] == {key: rep}
+    client.post("/api/species/Vulpes_vulpes/pending", json={"confirmed": [rep], "rejected_keys": []})
+    assert _progress(client, mode="pending", iteration=0) is None              # settling it removes it
+
+
+def _finish_round1(client, ev, times=None):
+    return client.post("/api/decisions", json={
+        "species": "Vulpes_vulpes", "iteration": 1,
+        "confirmed": [ev[0]["repObsId"]], "unsure": [ev[1]["repObsId"]],
+        "corrections": {ev[2]["repObsId"]: "Canis lupus"},
+        "decision_times": times or {e["repObsId"]: 1700000000000 + 1000 * i for i, e in enumerate(ev)},
+    })
+
+
+def _session_files(sd):
+    """Every file of the session except the backups and the CamtrapDP export, which carries
+    wall-clock stamps (``generatedAt``, classification timestamp) that differ between runs."""
+    return {f.relative_to(sd).as_posix(): f.read_bytes()
+            for f in sorted(sd.rglob("*"))
+            if f.is_file() and "reopened" not in f.parts and "camtrap_dp_verified" not in f.parts}
+
+
+def test_reopen_restores_every_decision_flag_and_correction(client, camtrap_dir, tmp_path):
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    ev = _round1_events(client)
+    _finish_round1(client, ev)
+    r = client.post("/api/species/Vulpes_vulpes/reopen")
+    assert r.status_code == 200 and r.json()["iteration"] == 1 and r.json()["restored"] == 3
+    got = _progress(client, mode="rounds", iteration=1)
+    assert got["decisions"] == {_key(ev[0]): "confirmed", _key(ev[1]): "unsure", _key(ev[2]): "rejected"}
+    assert got["corrections"] == {_key(ev[2]): "Canis lupus"}
+    assert len(got["decision_times"]) == 3
+    assert not list((sd / "decisions").glob("decisions_Vulpes_vulpes_iter1.csv"))
+    assert list((sd / "decisions" / "reopened").glob("decisions_Vulpes_vulpes_iter1.*.bak"))
+    assert client.get("/api/species").json()[0]["n_confirmed_combos"] == 0        # nothing counts while it is open
+
+
+def test_reopen_and_finish_again_gives_the_same_files(client, camtrap_dir, tmp_path):
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    ev = _round1_events(client)
+    _finish_round1(client, ev)
+    before = _session_files(sd)
+    client.post("/api/species/Vulpes_vulpes/reopen")
+    p = _progress(client, mode="rounds", iteration=1)
+    rep = {e["key"]: e["repObsId"] for e in ev}                                   # progress is by cell; the round is saved by event
+    r = client.post("/api/decisions", json={
+        "species": "Vulpes_vulpes", "iteration": 1,
+        "confirmed": [rep[k] for k, v in p["decisions"].items() if v == "confirmed"],
+        "unsure": [rep[k] for k, v in p["decisions"].items() if v == "unsure"],
+        "corrections": {rep[k]: t for k, t in p["corrections"].items()},
+        "decision_times": {rep[k]: t for k, t in p["decision_times"].items()},
+    })
+    assert r.status_code == 200
+    assert _session_files(sd) == before
+
+
+def test_reopen_keeps_the_progress_of_the_later_round(client, camtrap_dir, tmp_path):
+    _setup_recording(client, camtrap_dir, tmp_path)
+    ev = _round1_events(client)
+    _finish_round1(client, ev)
+    _put(client, {"iteration": 2, "decisions": {_key(ev[0]): "rejected"}})
+    client.post("/api/species/Vulpes_vulpes/reopen")
+    assert _progress(client, mode="rounds", iteration=2) is not None
+
+
+def test_cannot_reopen_without_a_finished_round(client, setup_session):
+    assert client.post("/api/species/Vulpes_vulpes/reopen").status_code == 400
+
+
+def test_cannot_reopen_after_the_species_was_edited(client, setup_session):
+    ev = _round1_events(client)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [e["repObsId"] for e in ev]})
+    keys = [e["key"] for e in ev]
+    client.put("/api/species/Vulpes_vulpes/decisions", json={"confirmed_keys": keys[:1]})
+    assert client.post("/api/species/Vulpes_vulpes/reopen").status_code == 400
+
+
+# ─── Review order by time and time-to-detection outputs ───────────────────────
+
+def _earlier_low_score_event(camtrap_dir):
+    """SITE_A occ1: a low-score event (m005) at 08:00 on day 1, before the high-score one (10:00 on day 2)."""
+    f = camtrap_dir / "media.csv"
+    df = pd.read_csv(f, dtype=str)
+    df.loc[df["mediaID"] == "m001", "timestamp"] = "2025-11-02 10:00:00"
+    df.loc[df["mediaID"] == "m002", "timestamp"] = "2025-11-02 10:00:30"
+    df.loc[df["mediaID"] == "m005", "timestamp"] = "2025-11-01 08:00:00"
+    df.to_csv(f, index=False)
+
+
+def _setup_order(client, camtrap_dir, tmp_path, order, **extra):
+    body = {"camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / f"out_{order}"), "target_species": ["Vulpes vulpes"],
+            "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5, "total_iterations": 100_000,
+            "gap_seconds": 60, "min_score": 0.5, "review_order": order, **extra}
+    r = client.post("/api/setup", json=body)
+    assert r.status_code == 200, r.text
+    return Path(r.json()["session_dir"])
+
+
+def _ttd(sd, kind):
+    return pd.read_csv(sd / "occupancy_inputs" / f"ttd_{kind}_Vulpes_vulpes.csv", dtype=str).fillna("").set_index("siteID")
+
+
+def test_review_order_defaults_to_score_and_is_kept_in_the_config(client, camtrap_dir, tmp_path):
+    _setup_order(client, camtrap_dir, tmp_path, "score")
+    assert client.get("/api/state").json()["config"]["review_order"] == "score"
+    assert client.post("/api/setup", json={"camtrap_dir": str(camtrap_dir), "target_species": ["Vulpes vulpes"], "study_start": "2025-11-01",
+                                           "study_end": "2025-11-10", "review_order": "random"}).status_code == 422
+
+
+def test_by_score_shows_the_most_confident_event_first(client, camtrap_dir, tmp_path):
+    _earlier_low_score_event(camtrap_dir)
+    _setup_order(client, camtrap_dir, tmp_path, "score")
+    first = {e["key"]: e for e in _round1_events(client)}["SITE_A_occ1_Vulpes_vulpes"]
+    assert {f["mediaId"] for f in first["frames"]} == {"m001", "m002"}                      # 0.9 beats the earlier 0.6
+
+
+def test_by_time_shows_the_earliest_event_first(client, camtrap_dir, tmp_path):
+    _earlier_low_score_event(camtrap_dir)
+    _setup_order(client, camtrap_dir, tmp_path, "time")
+    first = {e["key"]: e for e in _round1_events(client)}["SITE_A_occ1_Vulpes_vulpes"]
+    assert {f["mediaId"] for f in first["frames"]} == {"m005"}
+    ev2 = {e["key"]: e for e in client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 2}).json()}
+    assert {f["mediaId"] for f in ev2["SITE_A_occ1_Vulpes_vulpes"]["frames"]} == {"m001", "m002"}
+
+
+def test_detection_histories_are_the_same_in_either_order(client, camtrap_dir, tmp_path):
+    _earlier_low_score_event(camtrap_dir)
+    results = {}
+    for order in ("score", "time"):
+        sd = _setup_order(client, camtrap_dir, tmp_path, order)
+        true_media = {"m001", "m002", "m003"}                      # the "truth": review every round to the end
+        for it in range(1, 4):
+            ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": it}).json()
+            if not ev:
+                break
+            conf = [e["repObsId"] for e in ev if {f["mediaId"] for f in e["frames"]} & true_media]
+            client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": it, "confirmed": conf})
+        results[order] = {k: (sd / "occupancy_inputs" / f"dethist_{k}_Vulpes_vulpes.csv").read_text() for k in ("naive", "verified")}
+    assert results["score"] == results["time"]
+
+
+def test_ttd_files_for_day_occasions_with_censoring_and_na(client, camtrap_dir, tmp_path):
+    _earlier_low_score_event(camtrap_dir)
+    dep = camtrap_dir / "deployments.csv"
+    d = pd.read_csv(dep, dtype=str)
+    d.loc[d["deploymentID"] == "DEP2", "deploymentEnd"] = "2025-11-05"             # SITE_B off in occasion 2
+    d.to_csv(dep, index=False)
+    sd = _setup_order(client, camtrap_dir, tmp_path, "time")
+    naive = _ttd(sd, "naive")
+    assert naive.loc["SITE_A", "occ1"] == "8.0"                                    # m005, 08:00 on day 1
+    assert naive.loc["SITE_A", "occ2"] == "38.0"                                   # m003, 14:00 on day 7 -> 38 h after 6 Nov 00:00
+    assert naive.loc["SITE_B", "occ1"] == "57.0"                                   # m004
+    assert naive.loc["SITE_B", "occ2"] == ""                                       # camera off: NA
+    verified = _ttd(sd, "verified")
+    assert (verified == "").all().all()                                            # nothing decided yet: every cell with events is pending, SITE_B occ2 is off
+    assert verified.loc["SITE_B", "occ2"] == ""
+    # round 1 (by time): reject SITE_A occ1's earliest event, confirm the rest
+    ev = _round1_events(client)
+    conf = [e["repObsId"] for e in ev if e["key"] != "SITE_A_occ1_Vulpes_vulpes"]
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": conf})
+    ev2 = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 2}).json()
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": [e["repObsId"] for e in ev2]})
+    verified = _ttd(sd, "verified")
+    assert verified.loc["SITE_A", "occ1"] == "34.0"                                # the confirmed event: 02 Nov 10:00
+    assert verified.loc["SITE_A", "occ2"] == "38.0"
+    assert verified.loc["SITE_B", "occ1"] == "57.0"
+    assert verified.loc["SITE_B", "occ2"] == ""                                    # camera off stays NA
+
+
+def test_ttd_verified_is_censored_for_a_cell_whose_events_were_all_rejected(client, camtrap_dir, tmp_path):
+    sd = _setup_order(client, camtrap_dir, tmp_path, "time")
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": []})
+    ev2 = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 2}).json()
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": []})
+    v = _ttd(sd, "verified")
+    assert v.loc["SITE_B", "occ1"] == "120.0"                                      # rejected: censored at the 5-day occasion
+    assert v.loc["SITE_B", "occ2"] == "120.0"                                      # no candidate at all: censored too
+    assert v.loc["SITE_A", "occ2"] == "120.0"
+    assert ev2                                                                     # (round 2 existed for SITE_A occ1)
+
+
+def test_ttd_for_occasions_in_hours(client, camtrap_dir, tmp_path):
+    _earlier_low_score_event(camtrap_dir)
+    sd = _setup_order(client, camtrap_dir, tmp_path, "time", occasion_hours=7)
+    naive = _ttd(sd, "naive")
+    # 07:00-wide windows from 1 Nov 00:00: 1 Nov 08:00 -> window 2 (7-14 h), 1 h in
+    assert naive.loc["SITE_A", "occ2"] == "1.0"
+    assert naive.loc["SITE_A", "occ1"] == "7.0"                                    # no detection: censored at 7 h
+    last = naive.columns[-1]
+    assert naive.loc["SITE_B", last] == "2.0"                                      # 240 h = 34 x 7 + 2: the last occasion is 2 h long
+
+# ─── observationTags in the verified CamtrapDP ────────────────────────────────
+
+def _verified_observations(sd):
+    return pd.read_csv(Path(sd) / "camtrap_dp_verified" / "observations.csv", dtype=str).fillna("")
+
+
+def _tags_by_media(sd):
+    obs = _verified_observations(sd)
+    return {m: t for m, t in zip(obs["mediaID"], obs["observationTags"])}
+
+
+def _review_round1(client, camtrap_dir, tmp_path):
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    ev = _round1_events(client)
+    client.post("/api/decisions", json={
+        "species": "Vulpes_vulpes", "iteration": 1,
+        "confirmed": [ev[0]["repObsId"]], "unsure": [ev[1]["repObsId"]],
+        "corrections": {ev[2]["repObsId"]: "Canis lupus"},
+    })
+    return sd, ev
+
+
+def _media_of(ev, i):
+    """Media of the photo that represents event ``i`` (the one the review decides on)."""
+    return {f["mediaId"] for f in ev[i]["frames"] if f["obsId"] == ev[i]["repObsId"]}
+
+
+def test_confirmed_rejected_and_unsure_events_carry_their_tag(client, camtrap_dir, tmp_path):
+    sd, ev = _review_round1(client, camtrap_dir, tmp_path)
+    client.get("/api/results")                                        # brings the verified CamtrapDP up to date
+    tags = _tags_by_media(sd)
+    assert all("camtrapverify:confirmed" in tags[m].split("|") for m in _media_of(ev, 0))
+    rep = {f["mediaId"] for f in ev[1]["frames"] if f["obsId"] == ev[1]["repObsId"]}
+    assert all(tags[m].split("|") == ["camtrapverify:unsure"] for m in rep)
+    rep = {f["mediaId"] for f in ev[2]["frames"] if f["obsId"] == ev[2]["repObsId"]}
+    assert all(tags[m].split("|") == ["camtrapverify:rejected", "camtrapverify-actual-species:Canis lupus"] for m in rep)
+
+
+def test_confirmed_observations_are_not_also_tagged_rejected(client, camtrap_dir, tmp_path):
+    sd, ev = _review_round1(client, camtrap_dir, tmp_path)
+    client.get("/api/results")
+    for m in _media_of(ev, 0):
+        assert "rejected" not in _tags_by_media(sd)[m]
+
+
+def test_events_never_inspected_get_no_tag(client, camtrap_dir, tmp_path):
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    client.get("/api/results")
+    obs = _verified_observations(sd)
+    assert "observationTags" not in obs.columns or set(obs["observationTags"]) == {""}      # nothing reviewed: no tags
+
+
+def test_an_earlier_rejected_event_of_a_confirmed_cell_is_tagged_rejected(client, camtrap_dir, tmp_path):
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    ev1 = _round1_events(client)
+    # round 1: reject everything; round 2: confirm the second-ranked event of the cell that has one
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": []})
+    ev2 = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 2}).json()
+    assert ev2
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": [ev2[0]["repObsId"]]})
+    client.get("/api/results")
+    tags = _tags_by_media(sd)
+    cell = ev2[0]["key"]
+    first = next(e for e in ev1 if e["key"] == cell)
+    rep = {f["mediaId"] for f in first["frames"] if f["obsId"] == first["repObsId"]}
+    assert all(tags[m] == "camtrapverify:rejected" for m in rep)                   # rejected in round 1
+    assert all("camtrapverify:confirmed" in tags[m] for m in _media_of(ev2, 0))    # confirmed in round 2
+
+
+def test_existing_observation_tags_are_kept(client, camtrap_dir, tmp_path):
+    obs_file = camtrap_dir / "observations.csv"
+    df = pd.read_csv(obs_file, dtype=str)
+    df["observationTags"] = "travelDirection:left"
+    df.to_csv(obs_file, index=False)
+    sd, ev = _review_round1(client, camtrap_dir, tmp_path)
+    client.get("/api/results")
+    tags = _tags_by_media(sd)
+    m = next(iter(_media_of(ev, 0)))
+    assert tags[m].split("|") == ["travelDirection:left", "camtrapverify:confirmed"]
+
+
+def test_tags_follow_the_pipe_separated_key_value_format(client, camtrap_dir, tmp_path):
+    sd, _ = _review_round1(client, camtrap_dir, tmp_path)
+    client.get("/api/results")
+    for cell in _verified_observations(sd)["observationTags"]:
+        for tag in filter(None, cell.split("|")):
+            assert tag.count(":") >= 1 and not tag.startswith(":") and not tag.endswith(":")
+
+
+def test_tags_are_not_repeated_by_a_second_export(client, camtrap_dir, tmp_path):
+    sd, ev = _review_round1(client, camtrap_dir, tmp_path)
+    client.get("/api/results")
+    first = _verified_observations(sd)["observationTags"].tolist()
+    client.put("/api/species/Vulpes_vulpes/progress", json={"mode": "rounds", "iteration": 2, "decisions": {}})      # any other save
+    from services import workflow_service
+    workflow_service.write_verified_export() if hasattr(workflow_service, "write_verified_export") else workflow_service.rebuild_outputs()
+    assert _verified_observations(sd)["observationTags"].tolist() == first
+
+
+def test_extended_confirmation_tags_every_photo_of_the_confirmed_event(client, camtrap_dir, tmp_path):
+    r = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"), "target_species": ["Vulpes vulpes"],
+        "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5, "total_iterations": 100_000,
+        "gap_seconds": 60, "min_score": 0.5, "extended_confirmation": True,
+    })
+    ev = _round1_events(client)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [ev[0]["repObsId"]]})
+    client.get("/api/results")
+    tags = _tags_by_media(Path(r.json()["session_dir"]))
+    assert all("camtrapverify:confirmed" in tags[f["mediaId"]] for f in ev[0]["frames"])
+
+# ─── Large archives: image index, cacheable URLs ──────────────────────────────
+
+def test_gallery_image_urls_carry_the_session_token(client, setup_session):
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    imgs = [f["img"] for e in ev for f in e["frames"]]
+    assert imgs and all(i.startswith("/api/image/") and "?v=" in i for i in imgs)
+    assert len({i.split("?v=")[1] for i in imgs}) == 1
+
+
+def test_image_with_token_is_cacheable_and_bare_url_is_not(client, camtrap_dir, photos, tmp_path):
+    client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"), "target_species": ["Vulpes vulpes"],
+        "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5, "total_iterations": 100_000,
+        "gap_seconds": 60, "min_score": 0.5,
+    })
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    url = ev[0]["frames"][0]["img"]
+    assert client.get(url).headers["cache-control"] == "private, max-age=86400"
+    bare = url.split("?")[0]
+    r = client.get(bare)
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+
+
+def test_image_lookup_uses_the_index_and_still_404s_unknown_media(client, setup_session):
+    assert client.get("/api/image/does-not-exist").status_code == 404
+
+
+def test_media_index_is_rebuilt_for_a_new_session(client, camtrap_dir, tmp_path):
+    from services import session_service
+    for n in ("a", "b"):
+        client.post("/api/setup", json={
+            "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / n), "target_species": ["Vulpes vulpes"],
+            "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5, "total_iterations": 100_000,
+            "gap_seconds": 60, "min_score": 0.5,
+        })
+        assert session_service.media_lookup("m001")["filePath"].endswith("frame0.jpg")
+        first = session_service._state["_media_index"][0]
+        assert first is session_service.get_candidates()
+
+
+def test_image_token_changes_when_the_photos_are_relinked(client, setup_session, camtrap_dir):
+    from services import session_service
+    before = session_service.image_token()
+    session_service.update_paths(str(camtrap_dir), "/somewhere/else", False)
+    assert session_service.image_token() != before
+
+
+# ─── Datasets made by "Classifiers and reference" ─────────────────────────────
+
+def _tag_filtered(camtrap_dir, media_id="m005"):
+    f = camtrap_dir / "observations.csv"
+    df = pd.read_csv(f, dtype=str)
+    df["observationTags"] = ""
+    df.loc[df["mediaID"] == media_id, "observationTags"] = "camtrapverify:filtered"
+    df.to_csv(f, index=False)
+
+
+def test_events_removed_by_the_classifier_combination_are_not_reviewed(client, camtrap_dir, tmp_path):
+    _tag_filtered(camtrap_dir)                                         # m005 is SITE_A occ1's second event
+    _setup_recording(client, camtrap_dir, tmp_path)
+    media = {f["mediaId"] for it in (1, 2) for e in client.get("/api/species/Vulpes_vulpes/events", params={"iteration": it}).json() for f in e["frames"]}
+    assert "m005" not in media and "m001" in media
+    assert client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 2}).json() == []     # no second event left
+
+
+def test_filtered_and_review_tags_live_together_in_the_verified_camtrapdp(client, camtrap_dir, tmp_path):
+    _tag_filtered(camtrap_dir)
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    ev = _round1_events(client)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [ev[0]["repObsId"]]})
+    client.get("/api/results")
+    tags = _tags_by_media(sd)
+    assert tags["m005"] == "camtrapverify:filtered"                    # kept, never reviewed
+    assert "camtrapverify:confirmed" in tags[next(iter(_media_of(ev, 0)))].split("|")
+
+
+def test_the_verified_camtrapdp_keeps_every_column_of_the_source(client, camtrap_dir, tmp_path):
+    """Sessions read only the columns they need, but the export is written from a full read."""
+    f = camtrap_dir / "observations.csv"
+    df = pd.read_csv(f, dtype=str)
+    df["observationComments"], df["lifeStage"] = "keep me", "adult"
+    df.to_csv(f, index=False)
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    ev = _round1_events(client)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [ev[0]["repObsId"]]})
+    client.get("/api/results")
+    v = _verified_observations(sd)
+    assert {"observationComments", "lifeStage"} <= set(v.columns)
+    assert (v["observationComments"] == "keep me").all() and (v["lifeStage"] == "adult").all()
+
+
+# ─── Unsure decisions and pending expert review ───────────────────────────────
+
+def _round1_with_two_unsure(client, camtrap_dir, tmp_path):
+    """Round 1: confirm SITE_A occ1's event is NOT done; mark SITE_A occ2 and SITE_B occ1 unsure, reject occ1."""
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    ev = {e["key"]: e for e in _round1_events(client)}
+    unsure = [ev["SITE_A_occ2_Vulpes_vulpes"]["repObsId"], ev["SITE_B_occ1_Vulpes_vulpes"]["repObsId"]]
+    r = client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [], "unsure": unsure})
+    assert r.status_code == 200
+    return sd, ev
+
+
+def test_cells_with_an_unsure_event_and_no_events_left_become_pending(client, camtrap_dir, tmp_path):
+    _round1_with_two_unsure(client, camtrap_dir, tmp_path)
+    sp = client.get("/api/species").json()[0]
+    assert sp["n_pending"] == 2 and sp["phase"] == "rounds"                    # SITE_A occ1 still has a second event
+    ev2 = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 2}).json()
+    assert [e["key"] for e in ev2] == ["SITE_A_occ1_Vulpes_vulpes"]            # unsure counts as "not confirmed": next event shown
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": []})
+    sp = client.get("/api/species").json()[0]
+    assert sp["phase"] == "pending" and sp["n_pending"] == 2
+    assert sp["n_resolved"] < sp["n_total_combos"]                            # not complete while pending
+
+
+def test_pending_cells_list_their_unsure_events_and_can_be_settled(client, camtrap_dir, tmp_path):
+    sd, ev = _round1_with_two_unsure(client, camtrap_dir, tmp_path)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": []})
+    pend = client.get("/api/species/Vulpes_vulpes/pending").json()
+    assert [e["key"] for e in pend] == ["SITE_A_occ2_Vulpes_vulpes", "SITE_B_occ1_Vulpes_vulpes"]
+    assert all(e["status"] == "pending" and all("burstRepObsId" in f for f in e["frames"]) for e in pend)
+    keep = pend[0]["frames"][0]["burstRepObsId"]
+    r = client.post("/api/species/Vulpes_vulpes/pending", json={"confirmed": [keep], "rejected_keys": ["SITE_B_occ1_Vulpes_vulpes"]})
+    assert r.json() == {"success": True, "confirmed": 1, "rejected": 1, "pending": 0}
+    assert client.get("/api/species/Vulpes_vulpes/pending").json() == []
+    sp = client.get("/api/species").json()[0]
+    assert sp["n_pending"] == 0 and sp["phase"] == "complete" and sp["n_confirmed_combos"] == 1
+
+
+def test_results_report_the_pending_cells_and_the_histories_leave_them_na(client, camtrap_dir, tmp_path):
+    sd, _ = _round1_with_two_unsure(client, camtrap_dir, tmp_path)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": []})
+    res = client.get("/api/results").json()
+    assert res["pending"] == 2 and res["by_species"][0]["pending"] == 2
+    assert res["effort_by_species"][0]["cells_pending"] == 2
+    v = pd.read_csv(sd / "occupancy_inputs" / "dethist_verified_Vulpes_vulpes.csv", dtype=str).fillna("").set_index("siteID")
+    assert v.loc["SITE_A", "occ2"] == "" and v.loc["SITE_B", "occ1"] == "" and v.loc["SITE_A", "occ1"] == "0"
+    status = pd.read_csv(sd / "occupancy_inputs" / "cell_status_Vulpes_vulpes.csv", dtype=str).fillna("").set_index("siteID")
+    assert status.loc["SITE_A", "occ2"] == "pending"
+
+
+def test_tags_follow_the_pending_review(client, camtrap_dir, tmp_path):
+    sd, ev = _round1_with_two_unsure(client, camtrap_dir, tmp_path)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": []})
+    client.get("/api/results")
+    tags = _tags_by_media(sd)
+    a2 = next(f["mediaId"] for f in ev["SITE_A_occ2_Vulpes_vulpes"]["frames"] if f["obsId"] == ev["SITE_A_occ2_Vulpes_vulpes"]["repObsId"])
+    assert tags[a2] == "camtrapverify:unsure"                                  # still waiting for an expert
+    client.post("/api/species/Vulpes_vulpes/pending", json={"confirmed": [], "rejected_keys": ["SITE_A_occ2_Vulpes_vulpes"]})
+    client.get("/api/results")
+    assert _tags_by_media(sd)[a2] == "camtrapverify:rejected"                  # settled as not detected
+
+
+def test_cannot_reopen_a_round_after_pending_cells_were_settled(client, camtrap_dir, tmp_path):
+    _round1_with_two_unsure(client, camtrap_dir, tmp_path)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": []})
+    client.post("/api/species/Vulpes_vulpes/pending", json={"confirmed": [], "rejected_keys": ["SITE_B_occ1_Vulpes_vulpes"]})
+    assert client.post("/api/species/Vulpes_vulpes/reopen").status_code == 400
+
+
+def test_editing_a_species_settles_its_pending_cells(client, camtrap_dir, tmp_path):
+    _round1_with_two_unsure(client, camtrap_dir, tmp_path)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": []})
+    assert client.get("/api/species").json()[0]["n_pending"] == 2
+    client.put("/api/species/Vulpes_vulpes/decisions", json={"confirmed_keys": ["SITE_A_occ2_Vulpes_vulpes"]})
+    sp = client.get("/api/species").json()[0]
+    assert sp["n_pending"] == 0 and sp["n_confirmed_combos"] == 1 and sp["phase"] == "complete"
+
+
+# ─── Another species in the photo (cross-species confirmation) ────────────────
+
+def _two_species_session(client, camtrap_dir, tmp_path):
+    """m004 (SITE_B occ1) becomes a wild boar, so there are two target species."""
+    f = camtrap_dir / "observations.csv"
+    df = pd.read_csv(f, dtype=str)
+    df.loc[df["mediaID"] == "m004", "scientificName"] = "Sus scrofa"
+    df.to_csv(f, index=False)
+    r = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"), "target_species": ["Vulpes vulpes", "Sus scrofa"],
+        "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5, "gap_seconds": 60, "min_score": 0.5,
+        "record_rejection_species": True,
+    })
+    assert r.status_code == 200, r.text
+    return Path(r.json()["session_dir"])
+
+
+def _cross(client, species="Sus scrofa", site="SITE_A", occ=1, media="m001", obs="o001", source="Vulpes vulpes"):
+    return client.post("/api/cross", json={"species": species, "site_id": site, "occasion": occ, "media_id": media,
+                                           "observation_id": obs, "source_species": source})
+
+
+def test_every_target_species_is_listed_for_a_cell(client, camtrap_dir, tmp_path):
+    _two_species_session(client, camtrap_dir, tmp_path)
+    r = client.get("/api/cross", params={"site_id": "SITE_A", "occasion": 1}).json()["species"]
+    assert {s["scientificName"]: s["status"] for s in r} == {"Vulpes vulpes": "none", "Sus scrofa": "none"}
+
+
+def test_confirming_a_species_the_classifier_missed_is_kept_apart_as_an_addition(client, camtrap_dir, tmp_path):
+    sd = _two_species_session(client, camtrap_dir, tmp_path)
+    assert _cross(client).json()["success"] is True
+    st = {s["scientificName"]: s for s in client.get("/api/cross", params={"site_id": "SITE_A", "occasion": 1}).json()["species"]}
+    assert st["Sus scrofa"]["status"] == "cross" and st["Sus scrofa"]["mediaID"] == "m001"
+    client.get("/api/results")                                            # opening Results rebuilds the stale outputs
+    v = pd.read_csv(sd / "occupancy_inputs" / "dethist_verified_Sus_scrofa.csv", dtype=str).fillna("").set_index("siteID")
+    n = pd.read_csv(sd / "occupancy_inputs" / "dethist_naive_Sus_scrofa.csv", dtype=str).fillna("").set_index("siteID")
+    assert v.loc["SITE_A", "occ1"] == "0" and n.loc["SITE_A", "occ1"] == "0"     # no candidate there: not in the verified history
+    w = pd.read_csv(sd / "occupancy_inputs" / "dethist_verified_with_additions_Sus_scrofa.csv", dtype=str).fillna("").set_index("siteID")
+    assert w.loc["SITE_A", "occ1"] == "1"
+    status = pd.read_csv(sd / "occupancy_inputs" / "cell_status_Sus_scrofa.csv", dtype=str).fillna("").set_index("siteID")
+    assert status.loc["SITE_A", "occ1"] == "added"
+    summary = pd.read_csv(sd / "occupancy_inputs" / "verification_summary.csv").set_index("species")
+    assert summary.loc["Sus scrofa", "added_cells"] == 1
+    obs = _verified_observations(sd)
+    added = obs[(obs["mediaID"] == "m001") & (obs["scientificName"] == "Sus scrofa")]
+    assert len(added) == 1 and added.iloc[0]["classificationMethod"] == "human"
+    assert added.iloc[0]["observationTags"] == "camtrapverify:confirmed|camtrapverify:added" and added.iloc[0]["observationID"] == "m001_Sus_scrofa_expert"
+
+
+def test_a_cell_confirmed_from_another_photo_leaves_that_species_rounds(client, camtrap_dir, tmp_path):
+    sd = _two_species_session(client, camtrap_dir, tmp_path)
+    assert [e["key"] for e in client.get("/api/species/Sus_scrofa/events", params={"iteration": 1}).json()] == ["SITE_B_occ1_Sus_scrofa"]
+    _cross(client, site="SITE_B", occ=1, media="m001", obs="o001")
+    assert client.get("/api/species/Sus_scrofa/events", params={"iteration": 1}).json() == []      # no event to inspect
+    sp = {s["species_safe"]: s for s in client.get("/api/species").json()}
+    assert sp["Sus_scrofa"]["n_confirmed_combos"] == 1 and sp["Sus_scrofa"]["n_resolved"] == sp["Sus_scrofa"]["n_total_combos"]
+    res = client.get("/api/results").json()
+    row = next(r for r in res["effort_by_species"] if r["species"] == "Sus scrofa")
+    assert row["cells_detection"] == 1 and row["events_inspected"] == 0                         # it cost no events
+
+
+def test_undoing_it_leaves_no_trace(client, camtrap_dir, tmp_path):
+    sd = _two_species_session(client, camtrap_dir, tmp_path)
+    client.get("/api/results")
+    before = {f.name: f.read_bytes() for f in sorted((sd / "occupancy_inputs").glob("*.csv")) if f.name not in ("review_effort.csv",)}
+    obs_before = _verified_observations(sd).drop(columns=["classificationTimestamp"]).to_dict("records")
+    _cross(client)
+    r = client.delete("/api/cross", params={"species": "Sus scrofa", "site_id": "SITE_A", "occasion": 1})
+    assert r.json()["removed"] == 1
+    client.get("/api/results")
+    assert not list((sd / "decisions").glob("cross_*.csv"))
+    after = {f.name: f.read_bytes() for f in sorted((sd / "occupancy_inputs").glob("*.csv")) if f.name not in ("review_effort.csv",)}
+    assert after == before
+    assert _verified_observations(sd).drop(columns=["classificationTimestamp"]).to_dict("records") == obs_before
+
+
+def test_a_cross_confirmation_is_validated(client, camtrap_dir, tmp_path):
+    _two_species_session(client, camtrap_dir, tmp_path)
+    assert _cross(client, species="Canis lupus").status_code == 400                # not a target species
+    assert _cross(client, species="Vulpes vulpes", source="Vulpes vulpes").status_code == 400   # use Confirmed for that one
+
+
+def test_confirming_from_another_photo_marks_an_existing_observation_of_the_species(client, camtrap_dir, tmp_path):
+    sd = _two_species_session(client, camtrap_dir, tmp_path)
+    _cross(client, site="SITE_B", occ=1, media="m004", obs="o004", source="Vulpes vulpes")   # m004 already has a Sus observation
+    client.get("/api/results")
+    obs = _verified_observations(sd)
+    boar = obs[(obs["mediaID"] == "m004") & (obs["scientificName"] == "Sus scrofa")]
+    assert len(boar) == 1 and boar.iloc[0]["classificationMethod"] == "human" and boar.iloc[0]["observationID"] == "o004"
+
+
+def test_editing_a_species_drops_the_cross_confirmations_it_leaves_unconfirmed(client, camtrap_dir, tmp_path):
+    _two_species_session(client, camtrap_dir, tmp_path)
+    ev = client.get("/api/species/Sus_scrofa/events", params={"iteration": 1}).json()
+    client.post("/api/decisions", json={"species": "Sus_scrofa", "iteration": 1, "confirmed": []})
+    _cross(client, site="SITE_B", occ=1, media="m001", obs="o001")
+    assert client.get("/api/species").json()  # sanity
+    client.put("/api/species/Sus_scrofa/decisions", json={"confirmed_keys": []})
+    st = {s["scientificName"]: s["status"] for s in client.get("/api/cross", params={"site_id": "SITE_B", "occasion": 1}).json()["species"]}
+    assert st["Sus scrofa"] == "none" and ev
+
+
+def test_setup_stores_the_archive_stats_and_older_sessions_get_them_once(client, setup_session):
+    import json
+    from pathlib import Path
+    cfg_file = Path(setup_session["session_dir"]) / "config.json"
+    assert json.loads(cfg_file.read_text())["archive_stats"] == {"total_observations": 5, "target_assigned": 5}
+    # a session made before they were stored: the first save computes and stores them
+    data = json.loads(cfg_file.read_text())
+    del data["archive_stats"]
+    cfg_file.write_text(json.dumps(data))
+    client.post("/api/session/load", json={"session_dir": str(cfg_file.parent)})
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [ev[0]["repObsId"]]})
+    assert json.loads(cfg_file.read_text())["archive_stats"] == {"total_observations": 5, "target_assigned": 5}
+    row = pd.read_csv(cfg_file.parent / "occupancy_inputs" / "review_effort.csv").iloc[0]
+    assert row["total_classified_images"] == 5
+
+
+def test_ttd_verified_is_only_written_when_the_review_was_by_time(client, camtrap_dir, tmp_path):
+    by_score = _setup_order(client, camtrap_dir, tmp_path, "score")
+    files = {f.name for f in (by_score / "occupancy_inputs").glob("ttd_*.csv")}
+    assert files == {"ttd_naive_Vulpes_vulpes.csv"}                         # the naive one does not depend on the review
+    by_time = _setup_order(client, camtrap_dir, tmp_path, "time")
+    assert {f.name for f in (by_time / "occupancy_inputs").glob("ttd_*.csv")} == {"ttd_naive_Vulpes_vulpes.csv", "ttd_verified_Vulpes_vulpes.csv"}
+
+
+def test_a_stale_verified_ttd_file_is_removed_in_score_order(client, camtrap_dir, tmp_path):
+    sd = _setup_order(client, camtrap_dir, tmp_path, "score")
+    stale = sd / "occupancy_inputs" / "ttd_verified_Vulpes_vulpes.csv"
+    stale.write_text("siteID,occ1\nSITE_A,1\n")                              # left by an earlier version
+    ev = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [ev[0]["repObsId"]]})
+    assert not stale.exists()
+
+
+def test_the_naive_ttd_is_the_same_in_either_order(client, camtrap_dir, tmp_path):
+    a = _setup_order(client, camtrap_dir, tmp_path, "score")
+    b = _setup_order(client, camtrap_dir, tmp_path, "time")
+    assert (a / "occupancy_inputs" / "ttd_naive_Vulpes_vulpes.csv").read_text() == (b / "occupancy_inputs" / "ttd_naive_Vulpes_vulpes.csv").read_text()
+
+
+# ─── Tags on every photo of a rejected or unsure event ────────────────────────
+
+def _event_media(ev):
+    return {f["mediaId"] for f in ev["frames"] if not f["isContext"]}
+
+
+def test_every_photo_of_a_rejected_event_carries_the_tag_and_the_actual_species(client, camtrap_dir, tmp_path):
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    ev = {e["key"]: e for e in _round1_events(client)}
+    a1 = ev["SITE_A_occ1_Vulpes_vulpes"]
+    assert _event_media(a1) == {"m001", "m002"}                            # a two-photo event
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [],
+                                        "corrections": {a1["repObsId"]: "Canis lupus"}})
+    client.get("/api/results")
+    tags = _tags_by_media(sd)
+    for m in ("m001", "m002"):
+        assert tags[m].split("|") == ["camtrapverify:rejected", "camtrapverify-actual-species:Canis lupus"], m
+    assert tags["m005"] == ""                                              # second event of the cell: not inspected yet
+
+
+def test_every_photo_of_an_unsure_event_carries_the_unsure_tag(client, camtrap_dir, tmp_path):
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    a1 = {e["key"]: e for e in _round1_events(client)}["SITE_A_occ1_Vulpes_vulpes"]
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [], "unsure": [a1["repObsId"]]})
+    client.get("/api/results")
+    tags = _tags_by_media(sd)
+    assert tags["m001"] == tags["m002"] == "camtrapverify:unsure"
+
+
+def test_the_earlier_rejected_event_of_a_confirmed_cell_is_tagged_on_all_its_photos(client, camtrap_dir, tmp_path):
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": []})
+    ev2 = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 2}).json()
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": [ev2[0]["repObsId"]]})
+    client.get("/api/results")
+    tags = _tags_by_media(sd)
+    assert tags["m001"] == tags["m002"] == "camtrapverify:rejected"          # round 1, both photos
+    assert tags["m005"] == "camtrapverify:confirmed"                        # round 2
+
+
+def test_the_actual_species_goes_only_on_rejected_events(client, camtrap_dir, tmp_path):
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    ev = {e["key"]: e for e in _round1_events(client)}
+    a1, a2 = ev["SITE_A_occ1_Vulpes_vulpes"], ev["SITE_A_occ2_Vulpes_vulpes"]
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [a2["repObsId"]],
+                                        "corrections": {a1["repObsId"]: "Canis lupus", a2["repObsId"]: "Sus scrofa"}})
+    client.get("/api/results")
+    tags = _tags_by_media(sd)
+    assert "actual-species" not in tags["m003"]                              # confirmed: the typed species is ignored
+    assert "camtrapverify-actual-species:Canis lupus" in tags["m001"].split("|")
+
+
+def test_verifying_a_package_that_already_has_review_tags_does_not_duplicate_them(client, camtrap_dir, tmp_path):
+    import pandas as pd
+    from pathlib import Path
+    obs_file = camtrap_dir / "observations.csv"
+    obs = pd.read_csv(obs_file, dtype=str)
+    obs["observationTags"] = "travelDirection:left"
+    obs.loc[obs["mediaID"] == "m001", "observationTags"] = "camtrapverify:confirmed|camtrapverify:rejected|camtrapverify-actual-species:Sus scrofa|travelDirection:left"
+    obs.to_csv(obs_file, index=False)
+    sd = _setup_recording(client, camtrap_dir, tmp_path)
+    a1 = {e["key"]: e for e in _round1_events(client)}["SITE_A_occ1_Vulpes_vulpes"]
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1, "confirmed": [a1["repObsId"]]})
+    client.get("/api/results")
+    tags = _tags_by_media(sd)["m001"].split("|")
+    assert tags.count("camtrapverify:confirmed") == 1
+    assert "camtrapverify:rejected" not in tags and not any(t.startswith("camtrapverify-actual-species") for t in tags)
+    assert "travelDirection:left" in tags
+
+
+def test_importing_a_zip_with_an_unreadable_manifest_is_refused_and_leaves_nothing(client, setup_session, tmp_path):
+    import zipfile
+    from services import session_service
+    bad = tmp_path / "broken.zip"
+    with zipfile.ZipFile(bad, "w") as zf:
+        zf.writestr("config.json", "{}")
+        zf.writestr("candidate_manifest.csv", "a\n1\n")              # none of the columns the review needs
+    before = set(session_service.DEFAULT_OUTPUT_DIR.glob("broken_imported_*"))
+    r = client.post("/api/session/import", json={"zip_path": str(bad)})
+    assert r.status_code == 400
+    assert set(session_service.DEFAULT_OUTPUT_DIR.glob("broken_imported_*")) == before     # no half-imported folder
+    assert client.get("/api/state").json()["ready"]                    # the session that was open stays open
+def test_a_cell_confirmed_in_the_pending_review_reaches_the_verified_camtrapdp(client, camtrap_dir, tmp_path):
+    import pandas as pd
+    sd, ev = _round1_with_two_unsure(client, camtrap_dir, tmp_path)
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 2, "confirmed": []})
+    pend = {e["key"]: e for e in client.get("/api/species/Vulpes_vulpes/pending").json()}
+    rep = pend["SITE_A_occ2_Vulpes_vulpes"]["frames"][0]["burstRepObsId"]
+    client.post("/api/species/Vulpes_vulpes/pending", json={"confirmed": [rep], "rejected_keys": []})
+    assert client.get("/api/results").json()["confirmed"] >= 1
+    obs = pd.read_csv(sd / "camtrap_dp_verified" / "observations.csv", dtype=str)
+    row = obs[obs["observationID"] == rep].iloc[0]
+    assert row["classificationMethod"] == "human"                              # the expert's verdict is in the export
+    assert row["observationTags"].split("|").count("camtrapverify:confirmed") == 1

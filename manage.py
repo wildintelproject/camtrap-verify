@@ -16,10 +16,12 @@ Uso:
     uv run cli docs build
     uv run cli docs pdf
     uv run cli dev
+    uv run cli simulate-random SESSION_DIR [--draws 1000] [--seed 42] [--output FILE.csv]
     uv run cli package build [--format deb|rpm|appimage|windows|all] [--version 0.1.0]
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -72,8 +74,17 @@ class PackageFormat(str, Enum):
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
+def _exe(tool: str) -> str:
+    """Full path of an executable on PATH, or the bare name if it is not found.
+
+    On Windows ``npm`` is ``npm.cmd``, which ``subprocess`` cannot start by its bare
+    name; resolving it through ``shutil.which`` works on every operating system.
+    """
+    return shutil.which(tool) or tool
+
+
 def _run(*args: str, cwd: Path | None = None, env: dict | None = None) -> None:
-    result = subprocess.run(list(args), cwd=cwd, env=env)
+    result = subprocess.run([_exe(args[0]), *args[1:]], cwd=cwd, env=env)
     if result.returncode != 0:
         raise typer.Exit(result.returncode)
 
@@ -83,7 +94,7 @@ def _pdf_env() -> dict:
 
 
 def _require(tool: str, hint: str) -> None:
-    if subprocess.run(["which", tool], capture_output=True).returncode != 0:
+    if shutil.which(tool) is None:
         console.print(f"[red]✘  '{tool}' no encontrado.[/red]  {hint}")
         raise typer.Exit(1)
 
@@ -333,13 +344,13 @@ def dev(
     ))
 
     backend_proc = subprocess.Popen(
-        ["uvicorn", "main:app", "--reload", "--port", str(effective_port),
+        [_exe("uvicorn"), "main:app", "--reload", "--port", str(effective_port),
          "--log-level", settings.log_level.lower(), "--app-dir", "src"],
         cwd=BACKEND_DIR,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     )
     frontend_proc = subprocess.Popen(
-        ["npm", "run", "dev", "--", "--port", str(frontend_port)],
+        [_exe("npm"), "run", "dev", "--", "--port", str(frontend_port)],
         cwd=FRONTEND_DIR,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     )
@@ -596,6 +607,43 @@ def prod_logs(
 
 
 # ── entry point ───────────────────────────────────────────────────────────────
+
+# ── simulate-random ───────────────────────────────────────────────────────────
+
+@app.command("simulate-random")
+def simulate_random(
+    session: Path = typer.Argument(..., help="Carpeta de una sesión terminada (con candidate_manifest.csv)."),
+    draws: int = typer.Option(1000, help="Número de submuestras aleatorias por especie."),
+    seed: int = typer.Option(42, help="Semilla: la misma semilla da el mismo resultado."),
+    output: Path = typer.Option(None, help="CSV de salida (por defecto, random_subsample_simulation.csv en la sesión)."),
+) -> None:
+    """Compara la verificación dirigida con submuestras aleatorias del mismo tamaño."""
+    import pandas as pd
+    from random_subsample import load_session, simulate_random_subsample
+    from rich.table import Table
+
+    try:
+        candidates, decisions_dir = load_session(session)
+    except FileNotFoundError as e:
+        console.print(f"[red]{e}[/red]")
+        raise typer.Exit(1)
+    df = simulate_random_subsample(candidates, decisions_dir, draws=draws, seed=seed)
+    out = output or session / "random_subsample_simulation.csv"
+    df.to_csv(out, index=False)
+
+    table = Table(title=f"Random subsample vs targeted verification ({draws} draws, seed {seed})")
+    for col in ("Species", "Photos reviewed", "Cells with detection", "Targeted found", "Random found (mean, min–max)", "Random %"):
+        table.add_column(col, justify="left" if col == "Species" else "right")
+    for _, r in df.iterrows():
+        table.add_row(
+            str(r["species"]), str(r["photos_reviewed"]), str(r["cells_with_detection"]), str(r["targeted_found"]),
+            "–" if r["random_found_mean"] is None or pd.isna(r["random_found_mean"])
+            else f"{r['random_found_mean']} ({r['random_found_min']}–{r['random_found_max']})",
+            "–" if pd.isna(r["random_found_pct_mean"]) else f"{r['random_found_pct_mean']} %",
+        )
+    console.print(table)
+    console.print(f"Saved: {out}")
+
 
 if __name__ == "__main__":
     app()

@@ -19,6 +19,7 @@ This document covers the project architecture, development setup, configuration,
 11. [Anonymized Snapshot for Double-Blind Review](#11-anonymized-snapshot-for-double-blind-review)
 12. [Contributing](#12-contributing)
 13. [Releasing a New Version](#13-releasing-a-new-version)
+14. [Simulating a Random Subsample](#14-simulating-a-random-subsample)
 
 ---
 
@@ -245,7 +246,7 @@ A multi-stage Docker build (`backend/Dockerfile.build`) runs PyInstaller inside 
 
 ## 8. CI/CD — GitHub Actions
 
-Two workflows live in `.github/workflows/`:
+Three workflows live in `.github/workflows/` (`ci.yml` runs the tests on every push and pull request):
 
 ### `docs.yml` — Documentation
 
@@ -257,6 +258,15 @@ Steps:
 3. Deploy to **GitHub Pages**.
 
 > Enable Pages in the repo settings: **Settings → Pages → Source: GitHub Actions**.
+
+### `scheduled.yml` — Weekly dependency check
+
+Runs every Monday (and on manual dispatch) against `development` with the **latest compatible dependencies**
+(`uv sync --upgrade`, `npm update`): backend tests, frontend lint, tests and build. If anything fails it opens (or
+comments on) an issue labelled `dependency-check`. Dependabot (`.github/dependabot.yml`) also proposes dependency,
+GitHub Actions and Docker image updates against `development`.
+
+> Scheduled workflows only run from the repository's default branch, so this file takes effect once it is on `main`.
 
 ### `release.yml` — Release
 
@@ -353,7 +363,11 @@ All HTTP calls go through `frontend/src/api.ts`. The base URL is `/api` in produ
 3. Run `uv run cli dev` and verify your changes work end-to-end.
 4. Run the backend tests: `uv run cli backend test`.
 5. Run the frontend linter: `uv run cli frontend lint`.
-6. Open a pull request against `main`.
+6. Open a pull request against `development` (releases are merged from `development` into `main`).
+
+See also [`CONTRIBUTING.md`](https://github.com/wildintelproject/wildintel-trapverify/blob/main/CONTRIBUTING.md), the
+[Code of Conduct](https://github.com/wildintelproject/wildintel-trapverify/blob/main/CODE_OF_CONDUCT.md) and
+[Maintenance and support](maintenance.md).
 
 ### Commit style
 
@@ -413,8 +427,36 @@ Pushing a `v*` tag triggers the `release.yml` workflow automatically. It will:
 - `development` received the automated `docs: promote Upcoming release to vX.Y.Z…`
   commit updating `CHANGELOG.md`.
 
-### 5. Update the GitHub Release notes for past releases *(first time only)*
+### 5. Archive the release on Zenodo *(recommended)*
+
+To get a DOI per release, enable the GitHub–Zenodo integration once for the repository (Zenodo → GitHub → toggle
+the repository on). Every GitHub Release is then archived automatically with its own DOI; add the DOI to the release
+notes and cite it together with the version.
+
+### 6. Update the GitHub Release notes for past releases *(first time only)*
 
 If you need to backfill release notes for releases published before the
 `CHANGELOG.md` automation was set up, edit each release manually on GitHub and
 paste the corresponding section from `CHANGELOG.md`.
+
+---
+
+## 14. Simulating a Random Subsample
+
+`uv run cli simulate-random` tests, on a finished session, the claim that reviewing the same number of photos **at random** would leave most cells with a detection unresolved. It does not need the app to be running.
+
+```bash
+uv run cli simulate-random <session-folder> [--draws 1000] [--seed 42] [--output results.csv]
+```
+
+`<session-folder>` is the session directory (the one with `config.json`, `candidate_manifest.csv` and `decisions/`). The command prints a table and writes `random_subsample_simulation.csv` into the session folder (or to `--output`). The same `--seed` always gives the same result: each species has its own random stream derived from the seed and the species name, so a species' result does not depend on which others are in the session.
+
+**What is simulated**
+
+- **Photos reviewed** per species is the number of detection events inspected (inspecting an event means viewing its top-scoring photo). Each draw picks that many *candidate photos* of the species at random, without replacement.
+- **Truth** is what was confirmed in the session. A draw *finds* a cell with a detection when it contains at least one photo of the confirmed detection event of that cell. Other true events in the same cell are unknown (the workflow stops at the first confirmation), so the figure is, if anything, a lower bound for random sampling.
+- Cells with no detection cannot be found by chance, so only detection cells are compared. The targeted workflow finds 100 % of them by construction.
+
+**Output columns:** `species`, `candidate_photos`, `photos_reviewed`, `cells_with_detection`, `targeted_found`, `targeted_found_pct`, `random_found_mean`, `random_found_min`, `random_found_max`, `random_found_pct_mean`, `random_found_pct_min`, `random_found_pct_max`, `draws`, `seed`, with a final `TOTAL` row (the per-draw total is summed over species before taking the minimum and maximum). The result depends on how much was reviewed: the smaller the fraction of candidate photos inspected, the fewer detection cells a random sample finds.
+
+The logic is in `backend/src/random_subsample.py` and is unit-tested with small fixtures (`backend/tests/unit/test_random_subsample.py`). An example that builds a small session from `examples/camtrap_dp` (with an automatic stand-in reviewer, since there is no real one) and runs the simulation is in `examples/simulate_random_example.py`.
