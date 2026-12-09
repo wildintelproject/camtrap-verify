@@ -6,26 +6,28 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Iterative expert verification of camera-trap classifications">
+        <meta name="description" content="User and developer documentation for CamTrap Verify">
       
       
       
+        <link rel="canonical" href="https://wildintelproject.github.io/wildintel-trapverify/dev/maintenance/">
       
-        <link rel="prev" href="../installation/">
+      
+        <link rel="prev" href="../developer-manual/">
       
       
-        <link rel="next" href="../configuration/">
+        <link rel="next" href="../features/">
       
       
         
       
       
-      <link rel="icon" href="../img/WildINTEL_onlyCircle_25.png">
+      <link rel="icon" href="../img/wildIntel_logo.webp">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
     
     
       
-        <title>Usage guide - CamTrap Verify</title>
+        <title>Maintenance - CamTrap Verify — Documentation</title>
       
     
     
@@ -78,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#usage-guide" class="md-skip">
+        <a href="#maintenance-and-support" class="md-skip">
           Skip to content
         </a>
       
@@ -87,14 +89,18 @@
       
     </div>
     
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
     
       
 
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href=".." title="CamTrap Verify" class="md-header__button md-logo" aria-label="CamTrap Verify" data-md-component="logo">
+    <a href=".." title="CamTrap Verify — Documentation" class="md-header__button md-logo" aria-label="CamTrap Verify — Documentation" data-md-component="logo">
       
-  <img src="../img/WildINTEL_onlyCircle_25.png" alt="logo">
+  <img src="../img/wildIntel_logo.webp" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -105,13 +111,13 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            CamTrap Verify
+            CamTrap Verify — Documentation
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Usage guide
+              Maintenance
             
           </span>
         </div>
@@ -190,6 +196,18 @@
       
     
     
+      <div class="md-header__source">
+        <a href="https://github.com/wildintelproject/wildintel-trapverify" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    wildintelproject/wildintel-trapverify
+  </div>
+</a>
+      </div>
+    
   </nav>
   
 </header>
@@ -229,13 +247,53 @@
   
   
     <li class="md-tabs__item">
-      <a href="../about/" class="md-tabs__link">
+      <a href="../user-manual/" class="md-tabs__link">
         
   
   
     
   
-  About
+  User Manual
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../developer-manual/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Developer Manual
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Maintenance
 
       </a>
     </li>
@@ -267,34 +325,13 @@
   
   
     <li class="md-tabs__item">
-      <a href="../installation/" class="md-tabs__link">
+      <a href="../multiclassifier/" class="md-tabs__link">
         
   
   
     
   
-  Installation
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-    
-  
-  
-    <li class="md-tabs__item md-tabs__item--active">
-      <a href="./" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Usage guide
+  Classifiers and reference
 
       </a>
     </li>
@@ -307,70 +344,13 @@
   
   
     <li class="md-tabs__item">
-      <a href="../configuration/" class="md-tabs__link">
+      <a href="../about/" class="md-tabs__link">
         
   
   
     
   
-  Configuration
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../workflow/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Workflow
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../api/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  API reference
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../developer/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Developer guide
+  About
 
       </a>
     </li>
@@ -399,13 +379,25 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="CamTrap Verify" class="md-nav__button md-logo" aria-label="CamTrap Verify" data-md-component="logo">
+    <a href=".." title="CamTrap Verify — Documentation" class="md-nav__button md-logo" aria-label="CamTrap Verify — Documentation" data-md-component="logo">
       
-  <img src="../img/WildINTEL_onlyCircle_25.png" alt="logo">
+  <img src="../img/wildIntel_logo.webp" alt="logo">
 
     </a>
-    CamTrap Verify
+    CamTrap Verify — Documentation
   </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/wildintelproject/wildintel-trapverify" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    wildintelproject/wildintel-trapverify
+  </div>
+</a>
+    </div>
   
   <ul class="md-nav__list" data-md-scrollfix>
     
@@ -443,14 +435,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../about/" class="md-nav__link">
+      <a href="../user-manual/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    About
+    User Manual
   
 
     
@@ -459,6 +451,175 @@
   
 
       </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer-manual/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Manual
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maintenance
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maintenance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#who-maintains-camtrap-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who maintains CamTrap Verify
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#supported-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#getting-help-and-reporting-problems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Getting help and reporting problems
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keeping-the-software-working" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping the software working
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#releases-and-citation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Releases and citation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#contributing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contributing
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
     </li>
   
 
@@ -497,300 +658,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../installation/" class="md-nav__link">
+      <a href="../multiclassifier/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Installation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-    
-  
-  
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Usage guide
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Usage guide
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-      
-        
-
-  
-
-<nav class="md-nav md-nav--secondary" aria-label="On this page">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      On this page
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#1-start-the-server" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1. Start the server
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#2-create-a-new-session" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2. Create a new session
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="2. Create a new session">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#step-1-camtrapdp-directory" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 1 — CamtrapDP directory
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#step-2-target-species" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 2 — Target species
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#step-3-study-period" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 3 — Study period
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#step-4-sampling-parameters" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 4 — Sampling parameters
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-review-species" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. Review species
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-the-gallery" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4. The gallery
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="4. The gallery">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#within-a-card" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Within a card
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#lightbox-controls" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Lightbox controls
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#making-decisions" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Making decisions
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#5-subsequent-rounds" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        5. Subsequent rounds
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#6-results" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        6. Results
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="6. Results">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#output-directory-structure" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Output directory structure
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#session-persistence" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Session persistence
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../configuration/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Configuration
+    Classifiers and reference
   
 
     
@@ -810,68 +685,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../workflow/" class="md-nav__link">
+      <a href="../about/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Workflow
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../api/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    API reference
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../developer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Developer guide
+    About
   
 
     
@@ -913,10 +734,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-start-the-server" class="md-nav__link">
+  <a href="#who-maintains-camtrap-verify" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Start the server
+        Who maintains CamTrap Verify
       
     </span>
   </a>
@@ -924,71 +745,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-create-a-new-session" class="md-nav__link">
+  <a href="#supported-versions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Create a new session
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="2. Create a new session">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#step-1-camtrapdp-directory" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 1 — CamtrapDP directory
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#step-2-target-species" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 2 — Target species
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#step-3-study-period" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 3 — Study period
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#step-4-sampling-parameters" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 4 — Sampling parameters
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-review-species" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. Review species
+        Supported versions
       
     </span>
   </a>
@@ -996,60 +756,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-the-gallery" class="md-nav__link">
+  <a href="#getting-help-and-reporting-problems" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. The gallery
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="4. The gallery">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#within-a-card" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Within a card
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#lightbox-controls" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Lightbox controls
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#making-decisions" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Making decisions
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#5-subsequent-rounds" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        5. Subsequent rounds
+        Getting help and reporting problems
       
     </span>
   </a>
@@ -1057,38 +767,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-results" class="md-nav__link">
+  <a href="#keeping-the-software-working" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Results
+        Keeping the software working
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="6. Results">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#output-directory-structure" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Output directory structure
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#session-persistence" class="md-nav__link">
+  <a href="#releases-and-citation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Session persistence
+        Releases and citation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#contributing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contributing
       
     </span>
   </a>
@@ -1111,191 +815,69 @@
                   
 
 
+  
+  
 
-<h1 id="usage-guide">Usage guide</h1>
-<p>This guide walks through a complete verification session from start to finish. It assumes the server is running (see <a href="../installation/">Installation</a>).</p>
-<hr />
-<h2 id="1-start-the-server">1. Start the server</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>serve<span class="w">          </span><span class="c1"># development mode</span>
-</code></pre></div>
-<p>Open <strong><code>http://localhost:8765</code></strong> in your browser (or whatever port you configured).</p>
-<hr />
-<h2 id="2-create-a-new-session">2. Create a new session</h2>
-<p>On the welcome page click <strong>New session</strong> and complete the four-step setup wizard.</p>
-<h3 id="step-1-camtrapdp-directory">Step 1 — CamtrapDP directory</h3>
-<p>Enter the absolute path to your CamtrapDP directory (the folder containing <code>deployments.csv</code>, <code>media.csv</code>, and <code>observations.csv</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>/home/user/data/my_camtrap_dataset
-</code></pre></div>
-<div class="admonition tip">
-<p class="admonition-title">Using the file browser</p>
-<p>Click <strong>Browse</strong> to navigate the server's file system and select the folder interactively.</p>
-</div>
-<p>The application reads the CSV files immediately and detects the available species and date range.</p>
-<h3 id="step-2-target-species">Step 2 — Target species</h3>
-<p>Select the species you want to verify. Only species present in <code>observations.csv</code> with <code>observationType = "animal"</code> and at least one detection above the minimum score are listed.</p>
-<h3 id="step-3-study-period">Step 3 — Study period</h3>
+
+<h1 id="maintenance-and-support">Maintenance and support</h1>
+<h2 id="who-maintains-camtrap-verify">Who maintains CamTrap Verify</h2>
+<p>CamTrap Verify is maintained within the <a href="https://wildintel.eu/">WildINTEL project</a>, which initially ends at the
+end of 2027. The code is open source (GPL-3.0-or-later) and open to contributions on
+<a href="https://github.com/wildintelproject/wildintel-trapverify">GitHub</a>, so the tool can be kept alive by the community
+after the project ends: anyone can fork it, report problems, and propose changes through pull requests.</p>
+<p>The <a href="../developer-manual/">Developer Manual</a> is written to make that easy for other developers: it describes the
+architecture, the project structure, how to set up a development environment, how to run the tests, how the CI/CD
+workflows work and how to publish a release.</p>
+<h2 id="supported-versions">Supported versions</h2>
 <table>
 <thead>
 <tr>
-<th>Field</th>
-<th>Description</th>
+<th>Version</th>
+<th>Supported</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Start date</td>
-<td>First day of the study window (<code>YYYY-MM-DD</code>)</td>
+<td>Latest release</td>
+<td>Yes — bug fixes and security fixes</td>
 </tr>
 <tr>
-<td>End date</td>
-<td>Last day of the study window</td>
+<td><code>development</code> branch</td>
+<td>Yes — where changes are integrated before the next release</td>
+</tr>
+<tr>
+<td>Older releases</td>
+<td>No — please upgrade to the latest release</td>
 </tr>
 </tbody>
 </table>
-<h3 id="step-4-sampling-parameters">Step 4 — Sampling parameters</h3>
-<table>
-<thead>
-<tr>
-<th>Parameter</th>
-<th>Default</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Sampling occasion duration</td>
-<td>5 days</td>
-<td>Length of each occupancy occasion</td>
-</tr>
-<tr>
-<td>Detection event gap</td>
-<td>60 s</td>
-<td>Images separated by less than this belong to the same detection event</td>
-</tr>
-<tr>
-<td>Minimum score</td>
-<td>0.5</td>
-<td>Classification confidence threshold; frames below this are ignored</td>
-</tr>
-</tbody>
-</table>
-<p>Click <strong>Start verification</strong>. The backend builds the candidate manifest and creates the output directory. This may take a few seconds for large datasets.</p>
-<hr />
-<h2 id="3-review-species">3. Review species</h2>
-<p>The index page shows one card per target species, with a progress bar and a round badge.</p>
-<p><strong>Badge colour guide</strong></p>
-<table>
-<thead>
-<tr>
-<th>Colour</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Green</td>
-<td>Round 1 — highest-confidence detection events</td>
-</tr>
-<tr>
-<td>Yellow</td>
-<td>Round 2</td>
-</tr>
-<tr>
-<td>Orange</td>
-<td>Round 3</td>
-</tr>
-<tr>
-<td>Red</td>
-<td>Round 4+ — lowest-confidence detection events</td>
-</tr>
-</tbody>
-</table>
-<p>Click a species card to open its gallery.</p>
-<hr />
-<h2 id="4-the-gallery">4. The gallery</h2>
-<p>The gallery groups cards by <strong>location</strong>. Each card represents one <strong>site × sampling-occasion</strong> combination and shows the current round's top-ranked detection event.</p>
-<h3 id="within-a-card">Within a card</h3>
+<h2 id="getting-help-and-reporting-problems">Getting help and reporting problems</h2>
 <ul>
-<li>The <strong>"Detection event N / M"</strong> badge tells you which ranked detection event you are looking at and how many are available for this occasion.</li>
-<li>The <strong>"Frame N / M"</strong> counter shows your position within the current detection event.</li>
-<li>Use the <code>‹</code> and <code>›</code> arrows (or keyboard arrow keys) to navigate frames.</li>
-<li>Click the image or the zoom button to open the <strong>lightbox</strong>.</li>
+<li><strong>Bugs and feature requests:</strong> open an <a href="https://github.com/wildintelproject/wildintel-trapverify/issues">issue</a>
+  using the templates provided.</li>
+<li><strong>Security problems:</strong> see <a href="https://github.com/wildintelproject/wildintel-trapverify/blob/main/SECURITY.md"><code>SECURITY.md</code></a>
+  and do not open a public issue.</li>
+<li><strong>Response times:</strong> support is provided on a best-effort basis while the WildINTEL project is running and by the
+  community afterwards. There is no guaranteed response time.</li>
 </ul>
-<h3 id="lightbox-controls">Lightbox controls</h3>
-<table>
-<thead>
-<tr>
-<th>Action</th>
-<th>Control</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Zoom in/out</td>
-<td>Mouse wheel</td>
-</tr>
-<tr>
-<td>Pan</td>
-<td>Click and drag</td>
-</tr>
-<tr>
-<td>Invert colours</td>
-<td>Toggle button (useful for IR images)</td>
-</tr>
-<tr>
-<td>Next / previous occasion</td>
-<td>Left / right arrows</td>
-</tr>
-<tr>
-<td>Close</td>
-<td><code>Esc</code> or click outside</td>
-</tr>
-</tbody>
-</table>
-<h3 id="making-decisions">Making decisions</h3>
-<p>For each card, choose:</p>
+<h2 id="keeping-the-software-working">Keeping the software working</h2>
+<p>Scientific software often stops working when its dependencies change. To reduce that risk:</p>
 <ul>
-<li><strong>Confirm</strong> — the species is present; the cell is marked as a detection (1) and will not appear again.</li>
-<li><strong>Reject</strong> — false positive; in the next round, the rank-2 detection event will be shown for this cell.</li>
+<li>The test suite runs on every push and pull request (<code>ci.yml</code>).</li>
+<li>A scheduled workflow (<code>scheduled.yml</code>) runs the tests every week against the <strong>latest compatible versions</strong> of the
+  Python and Node dependencies, and opens an issue if they fail.</li>
+<li>Dependabot proposes dependency, GitHub Actions and Docker image updates (<code>.github/dependabot.yml</code>).</li>
+<li>Every user-visible change is recorded in the <a href="https://github.com/wildintelproject/wildintel-trapverify/blob/main/CHANGELOG.md"><code>CHANGELOG</code></a>.</li>
 </ul>
-<div class="admonition warning">
-<p class="admonition-title">All cards must be decided before saving</p>
-<p>The <strong>Save decisions</strong> button is enabled only when every visible card has been confirmed or rejected.</p>
-</div>
-<p>Click <strong>Save decisions</strong> to commit the round. The backend regenerates the output files immediately.</p>
-<hr />
-<h2 id="5-subsequent-rounds">5. Subsequent rounds</h2>
-<p>After saving, confirmed cells disappear. Cards for rejected cells reappear in round 2 showing the next-ranked detection event. Repeat the process until a species shows <strong>Complete</strong> — meaning no more candidate detection events remain.</p>
-<hr />
-<h2 id="6-results">6. Results</h2>
-<p>Once all species are complete, navigate to the <strong>Results</strong> tab. You will see:</p>
-<ul>
-<li>A summary table with confirmed, rejected, and unverified counts per species.</li>
-<li>The session output directory path.</li>
-<li>A button to open the directory in your file manager.</li>
-</ul>
-<h3 id="output-directory-structure">Output directory structure</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>~/Documents/camtrap_verify/&lt;session_timestamp&gt;/
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>├── config.json                         session configuration
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>├── candidate_manifest.csv              all candidate frames, ranked
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>├── rejected_media.json                 manually rejected media IDs
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>├── decisions/
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>│   └── decisions_&lt;species&gt;_iter&lt;N&gt;.csv confirmed observations per round
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>├── camtrap_dp_verified/
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>│   ├── deployments.csv
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>│   ├── media.csv
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>│   └── observations.csv               confirmed obs flagged as &quot;human&quot;
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>└── occupancy_inputs/
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    ├── camera_operation.csv            active days per site × occasion
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    ├── dethist_naive_&lt;species&gt;.csv     classifier-based detection history
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>    ├── dethist_verified_&lt;species&gt;.csv  expert-verified detection history
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    ├── verification_summary.csv        per-species ψ_obs naive vs. verified
-<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>    └── review_effort.csv               images actually inspected
-</code></pre></div>
-<p>See <a href="../workflow/">Workflow</a> for a full description of each file, and <a href="../configuration/">Configuration</a> for all session parameters.</p>
-<hr />
-<h2 id="session-persistence">Session persistence</h2>
-<p>The active session survives server restarts. When you reopen the application, the last session is restored automatically from <code>~/.config/camtrap_verify/last_session.json</code>. To start a completely new session, click <strong>New session</strong> on the welcome page.</p>
+<h2 id="releases-and-citation">Releases and citation</h2>
+<p>Releases follow <a href="https://semver.org/">Semantic Versioning</a> and are built and published by the <code>release.yml</code> workflow
+(see <a href="../developer-manual/#13-releasing-a-new-version">Releasing a New Version</a>). Each GitHub Release can be archived on
+<a href="https://zenodo.org/">Zenodo</a> to obtain a DOI per version; cite the version you used, together with its DOI when
+available.</p>
+<h2 id="contributing">Contributing</h2>
+<p>See <a href="https://github.com/wildintelproject/wildintel-trapverify/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a> and the
+<a href="https://github.com/wildintelproject/wildintel-trapverify/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a>. New
+contributors can start with issues labelled <code>good first issue</code>.</p>
 
 
 
@@ -1376,7 +958,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
       <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>

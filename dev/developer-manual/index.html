@@ -16,7 +16,7 @@
         <link rel="prev" href="../user-manual/">
       
       
-        <link rel="next" href="../features/">
+        <link rel="next" href="../maintenance/">
       
       
         
@@ -287,6 +287,25 @@
   
   
     <li class="md-tabs__item">
+      <a href="../maintenance/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Maintenance
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
       <a href="../features/" class="md-tabs__link">
         
   
@@ -294,6 +313,25 @@
     
   
   Features
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../multiclassifier/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Classifiers and reference
 
       </a>
     </li>
@@ -714,6 +752,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#scheduledyml-weekly-dependency-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scheduled.yml — Weekly dependency check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#releaseyml-release" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1019,10 +1068,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#5-update-the-github-release-notes-for-past-releases-first-time-only" class="md-nav__link">
+  <a href="#5-archive-the-release-on-zenodo-recommended" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Update the GitHub Release notes for past releases (first time only)
+        5. Archive the release on Zenodo (recommended)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-update-the-github-release-notes-for-past-releases-first-time-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Update the GitHub Release notes for past releases (first time only)
       
     </span>
   </a>
@@ -1034,10 +1094,48 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#14-simulating-a-random-subsample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        14. Simulating a Random Subsample
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../maintenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maintenance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1057,6 +1155,33 @@
     
   
     Features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multiclassifier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classifiers and reference
   
 
     
@@ -1353,6 +1478,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#scheduledyml-weekly-dependency-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scheduled.yml — Weekly dependency check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#releaseyml-release" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1658,10 +1794,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#5-update-the-github-release-notes-for-past-releases-first-time-only" class="md-nav__link">
+  <a href="#5-archive-the-release-on-zenodo-recommended" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Update the GitHub Release notes for past releases (first time only)
+        5. Archive the release on Zenodo (recommended)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-update-the-github-release-notes-for-past-releases-first-time-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Update the GitHub Release notes for past releases (first time only)
       
     </span>
   </a>
@@ -1670,6 +1817,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-simulating-a-random-subsample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        14. Simulating a Random Subsample
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1711,6 +1869,7 @@
 <li><a href="#11-anonymized-snapshot-for-double-blind-review">Anonymized Snapshot for Double-Blind Review</a></li>
 <li><a href="#12-contributing">Contributing</a></li>
 <li><a href="#13-releasing-a-new-version">Releasing a New Version</a></li>
+<li><a href="#14-simulating-a-random-subsample">Simulating a Random Subsample</a></li>
 </ol>
 <hr />
 <h2 id="1-architecture-overview">1. Architecture Overview</h2>
@@ -1937,7 +2096,7 @@
 <p>A multi-stage Docker build (<code>backend/Dockerfile.build</code>) runs PyInstaller inside a container and then uses <a href="https://fpm.readthedocs.io/">fpm</a> to produce <code>.deb</code> and <code>.rpm</code> packages. The binary installs to <code>/opt/camtrap-verify-backend/</code> with a wrapper script at <code>/usr/local/bin/camtrap-verify-backend</code>.</p>
 <hr />
 <h2 id="8-cicd-github-actions">8. CI/CD — GitHub Actions</h2>
-<p>Two workflows live in <code>.github/workflows/</code>:</p>
+<p>Three workflows live in <code>.github/workflows/</code> (<code>ci.yml</code> runs the tests on every push and pull request):</p>
 <h3 id="docsyml-documentation"><code>docs.yml</code> — Documentation</h3>
 <p>Triggers on push to <code>main</code> when docs-related files change, and on manual dispatch.</p>
 <p>Steps:
@@ -1946,6 +2105,14 @@
 3. Deploy to <strong>GitHub Pages</strong>.</p>
 <blockquote>
 <p>Enable Pages in the repo settings: <strong>Settings → Pages → Source: GitHub Actions</strong>.</p>
+</blockquote>
+<h3 id="scheduledyml-weekly-dependency-check"><code>scheduled.yml</code> — Weekly dependency check</h3>
+<p>Runs every Monday (and on manual dispatch) against <code>development</code> with the <strong>latest compatible dependencies</strong>
+(<code>uv sync --upgrade</code>, <code>npm update</code>): backend tests, frontend lint, tests and build. If anything fails it opens (or
+comments on) an issue labelled <code>dependency-check</code>. Dependabot (<code>.github/dependabot.yml</code>) also proposes dependency,
+GitHub Actions and Docker image updates against <code>development</code>.</p>
+<blockquote>
+<p>Scheduled workflows only run from the repository's default branch, so this file takes effect once it is on <code>main</code>.</p>
 </blockquote>
 <h3 id="releaseyml-release"><code>release.yml</code> — Release</h3>
 <p>Triggers on <code>v*</code> tags or manual dispatch.</p>
@@ -2225,8 +2392,11 @@
 <li>Run <code>uv run cli dev</code> and verify your changes work end-to-end.</li>
 <li>Run the backend tests: <code>uv run cli backend test</code>.</li>
 <li>Run the frontend linter: <code>uv run cli frontend lint</code>.</li>
-<li>Open a pull request against <code>main</code>.</li>
+<li>Open a pull request against <code>development</code> (releases are merged from <code>development</code> into <code>main</code>).</li>
 </ol>
+<p>See also <a href="https://github.com/wildintelproject/wildintel-trapverify/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>, the
+<a href="https://github.com/wildintelproject/wildintel-trapverify/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a> and
+<a href="../maintenance/">Maintenance and support</a>.</p>
 <h3 id="commit-style">Commit style</h3>
 <p>Follow <a href="https://www.conventionalcommits.org/">Conventional Commits</a>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>feat: add brightness control to lightbox
@@ -2272,10 +2442,28 @@
 <li><code>development</code> received the automated <code>docs: promote Upcoming release to vX.Y.Z…</code>
   commit updating <code>CHANGELOG.md</code>.</li>
 </ul>
-<h3 id="5-update-the-github-release-notes-for-past-releases-first-time-only">5. Update the GitHub Release notes for past releases <em>(first time only)</em></h3>
+<h3 id="5-archive-the-release-on-zenodo-recommended">5. Archive the release on Zenodo <em>(recommended)</em></h3>
+<p>To get a DOI per release, enable the GitHub–Zenodo integration once for the repository (Zenodo → GitHub → toggle
+the repository on). Every GitHub Release is then archived automatically with its own DOI; add the DOI to the release
+notes and cite it together with the version.</p>
+<h3 id="6-update-the-github-release-notes-for-past-releases-first-time-only">6. Update the GitHub Release notes for past releases <em>(first time only)</em></h3>
 <p>If you need to backfill release notes for releases published before the
 <code>CHANGELOG.md</code> automation was set up, edit each release manually on GitHub and
 paste the corresponding section from <code>CHANGELOG.md</code>.</p>
+<hr />
+<h2 id="14-simulating-a-random-subsample">14. Simulating a Random Subsample</h2>
+<p><code>uv run cli simulate-random</code> tests, on a finished session, the claim that reviewing the same number of photos <strong>at random</strong> would leave most cells with a detection unresolved. It does not need the app to be running.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>simulate-random<span class="w"> </span>&lt;session-folder&gt;<span class="w"> </span><span class="o">[</span>--draws<span class="w"> </span><span class="m">1000</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--seed<span class="w"> </span><span class="m">42</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--output<span class="w"> </span>results.csv<span class="o">]</span>
+</code></pre></div>
+<p><code>&lt;session-folder&gt;</code> is the session directory (the one with <code>config.json</code>, <code>candidate_manifest.csv</code> and <code>decisions/</code>). The command prints a table and writes <code>random_subsample_simulation.csv</code> into the session folder (or to <code>--output</code>). The same <code>--seed</code> always gives the same result: each species has its own random stream derived from the seed and the species name, so a species' result does not depend on which others are in the session.</p>
+<p><strong>What is simulated</strong></p>
+<ul>
+<li><strong>Photos reviewed</strong> per species is the number of detection events inspected (inspecting an event means viewing its top-scoring photo). Each draw picks that many <em>candidate photos</em> of the species at random, without replacement.</li>
+<li><strong>Truth</strong> is what was confirmed in the session. A draw <em>finds</em> a cell with a detection when it contains at least one photo of the confirmed detection event of that cell. Other true events in the same cell are unknown (the workflow stops at the first confirmation), so the figure is, if anything, a lower bound for random sampling.</li>
+<li>Cells with no detection cannot be found by chance, so only detection cells are compared. The targeted workflow finds 100 % of them by construction.</li>
+</ul>
+<p><strong>Output columns:</strong> <code>species</code>, <code>candidate_photos</code>, <code>photos_reviewed</code>, <code>cells_with_detection</code>, <code>targeted_found</code>, <code>targeted_found_pct</code>, <code>random_found_mean</code>, <code>random_found_min</code>, <code>random_found_max</code>, <code>random_found_pct_mean</code>, <code>random_found_pct_min</code>, <code>random_found_pct_max</code>, <code>draws</code>, <code>seed</code>, with a final <code>TOTAL</code> row (the per-draw total is summed over species before taking the minimum and maximum). The result depends on how much was reviewed: the smaller the fraction of candidate photos inspected, the fewer detection cells a random sample finds.</p>
+<p>The logic is in <code>backend/src/random_subsample.py</code> and is unit-tested with small fixtures (<code>backend/tests/unit/test_random_subsample.py</code>). An example that builds a small session from <code>examples/camtrap_dp</code> (with an automatic stand-in reviewer, since there is no real one) and runs the simulation is in <code>examples/simulate_random_example.py</code>.</p>
 
 
 
