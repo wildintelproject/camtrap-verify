@@ -1,0 +1,1435 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User and developer documentation for CamTrap Verify">
+      
+      
+      
+        <link rel="canonical" href="https://wildintelproject.github.io/camtrap-verify/0.6.0/multiclassifier/">
+      
+      
+        <link rel="prev" href="../features/">
+      
+      
+        <link rel="next" href="../about/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../img/wildIntel_logo.webp">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Classifiers and reference - CamTrap Verify — Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extras.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#combining-several-classifiers-methods-and-workflow" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="CamTrap Verify — Documentation" class="md-header__button md-logo" aria-label="CamTrap Verify — Documentation" data-md-component="logo">
+      
+  <img src="../img/wildIntel_logo.webp" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            CamTrap Verify — Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Classifiers and reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/wildintelproject/camtrap-verify" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    wildintelproject/camtrap-verify
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../user-manual/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  User Manual
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../developer-manual/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Developer Manual
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../maintenance/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Maintenance
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../features/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Features
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Classifiers and reference
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../about/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  About
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="CamTrap Verify — Documentation" class="md-nav__button md-logo" aria-label="CamTrap Verify — Documentation" data-md-component="logo">
+      
+  <img src="../img/wildIntel_logo.webp" alt="logo">
+
+    </a>
+    CamTrap Verify — Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/wildintelproject/camtrap-verify" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    wildintelproject/camtrap-verify
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-manual/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Manual
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer-manual/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Manual
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../maintenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maintenance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classifiers and reference
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classifiers and reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#purpose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Purpose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-terms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key terms
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The score
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-five-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The five methods
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-method-is-chosen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the method is chosen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-filter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The filter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results-on-donana-spring-2023" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results on Doñana, spring 2023
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outputs-and-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outputs and limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#purpose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Purpose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-terms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key terms
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The score
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-five-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The five methods
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-method-is-chosen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the method is chosen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-filter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The filter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results-on-donana-spring-2023" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results on Doñana, spring 2023
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outputs-and-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outputs and limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="combining-several-classifiers-methods-and-workflow">Combining several classifiers: methods and workflow</h1>
+<p>How the <strong>Classifiers and reference</strong> data format works (setup wizard, local data, Option E in the <a href="../user-manual/">user manual</a>). Code: <code>backend/src/multiclassifier/</code>.</p>
+<h2 id="purpose">Purpose</h2>
+<p>The app combines one or more AI classifiers and, optionally, a human reference into one CamtrapDP with a new <code>classificationProbability</code> per photo and target species, so the review shows the most likely events first and skips the events not worth reviewing.</p>
+<p>CamTrap Verify uses that score for two things: the <strong>order</strong> of the rounds in each cell (highest score first) and the <strong>filter</strong> (which events are left out). The inputs are the CamtrapDP folders of the AI classifiers (here DeepFaune 1.4 and YOLODoñana) and, optionally, a human <strong>reference</strong> taken as truth (here Zooniverse). With a reference, the app learns how much to trust each classifier, compares five ways of scoring, picks one and sets a threshold per species. Without a reference it can only apply the rule-based methods and no filter is estimated, so one AI classifier without a reference changes nothing. One AI classifier with a reference is useful: on Doñana 2023, DeepFaune alone with Zooniverse removed 12 % of the events of five ungulate species without losing any cell (28 % with DeepFaune and YOLO).</p>
+<h2 id="key-terms">Key terms</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Photo</td>
+<td>One image (<code>mediaID</code>). All classifiers must use the same IDs</td>
+</tr>
+<tr>
+<td>Animal</td>
+<td>One detector box. Boxes of two classifiers that overlap with an intersection over union of at least 0.3 (the area they share is at least 30 % of the area they cover together) are the same animal</td>
+</tr>
+<tr>
+<td>Group</td>
+<td>What a classifier or a volunteer can say without naming the species: Cervidae (red and fallow deer), Leporidae (hare and rabbit). Horse, cattle and wild boar are single-species groups</td>
+</tr>
+<tr>
+<td>Detection event</td>
+<td>Consecutive photos of the same camera with the species, less than 60 s apart. One card in the review. <em>Confirmed</em> when the reference confirms the species in one of its photos</td>
+</tr>
+<tr>
+<td>Cell</td>
+<td>Location × sampling occasion (5 days) × species: one entry of a detection history. The unit in which the app decides whether the species is present</td>
+</tr>
+<tr>
+<td>New probability</td>
+<td>The combined probability written to <code>classificationProbability</code>; the review shows it as the detection confidence</td>
+</tr>
+<tr>
+<td>Reference</td>
+<td>The classifier taken as truth (Zooniverse)</td>
+</tr>
+</tbody>
+</table>
+<p>For each photo and group the reference is in one of six states:</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+<th>Used as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confirms</td>
+<td>Names the group or a species of it</td>
+<td>True</td>
+</tr>
+<tr>
+<td>Contradicts</td>
+<td>Names another animal</td>
+<td>False</td>
+</tr>
+<tr>
+<td>Empty</td>
+<td>Says there is nothing</td>
+<td>False</td>
+</tr>
+<tr>
+<td>Human</td>
+<td>Only people or vehicles</td>
+<td>False</td>
+</tr>
+<tr>
+<td>Unidentified</td>
+<td>An animal, species unknown</td>
+<td>Neither; never filtered out</td>
+</tr>
+<tr>
+<td>Not reviewed</td>
+<td>The reference did not see the photo</td>
+<td>Not used</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Classifiers that can't name a group.</strong> A classifier counts as having seen a photo × group only if the photo is in its <code>media.csv</code> and it names that group somewhere in the study (as the group or one of its species). A model without a class for wild boar, say, answers "empty" or "another animal" on wild boar photos because it can't say anything else; for wild boar it is treated like a classifier that did not process the photo, so its silence doesn't lower the probability. The same holds for the reference: a reference that never names a group neither confirms nor contradicts it. The result lists each such classifier × group as a warning. Different temporal coverage (a classifier run on part of the period or of the cameras) is handled the same way, through each classifier's <code>media.csv</code>.</p>
+<p>The species is learnt only from photos where the reference named a single species. A photo with two species of the same group counts as true for both, but does not train the species model.</p>
+<p><strong>How groups are formed.</strong> Species are proposed as one group when some classifier uses their genus (e.g. <em>Martes</em>) or their family (e.g. <em>Cervidae</em>) as a label. Mammal families come from a genus → family table taken from the <a href="https://www.mammaldiversity.org">Mammal Diversity Database</a> (1,363 genera, CC BY 4.0; <code>multiclassifier/taxonomy.py</code>), so this works outside Europe too. The user can leave a species on its own, take a proposed group or type any group name (e.g. for birds, or to score two confusable species together). The groups and label meanings used in a run are saved in the app folder (<code>multiclassifier_groups.json</code>) and proposed again next time. A label that is a group's name is read as "an animal of the group, species unknown"; other labels that are not a species (a genus, a common name) can be mapped to a group or a target species, otherwise they count as another animal.</p>
+<h2 id="workflow">Workflow</h2>
+<p>Six steps run in one go when <strong>Combine</strong> is pressed (about 75 s for 548,000 photos):</p>
+<ol>
+<li><strong>Ingest</strong> (<code>ingest.py</code>). Reads each classifier's CamtrapDP within the study period. For every photo and classifier it records what the classifier says: a target group or species with its probability, empty, unidentified, another animal, or a person. It keeps the detector boxes and lists every label so you can map species to groups. Labels that are not a species can be mapped to a group or a target species (aliases: e.g. <em>deer</em> means <em>Cervidae</em>). The photo paths are kept as the classifiers give them (often web addresses): the review finds each photo by its deployment folder and file name under the Images directory.</li>
+<li><strong>Prepare</strong> (<code>prepare.py</code>). Builds three tables: photo × group (what each AI says, the reference state, the neighbouring photos), photo × species for multi-species groups, and animal × species after matching the boxes of the AIs.</li>
+<li><strong>Compare the five methods</strong> (<code>model.py</code>, <code>evaluate.py</code>). Each method is fitted and scored out of sample: cameras are split into 5 blocks, each block is scored by a model trained on the other 4. Each method is then judged by how many events a reviewer would look at (see <em>How the method is chosen</em>).</li>
+<li><strong>Score everything</strong> (<code>model.py</code>). The chosen method is fitted on all photos. On photos the reference reviewed, its verdict is applied (see <em>The reference in the output</em>).</li>
+<li><strong>Filter</strong> (<code>evaluate.py</code>). A threshold per species removes the events not worth reviewing.</li>
+<li><strong>Export</strong> (<code>pipeline.py</code>). Writes one CamtrapDP (one observation per photo × target species, the score in <code>classificationProbability</code>, the breakdown in <code>observationComments</code>) and a <code>multiclassifier/</code> folder with the diagnostics. Paths are made relative and boxes are clipped to 0–1 so the package validates.</li>
+</ol>
+<p>"Use this dataset" then opens the review with the same period, occasion length (5 days here; occasions can also be set in hours) and event gap (60 s), which are not asked again (the wizard only asks where the photos are and which species to review), because the thresholds were computed on those cells. The minimum detection confidence is 0: the filter is already applied.</p>
+<h2 id="the-score">The score</h2>
+<p>Each photo × species gets the product of two probabilities:</p>
+<p>score = P(an animal of the group is in the photo) × P(one of those animals is this species)</p>
+<p><strong>Presence of the group</strong> combines what every AI that saw the photo says about the group. The five methods differ mainly here.</p>
+<p><strong>Species, animal by animal</strong>, only for Cervidae and Leporidae. A photo can hold several animals and each AI gives one species per box. The boxes of the AIs are matched (intersection over union ≥ 0.3), so each animal has the vote of DeepFaune and that of YOLO. Each animal gets a probability for each species of the group (they add up to 1), and the photo takes, for each species, the probability of the animal that is most clearly that species.</p>
+<p>Example, photo 3242006: YOLO sees four red deer, DeepFaune three red deer and one fallow deer. The disputed animal ends at red deer 0.72, fallow deer 0.28; the other three are red deer at 0.93–0.95. The photo gets red deer 0.95 and fallow deer 0.28, times a presence of 0.99. So a photo with real red and fallow deer, both AIs agreeing on each animal, can score high in both species, and a lone fallow deer seen by one AI stays low. Photos without boxes split the species evenly.</p>
+<p><strong>The reference in the output.</strong> On photos the volunteers reviewed, their verdict overrides the model: confirmed → presence 1; contradicted or a person → ×0.05; empty → ×0.10 (a fixed rule, not learnt; the photo is lowered, not deleted). "Unidentified" leaves the score unchanged but protects the event from the filter. This step is not used when comparing methods.</p>
+<h2 id="the-five-methods">The five methods</h2>
+<p>The methods are built from four switches, each adding one idea to the one before:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Calibration</th>
+<th>Presence of the group</th>
+<th>Neighbouring photos</th>
+<th>Species of each animal</th>
+<th>Needs reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Highest probability (<code>raw</code>)</td>
+<td>No</td>
+<td>Highest probability</td>
+<td>No</td>
+<td>Highest probability of a label naming it</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Agreement probability (<code>levels</code>)</td>
+<td>No</td>
+<td>How many AIs agree, then probability</td>
+<td>No</td>
+<td>Vote rule</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Calibrated agreement probability (<code>levels_calibrated</code>)</td>
+<td>Yes</td>
+<td>How many AIs agree, then probability</td>
+<td>No</td>
+<td>Learnt</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Learned probability (<code>learned</code>)</td>
+<td>Yes</td>
+<td>Learnt weights</td>
+<td>No</td>
+<td>Learnt</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Learned probability with neighbouring photos (<code>learned_context</code>)</td>
+<td>Yes</td>
+<td>Learnt weights</td>
+<td>Yes</td>
+<td>Learnt</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p><strong>1. Highest probability.</strong> The former merge: each photo × species takes the highest probability that any AI gave to a label naming that species or its group. It competes like the others and is chosen if it is clearly best; it seldom is, because it can give two species a high probability for the same animal, and in a tie the clearest-species rule prefers the others.</p>
+<p><strong>2. Agreement probability.</strong> First how many of the AIs that saw the photo name the group, then the highest probability: (number agreeing − 1 + highest probability) / number that saw it. A photo where both AIs agree is always above one where only one does. Species by the vote rule: each animal gets (0.5 + votes) / total for each species. Needs no reference.</p>
+<p><strong>3. Calibrated agreement probability.</strong> As Agreement probability, but each AI's probability is first turned into the precision it really has in that group, measured against the reference (logistic "Platt" calibration per classifier × group; a constant precision when there are fewer than 30 true or 30 false reference photos). After it, 0.9 from DeepFaune and 0.9 from YOLO mean the same. Species learnt (see below).</p>
+<p><strong>4. Learned probability.</strong> A logistic regression learns from the reference how much each situation weighs: "YOLO names the group with probability p", "DeepFaune says empty", "says another target", "another animal", "unidentified", "a person", "did not see the photo", plus a term per group. The calibrated probabilities enter on the logit scale. All groups are fitted together: the calibration is per classifier × group, so "YOLO 0.9 for horses" and "YOLO 0.9 for deer" already mean different things before the regression, while the weights of the situations are shared and each group has its own intercept.</p>
+<p><strong>5. Learned probability with neighbouring photos.</strong> As Learned probability, plus the context of the same camera within ±20 s: how many neighbouring photos the AIs gave the same group and how many another one. For the species it adds how many neighbours were given this species versus the other species of the group, and the same ratio over the whole camera (excluding the photo itself).</p>
+<p><strong>Learnt species</strong> (methods 3 to 5): a logistic regression on each AI's vote for this species minus its vote for the other, plus a base rate per species, trained on the animals of photos where the reference named a single species (each photo weighs 1). A group with at least 200 such photos gets its own model; otherwise the common one is used.</p>
+<p>Example, photo 5017409: YOLO says horse with 0.93, DeepFaune says empty, and no neighbouring photo has horses. Highest probability: 0.93. Agreement probability: (0 + 0.93) / 2 = 0.47, below any photo where both agree. Calibrated agreement probability: (0 + 0.82) / 2 = 0.41, because at 0.93 YOLO is right about horses 82 % of the time. Learned probability: 0.53. Learned probability with neighbouring photos: 0.32; with 14 neighbouring photos of horses it would be 0.68.</p>
+<h2 id="how-the-method-is-chosen">How the method is chosen</h2>
+<p>The chosen method is the one that leaves the reviewer fewest events to look at while keeping presence in 99 % of the cells; among methods that are statistically tied, the one with the clearest species.</p>
+<ol>
+<li><strong>Out-of-sample scores.</strong> The cameras are split into 5 blocks (fixed seed, so two runs give the same result). Each block is scored by a model trained on the other 4, so no photo is scored by a model that saw its own label.</li>
+<li><strong>Same filter for all.</strong> For each method the per-species thresholds are computed on those scores and applied, exactly as in the final filter.</li>
+<li><strong>Restriction.</strong> A method is kept only if, after its filter, a confirmed detection event remains in at least 99 % of the cells where the reference confirms the species.</li>
+<li><strong>Objective: rounds.</strong> The reviewer's work is counted per cell. Where the reference confirms the species, the events from the highest score down to the first true one. Where it does not, every event left after the filter, because each must be rejected. This one number rewards both a better order and a stronger filter.</li>
+<li><strong>Uncertainty.</strong> The locations are resampled 300 times (bootstrap). A method whose 95 % interval of the difference in rounds with the best one includes 0 is tied with it.</li>
+<li><strong>Tie-break.</strong> Among tied methods, the lowest mean probability of the second species in photos of Cervidae and Leporidae: the method that most often says clearly which species each photo is. Alternatives in Advanced options: <em>Simplest</em> (first in the list) and <em>Fewest events</em> (the best even if not significantly so).</li>
+</ol>
+<p>Without a reference nothing is chosen: the app uses Agreement probability and no filter.</p>
+<p><strong>One method for all species.</strong> The method is chosen once for all species, while each species gets its own threshold. On Doñana 2023, picking the best method species by species would have left 9,501 detection events to look at instead of 9,554 (−0.6 %), far less than the uncertainty of the comparison (the 95 % intervals span hundreds of events), and with 15 to 1,042 reference cells per species the choice for each species would mostly follow noise.</p>
+<h2 id="the-filter">The filter</h2>
+<p>Per species, the threshold is the highest score that still leaves a true event to review in 99 % of the cells where the reference confirms the species. The app decides presence per cell, so one true event per cell is enough.</p>
+<ol>
+<li>Each event takes the highest score of its photos.</li>
+<li>Each cell with the species gets a <strong>critical score</strong>: the highest score among its true events (infinite if one of them is the cell's best event, which is never removed).</li>
+<li>The threshold leaves 99 % of those critical scores above it. It is computed on the out-of-sample scores of the chosen method, so it is not optimistic.</li>
+<li>It is applied to every event, reviewed by the volunteers or not. An event below it is removed unless it is the best of its cell, the reference confirmed it, or the reference marked it "unidentified".</li>
+</ol>
+<p>A species is filtered only with at least 100 reference cells; with fewer, a 1 % loss cannot be estimated and nothing is removed.</p>
+<p><strong>By cells keeps presence, not every event.</strong> On the 2023 data 83 % of the true events survive with the chosen method (97 % with Highest probability). That is what the review needs: it verifies the species cell by cell, and once a detection event is confirmed the rest of its cell is not shown. The form offers <em>By cells</em> and <em>None</em> (which only reorders and keeps every detection event). A filter that keeps 99 % of the confirmed detection events instead (<code>filter_mode="events"</code>) remains available to scripts, but not in the form: it would only leave more unreviewed machine rows in the combined CamtrapDP, and anyone who wants every detection event can use <em>None</em>.</p>
+<h2 id="results-on-donana-spring-2023">Results on Doñana, spring 2023</h2>
+<p>Learned probability with neighbouring photos was chosen: it ties with Learned probability and Agreement probability on rounds and has the clearest species. The final dataset goes from 26,131 to 19,377 events (−26 %) and keeps every cell.</p>
+<p>Data: 547,916 photos from 1 February to 31 May 2023; DeepFaune 1.4 and YOLODoñana as AIs, Zooniverse as reference; 2,207 cells with the species according to the reference. Out-of-sample values, each method with its own filter:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>AUC presence</th>
+<th>Species right</th>
+<th>Mean 2nd species</th>
+<th>Photos ≥ 0.5 in two species</th>
+<th>Cells kept</th>
+<th>Rounds</th>
+<th>vs best, 95 % interval</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Highest probability</td>
+<td>0.919</td>
+<td>89.8 %</td>
+<td>0.150</td>
+<td>18,136</td>
+<td>99.4 %</td>
+<td>9,832</td>
+<td>+117 to +451</td>
+<td>Worse</td>
+</tr>
+<tr>
+<td>Agreement probability</td>
+<td>0.928</td>
+<td>90.7 %</td>
+<td>0.116</td>
+<td>5,099</td>
+<td>99.2 %</td>
+<td>9,653</td>
+<td>−17 to +208</td>
+<td>Tied</td>
+</tr>
+<tr>
+<td>Calibrated agreement probability</td>
+<td>0.949</td>
+<td>91.7 %</td>
+<td>0.065</td>
+<td>1,522</td>
+<td>99.2 %</td>
+<td>9,684</td>
+<td>+46 to +222</td>
+<td>Worse</td>
+</tr>
+<tr>
+<td>Learned probability</td>
+<td>0.963</td>
+<td>91.7 %</td>
+<td>0.065</td>
+<td>1,522</td>
+<td>99.1 %</td>
+<td>9,565</td>
+<td>−46 to +62</td>
+<td>Tied</td>
+</tr>
+<tr>
+<td><strong>Learned probability with neighbouring photos</strong></td>
+<td><strong>0.964</strong></td>
+<td><strong>92.1 %</strong></td>
+<td><strong>0.060</strong></td>
+<td><strong>545</strong></td>
+<td><strong>99.2 %</strong></td>
+<td><strong>9,554</strong></td>
+<td>best</td>
+<td><strong>Chosen</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Without any filter a reviewer would look at about 12,600 events to reach the same cells. With the chosen method the first event shown is already a true one in 78.5 % of the cells with the species.</p>
+<p>Per species, in the final dataset (reference applied):</p>
+<table>
+<thead>
+<tr>
+<th>Species</th>
+<th>Events before</th>
+<th>Events after</th>
+<th>Removed</th>
+<th>Reference cells</th>
+<th>Threshold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Horse</td>
+<td>3,182</td>
+<td>1,153</td>
+<td>64 %</td>
+<td>133</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>Wild boar</td>
+<td>2,579</td>
+<td>1,333</td>
+<td>48 %</td>
+<td>363</td>
+<td>0.914</td>
+</tr>
+<tr>
+<td>Cattle</td>
+<td>2,234</td>
+<td>1,495</td>
+<td>33 %</td>
+<td>137</td>
+<td>0.999</td>
+</tr>
+<tr>
+<td>Fallow deer</td>
+<td>7,790</td>
+<td>6,384</td>
+<td>18 %</td>
+<td>461</td>
+<td>0.025</td>
+</tr>
+<tr>
+<td>Red deer</td>
+<td>8,591</td>
+<td>7,257</td>
+<td>16 %</td>
+<td>1,042</td>
+<td>0.799</td>
+</tr>
+<tr>
+<td>Hare</td>
+<td>885</td>
+<td>885</td>
+<td>0 %</td>
+<td>56</td>
+<td>not filtered</td>
+</tr>
+<tr>
+<td>Rabbit</td>
+<td>870</td>
+<td>870</td>
+<td>0 %</td>
+<td>15</td>
+<td>not filtered</td>
+</tr>
+</tbody>
+</table>
+<p>The fallow deer threshold is low because the AIs often take fallow deer for red deer; it still removes deer photos where no AI pointed to fallow deer. Hare and rabbit have fewer than 100 reference cells, so they are not filtered.</p>
+<h2 id="outputs-and-limits">Outputs and limits</h2>
+<p>The combined dataset is saved in the folder chosen in the form (by default <code>Documents\camtrap_verify\conversions\multiclassifier_&lt;date and time&gt;</code>; a folder that already holds files is never overwritten).</p>
+<p><strong>What the combined CamtrapDP holds.</strong> <code>deployments.csv</code> and <code>media.csv</code> keep every photo. <code>observations.csv</code> has one row per photo × target species of every detection event, each with the species and its new probability in <code>classificationProbability</code>. Nothing is deleted: the filter only tags. <code>observationTags</code> (a standard CamtrapDP column of <code>key:value</code> tags) says what happened to each row:</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th><code>classificationMethod</code></th>
+<th><code>classifiedBy</code></th>
+<th><code>observationTags</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AI classifiers only</td>
+<td>machine</td>
+<td><code>consensus(&lt;classifiers&gt;)</code></td>
+<td>(empty)</td>
+</tr>
+<tr>
+<td>The reference confirmed it</td>
+<td>human</td>
+<td>the reference (e.g. <code>Zooniverse</code>)</td>
+<td><code>camtrapverify:reference</code></td>
+</tr>
+<tr>
+<td>Removed by the filter</td>
+<td>machine</td>
+<td><code>consensus(&lt;classifiers&gt;)</code></td>
+<td><code>camtrapverify:filtered</code></td>
+</tr>
+</tbody>
+</table>
+<p>The review skips the <code>camtrapverify:filtered</code> rows, so it shows exactly the detection events that were kept. Empty photos, people and non-target species are not carried over. On Doñana 2023: 547,916 photos and 19,377 detection events to review, 19,653 rows confirmed by the reference.</p>
+<p>The combined CamtrapDP is the input of the review, not a final dataset. After the review, <code>camtrap_dp_verified</code> keeps every row and adds the outcome of the review:</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th><code>classificationMethod</code></th>
+<th><code>classifiedBy</code></th>
+<th><code>observationTags</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confirmed in the review</td>
+<td>human (probability 1)</td>
+<td><em>Classified by</em> of the session (default <code>expert_review</code>)</td>
+<td><code>camtrapverify:confirmed</code> added</td>
+</tr>
+<tr>
+<td>Rejected in the review</td>
+<td>unchanged</td>
+<td>unchanged</td>
+<td><code>camtrapverify:rejected</code> added</td>
+</tr>
+<tr>
+<td>Marked unsure, still pending</td>
+<td>unchanged</td>
+<td>unchanged</td>
+<td><code>camtrapverify:unsure</code> added</td>
+</tr>
+<tr>
+<td>Not shown (its cell was confirmed earlier)</td>
+<td>unchanged</td>
+<td>unchanged</td>
+<td>unchanged</td>
+</tr>
+</tbody>
+</table>
+<p>The detection history per cell is in <code>occupancy_inputs/</code>.</p>
+<p>Its <code>multiclassifier/</code> subfolder holds the diagnostics:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>choice.csv</code></td>
+<td>The five methods: rounds, cell retention, bootstrap intervals, tie and choice</td>
+</tr>
+<tr>
+<td><code>strategies.csv</code>, <code>strategies_by_species.csv</code></td>
+<td>Out-of-sample metrics of each method, overall and per species</td>
+</tr>
+<tr>
+<td><code>filter_summary.csv</code></td>
+<td>Events and cells before and after, threshold per species</td>
+</tr>
+<tr>
+<td><code>events_with_score.csv</code></td>
+<td>Each event with its new and raw score and whether it was kept</td>
+</tr>
+<tr>
+<td><code>precision_by_classifier.csv</code>, <code>agreement_vs_reference.csv</code></td>
+<td>How each AI does against the reference</td>
+</tr>
+<tr>
+<td><code>labels.csv</code>, <code>classifiers.csv</code>, <code>coverage.csv</code></td>
+<td>Labels and their groups, photos seen by each classifier</td>
+</tr>
+<tr>
+<td><code>config.json</code></td>
+<td>Every parameter of the run</td>
+</tr>
+</tbody>
+</table>
+<p>Limits:</p>
+<ul>
+<li>Everything rests on the reference being right and its photos being like the rest. How the 121,266 photos sent to Zooniverse were chosen matters.</li>
+<li>A volunteers' "empty" can be an animal they missed.</li>
+<li>The reference labels photos, not animals: in a photo with red and fallow deer it cannot be checked which animal is which.</li>
+<li>A photo takes each species from its clearest animal, so an AI that is confidently wrong about one animal raises that species in the photo.</li>
+<li>Fallow deer and hare/rabbit remain hard: no AI separates fallow from red deer well, and few hare and rabbit photos have a known species.</li>
+<li>The Python port reproduces the R workflow exactly when given the same cross-validation blocks (all 250,245 photo × species scores identical); with its own blocks the numbers differ slightly from R's.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 <a href="https://wildintel.eu/">WildINTEL</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/wildintelproject" target="_blank" rel="noopener" title="WildINTEL on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://wildintel.eu/" target="_blank" rel="noopener" title="WildINTEL website" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>
