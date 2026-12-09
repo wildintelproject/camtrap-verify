@@ -12,6 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## Upcoming release
 
+## Released 
+
+**Note:** The information in past release notes may have been superseded by newer releases. Please refer to the latest release for the most up-to-date information.
+
+### [0.6.0](https://github.com/wildintelproject/camtrap-verify/compare/v0.4.2...v0.6.0) - 2026-12-09
+
 #### Changed
 - **The repository is now `wildintelproject/camtrap-verify`** (it was `wildintelproject/wildintel-trapverify`), to match the name of the application. GitHub redirects the old address (web, `git clone`, issues, releases); the documentation site moves to `https://wildintelproject.github.io/camtrap-verify/`. Update your remote with `git remote set-url origin https://github.com/wildintelproject/camtrap-verify.git`.
 
@@ -91,9 +97,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The last, shorter sampling occasion lost detections.** When the study period was not a multiple of the occasion length (for example 12 days in occasions of 5), the photos of the last, shorter occasion were merged into the previous one (the first day) or dropped (the others), although the occupancy matrices did include that occasion. Occasions are now assigned by timestamp with the same windows as the occupancy inputs. Studies whose length is a multiple of the occasion length (such as 30 days in occasions of 5) were not affected.
 - `@testing-library/dom`, a required peer dependency of `@testing-library/react`, is now declared in `frontend/package.json`; it was only present through `package-lock.json`, so installs that ignore the lock file failed to type-check and run the frontend tests.
 
-## Released 
-
-**Note:** The information in past release notes may have been superseded by newer releases. Please refer to the latest release for the most up-to-date information.
+**Full Changelog:** [`v0.4.2...v0.6.0`](https://github.com/wildintelproject/camtrap-verify/compare/v0.4.2...v0.6.0)
 
 ### [0.4.2](https://github.com/wildintelproject/camtrap-verify/compare/v0.4.1...v0.4.2) - 2026-08-18
 
