@@ -75,7 +75,7 @@ export default function Navbar({ ready: _ready, version }: Props) {
           {/* Help */}
           <a
             className={`${btnOutline} no-underline`}
-            href="https://wildintelproject.github.io/wildintel-trapverify/"
+            href="https://wildintelproject.github.io/camtrap-verify/"
             target="_blank"
             rel="noopener noreferrer"
           >

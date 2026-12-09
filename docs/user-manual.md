@@ -83,7 +83,7 @@ At the end of the review, the tool exports:
 
 ## 2. Installation
 
-Download the latest release from the [GitHub Releases page](https://github.com/wildintelproject/wildintel-trapverify/releases).
+Download the latest release from the [GitHub Releases page](https://github.com/wildintelproject/camtrap-verify/releases).
 
 ![GitHub Releases page](./img/user_manual/assets.png)
 *GitHub Releases page showing the available packages for each platform.*
@@ -128,7 +128,7 @@ Once launched, the application opens automatically in your default browser.
 
 ### macOS
 
-Download `camtrap-verify-X.Y.Z-macos-arm64.dmg` from the [releases page](https://github.com/wildintelproject/wildintel-trapverify/releases), open it and drag `camtrap-verify` to wherever you want to keep it (e.g. `/Applications`). Then double-click `camtrap-verify` to launch it.
+Download `camtrap-verify-X.Y.Z-macos-arm64.dmg` from the [releases page](https://github.com/wildintelproject/camtrap-verify/releases), open it and drag `camtrap-verify` to wherever you want to keep it (e.g. `/Applications`). Then double-click `camtrap-verify` to launch it.
 
 > **⚠️ macOS security warning:** Since this build isn't signed with a paid Apple Developer certificate, macOS Gatekeeper will block the first launch attempt and may describe it as software that "could harm your Mac" — this is expected for any unsigned, independently distributed app, not a sign that the file is actually malicious. To open it anyway:
 >

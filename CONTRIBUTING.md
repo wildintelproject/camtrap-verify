@@ -6,7 +6,7 @@ Thank you for your interest in CamTrap Verify! The project is maintained within 
 
 ## Ways to contribute
 
-- **Report a bug or request a feature:** open an [issue](https://github.com/wildintelproject/wildintel-trapverify/issues)
+- **Report a bug or request a feature:** open an [issue](https://github.com/wildintelproject/camtrap-verify/issues)
   with the matching template. For security problems, follow [`SECURITY.md`](SECURITY.md) instead.
 - **Improve the documentation, translations or examples.**
 - **Fix a bug or add a feature** through a pull request. Look for issues labelled `good first issue`.
@@ -19,8 +19,8 @@ The [Developer Manual](docs/developer-manual.md) explains the architecture, the 
 everything. In short:
 
 ```bash
-git clone https://github.com/<your-fork>/wildintel-trapverify.git
-cd wildintel-trapverify
+git clone https://github.com/<your-fork>/camtrap-verify.git
+cd camtrap-verify
 ./setup.sh                 # Windows (PowerShell): .\setup.ps1
 uv run cli dev             # backend + frontend
 ```

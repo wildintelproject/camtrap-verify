@@ -2,7 +2,7 @@
 
 ![Python](https://img.shields.io/badge/python-3.13-blue.svg)
 ![License](https://img.shields.io/badge/license-GPLv3-blue.svg)
-[![CI](https://github.com/wildintelproject/wildintel-trapverify/actions/workflows/ci.yml/badge.svg)](https://github.com/wildintelproject/wildintel-trapverify/actions/workflows/ci.yml)
+[![CI](https://github.com/wildintelproject/camtrap-verify/actions/workflows/ci.yml/badge.svg)](https://github.com/wildintelproject/camtrap-verify/actions/workflows/ci.yml)
 [![WildINTEL](https://img.shields.io/badge/WildINTEL-v1.0-blue)](https://wildintel.eu/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.138-009688)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB)](https://react.dev/)
@@ -56,13 +56,15 @@ Once the review is complete, **CamTrap Verify** exports a verified CamtrapDP pac
 ## 📚 Documentation
 
 Full documentation available at:
-**https://wildintelproject.github.io/wildintel-trapverify/**
+**https://wildintelproject.github.io/camtrap-verify/**
+
+> This repository was previously named `wildintel-trapverify`; the old address redirects here.
   
 ## 🚀 Quick start
 
 ```bash
-git clone https://github.com/wildintelproject/wildintel-trapverify.git
-cd wildintel-trapverify
+git clone https://github.com/wildintelproject/camtrap-verify.git
+cd camtrap-verify
 
 # Install dependencies
 ./setup.sh          # Windows (PowerShell): .\setup.ps1
@@ -71,16 +73,16 @@ cd wildintel-trapverify
 uv run cli  dev
 ```
 
-The browser will open at `http://localhost:5173`. See the [user manual](https://wildintelproject.github.io/wildintel-trapverify/latest/user-manual/) for a full walkthrough using the included example dataset.
+The browser will open at `http://localhost:5173`. See the [user manual](https://wildintelproject.github.io/camtrap-verify/latest/user-manual/) for a full walkthrough using the included example dataset.
 
 ## 🤝 Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md).
-The [Developer Manual](https://wildintelproject.github.io/wildintel-trapverify/latest/developer-manual/) describes the
+The [Developer Manual](https://wildintelproject.github.io/camtrap-verify/latest/developer-manual/) describes the
 architecture, the development setup, the tests and the release process to make it easy for other developers to
 contribute.
 
-To report a bug or request a new feature, please open an [issue](https://github.com/wildintelproject/wildintel-trapverify/issues).
+To report a bug or request a new feature, please open an [issue](https://github.com/wildintelproject/camtrap-verify/issues).
 Security problems should be reported privately, see [SECURITY.md](SECURITY.md).
 
 ## 🛠️ Maintenance and support
@@ -96,7 +98,7 @@ community afterwards.
 - **Releases:** versioned with [Semantic Versioning](https://semver.org/), published as GitHub Releases and described in
   the [CHANGELOG](CHANGELOG.md); the process is in the Developer Manual.
 
-Full details: [Maintenance and support](https://wildintelproject.github.io/wildintel-trapverify/latest/maintenance/).
+Full details: [Maintenance and support](https://wildintelproject.github.io/camtrap-verify/latest/maintenance/).
 
 ## 📝 License
 

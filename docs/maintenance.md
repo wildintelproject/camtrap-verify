@@ -4,7 +4,7 @@
 
 CamTrap Verify is maintained within the [WildINTEL project](https://wildintel.eu/), which initially ends at the
 end of 2027. The code is open source (GPL-3.0-or-later) and open to contributions on
-[GitHub](https://github.com/wildintelproject/wildintel-trapverify), so the tool can be kept alive by the community
+[GitHub](https://github.com/wildintelproject/camtrap-verify), so the tool can be kept alive by the community
 after the project ends: anyone can fork it, report problems, and propose changes through pull requests.
 
 The [Developer Manual](developer-manual.md) is written to make that easy for other developers: it describes the
@@ -21,9 +21,9 @@ workflows work and how to publish a release.
 
 ## Getting help and reporting problems
 
-- **Bugs and feature requests:** open an [issue](https://github.com/wildintelproject/wildintel-trapverify/issues)
+- **Bugs and feature requests:** open an [issue](https://github.com/wildintelproject/camtrap-verify/issues)
   using the templates provided.
-- **Security problems:** see [`SECURITY.md`](https://github.com/wildintelproject/wildintel-trapverify/blob/main/SECURITY.md)
+- **Security problems:** see [`SECURITY.md`](https://github.com/wildintelproject/camtrap-verify/blob/main/SECURITY.md)
   and do not open a public issue.
 - **Response times:** support is provided on a best-effort basis while the WildINTEL project is running and by the
   community afterwards. There is no guaranteed response time.
@@ -36,7 +36,7 @@ Scientific software often stops working when its dependencies change. To reduce 
 - A scheduled workflow (`scheduled.yml`) runs the tests every week against the **latest compatible versions** of the
   Python and Node dependencies, and opens an issue if they fail.
 - Dependabot proposes dependency, GitHub Actions and Docker image updates (`.github/dependabot.yml`).
-- Every user-visible change is recorded in the [`CHANGELOG`](https://github.com/wildintelproject/wildintel-trapverify/blob/main/CHANGELOG.md).
+- Every user-visible change is recorded in the [`CHANGELOG`](https://github.com/wildintelproject/camtrap-verify/blob/main/CHANGELOG.md).
 
 ## Releases and citation
 
@@ -47,6 +47,6 @@ available.
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](https://github.com/wildintelproject/wildintel-trapverify/blob/main/CONTRIBUTING.md) and the
-[Code of Conduct](https://github.com/wildintelproject/wildintel-trapverify/blob/main/CODE_OF_CONDUCT.md). New
+See [`CONTRIBUTING.md`](https://github.com/wildintelproject/camtrap-verify/blob/main/CONTRIBUTING.md) and the
+[Code of Conduct](https://github.com/wildintelproject/camtrap-verify/blob/main/CODE_OF_CONDUCT.md). New
 contributors can start with issues labelled `good first issue`.

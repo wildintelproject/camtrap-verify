@@ -53,7 +53,7 @@ def main() -> None:
     parser.add_argument("--version", required=True, help="e.g. 0.4.0")
     parser.add_argument("--tag-name", required=True, help="e.g. v0.4.0")
     parser.add_argument("--date", required=True, help="ISO date, e.g. 2026-07-22")
-    parser.add_argument("--repo", required=True, help="e.g. wildintelproject/wildintel-trapverify")
+    parser.add_argument("--repo", required=True, help="e.g. wildintelproject/camtrap-verify")
     parser.add_argument("--prev-tag", default="", help="Previous tag, empty for the first release")
     parser.add_argument("--notes-out", required=True)
     args = parser.parse_args()
