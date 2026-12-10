@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
 type: software
-title: "CamTrap Verify: an open tool for targeted verification of AI and citizen-science camera-trap classifications"
+title: "CamTrap Verify"
 abstract: >-
   Open-source web application to review and validate species detections made by
   AI classifiers or citizen-science platforms on camera-trap data in CamtrapDP
