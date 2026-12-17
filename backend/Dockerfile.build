@@ -1,4 +1,4 @@
-FROM ubuntu:22.04
+FROM ubuntu:26.04
 
 ARG APP_VERSION=0.0.0~dev
 ARG PKG_FORMAT=all
