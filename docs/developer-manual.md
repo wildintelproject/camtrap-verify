@@ -246,12 +246,21 @@ A multi-stage Docker build (`backend/Dockerfile.build`) runs PyInstaller inside 
 
 ## 8. CI/CD — GitHub Actions
 
-Three workflows live in `.github/workflows/` (`ci.yml` runs the tests on every push and pull request):
+**A push or a merge to `development` runs nothing**, as in the other WildINTEL applications: tests, documentation
+and packages are run by hand, from GitHub's **Actions** tab → the workflow → **Run workflow**, choosing the branch.
+
+### `ci.yml` — Tests
+
+Backend tests; frontend lint, tests and build. Runs on pushes and pull requests to `main`, and by hand:
+
+```bash
+gh workflow run ci.yml --ref development
+```
 
 ### `docs.yml` — Documentation
 
-Triggers on `v*` tags (publishes that version as `latest`), on pushes to `development` that change docs-related files
-(publishes `dev`), and on manual dispatch.
+Triggers on `v*` tags (publishes that version as `latest`), on pushes to `main` that change docs-related files
+(publishes `main`), and on manual dispatch (on `development`, publishes `dev`).
 
 Steps:
 1. Install Python deps (`uv sync --group dev`).
@@ -393,7 +402,7 @@ CHANGELOG promotion is automated (`.github/scripts/promote_changelog.py`, run by
 
 ### 1. Check `development` is release-ready
 
-- CI is green on the latest `development` commit.
+- CI is green on the latest `development` commit (run it by hand: `gh workflow run ci.yml --ref development`).
 - `CHANGELOG.md`'s **Upcoming release** section on `development` accurately lists
   everything you want to ship — this is the exact content that gets promoted, so
   fix it up on `development` now if it's missing anything or needs wording changes.

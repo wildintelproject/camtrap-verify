@@ -14,8 +14,8 @@ matrices for occupancy models. Python 3.13.
   must not change the original package.
 - **Four languages in the interface.** `frontend/src/locales` has `en`, `es`, `de` and `pl`: a new text goes in all
   four with the same keys.
-- **Branches.** Work starts from `development` and the pull request goes to `development`. CI runs on every push and
-  pull request.
+- **Branches.** Work starts from `development` and the pull request goes to `development`. CI runs on pushes and
+  pull requests to `main`, and by hand on other branches.
 
 ## What matters most in a review
 

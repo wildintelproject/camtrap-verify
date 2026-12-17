@@ -32,7 +32,7 @@ workflows work and how to publish a release.
 
 Scientific software often stops working when its dependencies change. To reduce that risk:
 
-- The test suite runs on every push and pull request (`ci.yml`).
+- The test suite runs on every push and pull request to `main`, and on demand on any branch (`ci.yml`).
 - A scheduled workflow (`scheduled.yml`) runs the tests every week against the **latest compatible versions** of the
   Python and Node dependencies, and opens an issue if they fail.
 - Dependabot proposes dependency, GitHub Actions and Docker image updates (`.github/dependabot.yml`).

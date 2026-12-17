@@ -93,7 +93,7 @@ community afterwards.
 
 - **Supported versions:** the latest release and the `development` branch.
 - **Support:** best effort through GitHub issues; no guaranteed response time.
-- **Staying compatible:** CI runs on every change, a weekly job tests against the latest compatible dependencies and
+- **Staying compatible:** CI runs on every change to `main`, a weekly job tests against the latest compatible dependencies and
   opens an issue if they break, and Dependabot proposes updates.
 - **Releases:** versioned with [Semantic Versioning](https://semver.org/), published as GitHub Releases and described in
   the [CHANGELOG](CHANGELOG.md); the process is in the Developer Manual.
