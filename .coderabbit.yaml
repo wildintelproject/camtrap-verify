@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Review of the pull requests by CodeRabbit. What it says is a hypothesis to check (reproduce it with a test), not an
+# order: see .github/copilot-instructions.md for what to know about this repo.
+language: "en-US"
+tone_instructions: "Direct and concrete. Say what fails and with which input; skip praise and style nits."
+
+knowledge_base:
+  code_guidelines:
+    filePatterns:           # what to know about this repo, written once for Copilot and CodeRabbit
+      - ".github/copilot-instructions.md"
+
+reviews:
+  profile: "chill"          # fewer, more relevant comments
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false           # a draft is not reviewed: mark it ready when the local checks are done
+    base_branches:
+      - "development"
+  path_filters:
+    - "!uv.lock"
+    - "!**/*.lock"
+    - "!frontend/package-lock.json"
+    - "!frontend/dist/**"
+    - "!dist/**"
+    - "!site/**"
+    - "!examples/**"
+    - "!img/**"
+  path_instructions:
+    - path: "backend/src/api/routers/**/*.py"
+      instructions: |
+        Routers of the FastAPI backend. A path that comes from the request (a directory to open, a file to serve)
+        must be checked to stay inside what the user chose (`fs.py`, `media.py`). A decision (confirm, reject) must
+        be saved before the answer is sent, and the same request sent twice must not change the result twice.
+    - path: "backend/src/**/*.py"
+      instructions: |
+        The method is iterative: in each round the best unreviewed detection event of every site x sampling occasion
+        x species is shown; confirming closes that cell, rejecting queues the next one. Check what a change does
+        with a cell that has no events left, with ties in confidence, and with reopening a decision. Tokens and
+        passwords of Trapper must not reach a log or an error message.
+    - path: "backend/src/multiclassifier/**/*.py"
+      instructions: "Training and evaluation of the multi-classifier. Check that what is used to evaluate was not used to train, and that a taxonomy that does not match the data is refused with a message."
+    - path: "backend/src/occupancy_model.py"
+      instructions: "The detection histories and the camera-operation matrices feed occupancy models: check the dimensions, the days a camera did not work (NA, not 0) and the order of sites and occasions."
+    - path: "frontend/src/**/*.{ts,tsx}"
+      instructions: |
+        The interface has four languages (`frontend/src/locales`: en, es, de, pl). A new text goes in all four
+        files, with the same keys. Check the state of a round after a reload and after an error.
+    - path: "backend/tests/**/*.py"
+      instructions: "Ask for a test that fails without the change. Unit tests need no network and no Trapper server."
+    - path: "docs/**/*.md"
+      instructions: "The docs build with MkDocs. A feature a user sees belongs in the user manual and in the changelog."
+    - path: "CHANGELOG.md"
+      instructions: "A change that a user can see needs an entry under \"Upcoming release\"."
