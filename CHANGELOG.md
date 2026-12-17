@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## Upcoming release
 
 #### Changed
+- **The `dev` pre-release is built on demand**: merging to `development` no longer builds the packages; run the Release workflow by hand.
 - **Releases are cut from `main`**: the release workflow rejects a `v*` tag that is not on `main`, and brings `main` up to date with `development` after publishing.
 
 #### Fixed

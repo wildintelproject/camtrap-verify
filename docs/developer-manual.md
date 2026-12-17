@@ -271,7 +271,7 @@ GitHub Actions and Docker image updates against `development`.
 
 ### `release.yml` — Release
 
-Triggers on `v*` tags (which must be on `main`), pushes to `development` (the `dev` pre-release) or manual dispatch.
+Triggers on `v*` tags (which must be on `main`) or manual dispatch. Pushing or merging to a branch does not build anything.
 
 | Job | Runner | Output |
 |---|---|---|
@@ -287,7 +287,11 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Pushes to `development` and manual dispatch (no tag) publish the `dev` pre-release instead of a versioned release.
+A manual run (no tag) publishes the `dev` pre-release instead of a versioned release:
+
+```bash
+gh workflow run release.yml --ref development
+```
 
 ---
 
