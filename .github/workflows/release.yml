@@ -14,7 +14,25 @@ on:
         default: '0.0.0-dev'
 
 jobs:
+  check-tag:
+    name: Check that a release tag is on main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          fetch-depth: 0
+
+      - name: Fail if the tagged commit is not on main
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not on main. Merge development into main, push it, and tag that commit."
+            exit 1
+          fi
+
   build-linux:
+    needs: check-tag
     name: Linux packages (.deb / .rpm / .AppImage)
     runs-on: ubuntu-latest
     steps:
@@ -81,6 +99,7 @@ jobs:
             dist/*.AppImage
 
   build-windows:
+    needs: check-tag
     name: Windows packages (.exe portable + installer)
     runs-on: windows-latest
     steps:
@@ -176,6 +195,7 @@ jobs:
           path: dist/*.exe
 
   build-macos:
+    needs: check-tag
     name: macOS package (.dmg)
     runs-on: macos-15
     steps:
@@ -308,6 +328,13 @@ jobs:
           git add CHANGELOG.md
           git commit -m "docs: promote Upcoming release to ${{ github.ref_name }} in CHANGELOG.md"
           git push origin HEAD:development
+          # Bring main up to the same commit, unless development has received
+          # commits since the tag: those are not released yet.
+          if [ "$(git rev-parse HEAD~1)" = "$(git rev-parse "$GITHUB_SHA^{commit}")" ]; then
+            git push origin HEAD:main
+          else
+            echo "::warning::development has moved past $GITHUB_REF_NAME, so main was not updated with the CHANGELOG commit."
+          fi
 
       - name: Create stable release
         if: startsWith(github.ref, 'refs/tags/')

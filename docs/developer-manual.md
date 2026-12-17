@@ -250,7 +250,8 @@ Three workflows live in `.github/workflows/` (`ci.yml` runs the tests on every p
 
 ### `docs.yml` — Documentation
 
-Triggers on push to `main` when docs-related files change, and on manual dispatch.
+Triggers on `v*` tags (publishes that version as `latest`), on pushes to `development` that change docs-related files
+(publishes `dev`), and on manual dispatch.
 
 Steps:
 1. Install Python deps (`uv sync --group dev`).
@@ -270,7 +271,7 @@ GitHub Actions and Docker image updates against `development`.
 
 ### `release.yml` — Release
 
-Triggers on `v*` tags or manual dispatch.
+Triggers on `v*` tags (which must be on `main`), pushes to `development` (the `dev` pre-release) or manual dispatch.
 
 | Job | Runner | Output |
 |---|---|---|
@@ -286,7 +287,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Manual dispatch (no tag) builds the packages as workflow artefacts but does not create a GitHub Release.
+Pushes to `development` and manual dispatch (no tag) publish the `dev` pre-release instead of a versioned release.
 
 ---
 
@@ -397,6 +398,7 @@ CHANGELOG promotion is automated (`.github/scripts/promote_changelog.py`, run by
 
 ```bash
 git checkout main
+git pull --ff-only
 git merge development
 git push origin main
 ```
@@ -408,7 +410,8 @@ git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
 
-Pushing a `v*` tag triggers the `release.yml` workflow automatically. It will:
+Tag the commit you have just pushed to `main`. Pushing a `v*` tag triggers the `release.yml` workflow
+automatically, which stops before building if the tagged commit is not on `main`. It will:
 
 - Build the Linux packages (`.deb`, `.rpm`, `.AppImage`) via Docker.
 - Build the Windows packages (portable `.exe` + Inno Setup installer) via PyInstaller.
@@ -416,6 +419,8 @@ Pushing a `v*` tag triggers the `release.yml` workflow automatically. It will:
 - Promote `CHANGELOG.md`'s **Upcoming release** section (read from `development`,
   not from the tag) into a new dated, versioned section, restoring **Upcoming
   release** empty, and commit that straight back to `development`.
+- Fast-forward `main` to that commit. If `development` has received other commits
+  since the tag, `main` is left as it is and the run shows a warning.
 - Publish a GitHub Release with all artefacts attached and the promoted section as
   the release notes.
 
