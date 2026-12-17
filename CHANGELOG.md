@@ -12,6 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## Upcoming release
 
+#### Changed
+- **Releases are cut from `main`**: the release workflow rejects a `v*` tag that is not on `main`, and brings `main` up to date with `development` after publishing.
+
+#### Fixed
+- The documentation workflow no longer fails on pushes to `main` (`version 'latest' already exists`): releases publish the documentation from their tag.
+
 ## Released 
 
 **Note:** The information in past release notes may have been superseded by newer releases. Please refer to the latest release for the most up-to-date information.
