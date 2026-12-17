@@ -2098,7 +2098,8 @@
 <h2 id="8-cicd-github-actions">8. CI/CD — GitHub Actions</h2>
 <p>Three workflows live in <code>.github/workflows/</code> (<code>ci.yml</code> runs the tests on every push and pull request):</p>
 <h3 id="docsyml-documentation"><code>docs.yml</code> — Documentation</h3>
-<p>Triggers on push to <code>main</code> when docs-related files change, and on manual dispatch.</p>
+<p>Triggers on <code>v*</code> tags (publishes that version as <code>latest</code>), on pushes to <code>development</code> that change docs-related files
+(publishes <code>dev</code>), and on manual dispatch.</p>
 <p>Steps:
 1. Install Python deps (<code>uv sync --group dev</code>).
 2. Build MkDocs site (<code>mkdocs build</code>).
@@ -2115,7 +2116,7 @@ GitHub Actions and Docker image updates against <code>development</code>.</p>
 <p>Scheduled workflows only run from the repository's default branch, so this file takes effect once it is on <code>main</code>.</p>
 </blockquote>
 <h3 id="releaseyml-release"><code>release.yml</code> — Release</h3>
-<p>Triggers on <code>v*</code> tags or manual dispatch.</p>
+<p>Triggers on <code>v*</code> tags (which must be on <code>main</code>), pushes to <code>development</code> (the <code>dev</code> pre-release) or manual dispatch.</p>
 <table>
 <thead>
 <tr>
@@ -2151,7 +2152,7 @@ GitHub Actions and Docker image updates against <code>development</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>git<span class="w"> </span>tag<span class="w"> </span>v1.0.0
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v1.0.0
 </code></pre></div>
-<p>Manual dispatch (no tag) builds the packages as workflow artefacts but does not create a GitHub Release.</p>
+<p>Pushes to <code>development</code> and manual dispatch (no tag) publish the <code>dev</code> pre-release instead of a versioned release.</p>
 <hr />
 <h2 id="9-backend-api-reference">9. Backend API Reference</h2>
 <p>The backend exposes a REST API under <code>/api</code>. Interactive Swagger docs are available at <code>http://localhost:8765/docs</code> when running in development mode.</p>
@@ -2416,14 +2417,16 @@ GitHub Actions and Docker image updates against <code>development</code>.</p>
 </ul>
 <h3 id="2-merge-to-main">2. Merge to <code>main</code></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>main
-<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>git<span class="w"> </span>merge<span class="w"> </span>development
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>main
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>git<span class="w"> </span>pull<span class="w"> </span>--ff-only
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>git<span class="w"> </span>merge<span class="w"> </span>development
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>main
 </code></pre></div>
 <h3 id="3-tag-and-push">3. Tag and push</h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>git<span class="w"> </span>tag<span class="w"> </span>vX.Y.Z
 <a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>vX.Y.Z
 </code></pre></div>
-<p>Pushing a <code>v*</code> tag triggers the <code>release.yml</code> workflow automatically. It will:</p>
+<p>Tag the commit you have just pushed to <code>main</code>. Pushing a <code>v*</code> tag triggers the <code>release.yml</code> workflow
+automatically, which stops before building if the tagged commit is not on <code>main</code>. It will:</p>
 <ul>
 <li>Build the Linux packages (<code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code>) via Docker.</li>
 <li>Build the Windows packages (portable <code>.exe</code> + Inno Setup installer) via PyInstaller.</li>
@@ -2431,6 +2434,8 @@ GitHub Actions and Docker image updates against <code>development</code>.</p>
 <li>Promote <code>CHANGELOG.md</code>'s <strong>Upcoming release</strong> section (read from <code>development</code>,
   not from the tag) into a new dated, versioned section, restoring <strong>Upcoming
   release</strong> empty, and commit that straight back to <code>development</code>.</li>
+<li>Fast-forward <code>main</code> to that commit. If <code>development</code> has received other commits
+  since the tag, <code>main</code> is left as it is and the run shows a warning.</li>
 <li>Publish a GitHub Release with all artefacts attached and the promoted section as
   the release notes.</li>
 </ul>
