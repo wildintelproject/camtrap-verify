@@ -6,6 +6,14 @@ import en from './locales/en.json'
 import de from './locales/de.json'
 import pl from './locales/pl.json'
 
+/** The languages of the interface, in the order of the language button. */
+export const LANGUAGES = [
+  { code: 'es', label: 'Español' },
+  { code: 'en', label: 'English' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'pl', label: 'Polski' },
+]
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)

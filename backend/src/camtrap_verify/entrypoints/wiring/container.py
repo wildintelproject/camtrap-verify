@@ -7,6 +7,7 @@ from camtrap_verify.entrypoints.wiring.camtrapdp import CamtrapProvider
 from camtrap_verify.entrypoints.wiring.files import FilesProvider
 from camtrap_verify.entrypoints.wiring.media import MediaProvider
 from camtrap_verify.entrypoints.wiring.multiclassifier import MulticlassifierProvider
+from camtrap_verify.entrypoints.wiring.preferences import PreferencesProvider
 from camtrap_verify.entrypoints.wiring.results import ResultsProvider
 from camtrap_verify.entrypoints.wiring.review import ReviewProvider
 from camtrap_verify.entrypoints.wiring.sessions import SessionsProvider
@@ -22,6 +23,7 @@ def make_app_container() -> Container:
         FilesProvider(),
         MediaProvider(),
         MulticlassifierProvider(),
+        PreferencesProvider(),
         ResultsProvider(),
         ReviewProvider(),
         SessionsProvider(),

@@ -265,6 +265,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Log
+         * @description The current log file, to attach to a bug report.
+         */
+        get: operations["download_log_api_log_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Clear Log
+         * @description Deletes the log file and its rotated copies; the logging goes on, into a new one.
+         */
+        delete: operations["clear_log_api_log_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/log/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Log Info */
+        get: operations["log_info_api_log_info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/multiclassifier/defaults": {
         parameters: {
             query?: never;
@@ -374,6 +415,105 @@ export interface paths {
          * @description Open the session directory in the OS file manager.
          */
         post: operations["open_folder_api_open_folder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preferences */
+        get: operations["get_preferences_api_preferences_get"];
+        put?: never;
+        /** Update Preferences */
+        post: operations["update_preferences_api_preferences_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/preferences/configs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Configs
+         * @description Every config the user can switch to, the one in use flagged.
+         */
+        get: operations["get_configs_api_preferences_configs_get"];
+        put?: never;
+        /**
+         * Add Config
+         * @description Writes a new config with the default values; it does not become the active one.
+         */
+        post: operations["add_config_api_preferences_configs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/preferences/configs/{config_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate Config
+         * @description Makes it the config the whole app reads and saves; the log level it holds applies at once.
+         */
+        post: operations["activate_config_api_preferences_configs__config_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/preferences/configs/{config_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Config
+         * @description The file of the config, as saved.
+         */
+        get: operations["download_config_api_preferences_configs__config_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/preferences/show-welcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Show Welcome */
+        post: operations["set_show_welcome_api_preferences_show_welcome_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1046,6 +1186,26 @@ export interface components {
              */
             role: "ai" | "reference";
         };
+        /** ClearedLogAnswer */
+        ClearedLogAnswer: {
+            /** Deleted */
+            deleted: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ConfigAnswer */
+        ConfigAnswer: {
+            /** Active */
+            active: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** CrossAddedAnswer */
         CrossAddedAnswer: {
             /** Added */
@@ -1436,6 +1596,22 @@ export interface components {
             /** Session Dir */
             session_dir: string;
         };
+        /** LogInfoAnswer */
+        LogInfoAnswer: {
+            /** Exists */
+            exists: boolean;
+            /** File */
+            file: string;
+            /** Level Override */
+            level_override?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** NewConfigRequest */
+        NewConfigRequest: {
+            /** Name */
+            name: string;
+        };
         /** OccupancyFit */
         OccupancyFit: {
             /** Degenerate Naive */
@@ -1525,6 +1701,89 @@ export interface components {
             success: boolean;
         } & {
             [key: string]: unknown;
+        };
+        /** PreferencesAnswer */
+        PreferencesAnswer: {
+            /** Classified By */
+            classified_by: string;
+            /** Data Dir */
+            data_dir: string;
+            /** Expert */
+            expert: boolean;
+            /** Extended Confirmation */
+            extended_confirmation: boolean;
+            /** Gap Seconds */
+            gap_seconds: number;
+            /** Include Burst Context */
+            include_burst_context: boolean;
+            /** Log Level */
+            log_level: string;
+            /** Min Score */
+            min_score: number;
+            /** Occasion Days */
+            occasion_days: number;
+            /** Occasion Hours */
+            occasion_hours: number;
+            /** Output Dir */
+            output_dir: string;
+            /** Record Rejection Species */
+            record_rejection_species: boolean;
+            /** Review Idle Seconds */
+            review_idle_seconds: number;
+            /** Review Order */
+            review_order: string;
+            /** Show Welcome */
+            show_welcome: boolean;
+            /** Trapper Url */
+            trapper_url: string;
+            /** Trapper User */
+            trapper_user: string;
+            /** Trapper Verify Ssl */
+            trapper_verify_ssl: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PreferencesRequest
+         * @description Only what is sent changes; a key that does not exist is refused (a typo must not answer "saved").
+         */
+        PreferencesRequest: {
+            /** Classified By */
+            classified_by?: string | null;
+            /** Data Dir */
+            data_dir?: string | null;
+            /** Expert */
+            expert?: boolean | null;
+            /** Extended Confirmation */
+            extended_confirmation?: boolean | null;
+            /** Gap Seconds */
+            gap_seconds?: number | null;
+            /** Include Burst Context */
+            include_burst_context?: boolean | null;
+            /** Log Level */
+            log_level?: string | null;
+            /** Min Score */
+            min_score?: number | null;
+            /** Occasion Days */
+            occasion_days?: number | null;
+            /** Occasion Hours */
+            occasion_hours?: number | null;
+            /** Output Dir */
+            output_dir?: string | null;
+            /** Record Rejection Species */
+            record_rejection_species?: boolean | null;
+            /** Review Idle Seconds */
+            review_idle_seconds?: number | null;
+            /** Review Order */
+            review_order?: string | null;
+            /** Show Welcome */
+            show_welcome?: boolean | null;
+            /** Trapper Url */
+            trapper_url?: string | null;
+            /** Trapper User */
+            trapper_user?: string | null;
+            /** Trapper Verify Ssl */
+            trapper_verify_ssl?: boolean | null;
         };
         /** ProgressAnswer */
         ProgressAnswer: {
@@ -1985,6 +2244,11 @@ export interface components {
              * @default 100000
              */
             total_iterations: number;
+        };
+        /** ShowWelcomeRequest */
+        ShowWelcomeRequest: {
+            /** Show Welcome */
+            show_welcome: boolean;
         };
         /** SpeciesCounts */
         SpeciesCounts: {
@@ -2599,6 +2863,66 @@ export interface operations {
             };
         };
     };
+    download_log_api_log_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    clear_log_api_log_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedLogAnswer"];
+                };
+            };
+        };
+    };
+    log_info_api_log_info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogInfoAnswer"];
+                };
+            };
+        };
+    };
     defaults_api_multiclassifier_defaults_get: {
         parameters: {
             query?: never;
@@ -2765,6 +3089,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpenFolderAnswer"];
+                };
+            };
+        };
+    };
+    get_preferences_api_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesAnswer"];
+                };
+            };
+        };
+    };
+    update_preferences_api_preferences_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_configs_api_preferences_configs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigAnswer"][];
+                };
+            };
+        };
+    };
+    add_config_api_preferences_configs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigAnswer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_config_api_preferences_configs__config_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigAnswer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_config_api_preferences_configs__config_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_show_welcome_api_preferences_show_welcome_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShowWelcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

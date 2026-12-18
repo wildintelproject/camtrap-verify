@@ -94,7 +94,7 @@
 
 ## Configuration
 
-- **`.env` file** — all server parameters (`port`, `log_level`, `cors_origins`, paths) are read from a `.env` file with a clear priority order: system environment variables → `~/.config/camtrap_verify/.env` → `.env` next to the binary.
+- **`.env` file** — the server parameters (`port`, `cors_origins`, paths; `log_level` too, which wins over the level chosen in the Settings page) are read from a `.env` file with a clear priority order: system environment variables → `~/.config/camtrap_verify/.env` → `.env` next to the binary.
 - **No database** — state is stored as plain CSV and JSON files; the session directory is fully portable.
 
 ---

@@ -1,7 +1,8 @@
-import SessionNameEditor from '../components/SessionNameEditor'
 import { cleanSpeciesCutoffs } from '../utils/minScore'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { PAGE_CLASS, PageTitle } from '../components/PageBar'
+import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import DirectoryPicker from '../components/DirectoryPicker'
@@ -10,10 +11,13 @@ import OccasionLength from '../components/OccasionLength'
 import { occasionDuration } from '../utils/occasionDuration'
 import { wholeNumber } from '../utils/integer'
 import CsvImportForm from '../components/CsvImportForm'
-import RelinkDialog from '../components/RelinkDialog'
-import type { RecentSession, RelinkStatus, WorkflowConfig } from '../types'
+import type { WorkflowConfig } from '../types'
+import { sessionStart } from '../utils/startingValues'
 
-interface Props { onSetup: () => void; ready: boolean }
+interface Props { onSetup: () => void }
+
+/** What the Trapper form starts with: the settings fill what is still this. */
+const TRAPPER_START = { url: '', user: '', password: '', verifySsl: true, researchProject: '', classificationProject: '' }
 
 const DEFAULT: WorkflowConfig = {
   camtrap_dir: '',
@@ -51,9 +55,10 @@ function SmallSpinner() {
   return <div className="w-4 h-4 border border-zinc-500 border-t-zinc-200 rounded-full animate-spin" />
 }
 
-export default function SetupPage({ onSetup, ready }: Props) {
+export default function SetupPage({ onSetup }: Props) {
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
+  usePageTrail({ title: t('navbar.setup'), icon: TRAIL_ICONS.setup })
 
   function formatDate(iso: string): string {
     const [y, m, d] = iso.split('-').map(Number)
@@ -64,7 +69,7 @@ export default function SetupPage({ onSetup, ready }: Props) {
 
   const STEP_LABELS: string[] = t('setup.steps', { returnObjects: true }) as string[]
 
-  const [step, setStep] = useState(-1)
+  const [step, setStep] = useState(0)
   const [form, setForm] = useState<WorkflowConfig>(DEFAULT)
   const hoursMode = (form.occasion_hours ?? 0) > 0     // occasions in hours instead of days
   const cutoffs = form.min_score_by_species ?? {}      // per-species minimum detection confidence
@@ -72,7 +77,7 @@ export default function SetupPage({ onSetup, ready }: Props) {
   const [selectedSpecies, setSelectedSpecies] = useState<Set<string>>(new Set())
   const [dataRange, setDataRange] = useState<{ min: string; max: string } | null>(null)
   const [sourceType, setSourceType] = useState<'local' | 'trapper' | null>(null)
-  const [trapperForm, setTrapperForm] = useState({ url: '', user: '', password: '', verifySsl: true, researchProject: '', classificationProject: '' })
+  const [trapperForm, setTrapperForm] = useState(TRAPPER_START)
   const trapperAttempt = useRef(0)
   const [trapperConn, setTrapperConn] = useState<{ status: 'idle' | 'testing' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' })
   const [trapperResearchProjects, setTrapperResearchProjects] = useState<{ pk: number; name: string; acronym: string }[]>([])
@@ -90,43 +95,41 @@ export default function SetupPage({ onSetup, ready }: Props) {
   const [convertError, setConvertError] = useState<string | null>(null)
   const [deepfauneColumnsInfo, setDeepfauneColumnsInfo] = useState<{ label_col: string; score_col: string } | null>(null)
   const [datapackageErrors, setDatapackageErrors] = useState<string[] | null>(null)
+  const [defaultOutputDir, setDefaultOutputDir] = useState('')    // where a session goes when the box is empty (the settings may say)
+  const [dataDir, setDataDir] = useState('')    // where the pickers of local data open (the settings)
   const [picker, setPicker] = useState<'camtrap_dir' | 'img_base_dir' | 'df_csv' | 'output_dir' | null>(null)
   const [inspecting, setInspecting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [stepError, setStepError] = useState<string | null>(null)
-  const [sessionPickerOpen, setSessionPickerOpen] = useState(false)
-  const [loadingSession, setLoadingSession] = useState(false)
-  const [sessionError, setSessionError] = useState<string | null>(null)
-  const [sessionSummary, setSessionSummary] = useState<{
-    speciesCount: number; resolved: number; total: number; pct: number
-  } | null>(null)
-  const [importPickerOpen, setImportPickerOpen] = useState(false)
-  const [pendingRelink, setPendingRelink] = useState<RelinkStatus | null>(null)
-  const [recentSessions, setRecentSessions] = useState<RecentSession[]>([])
-  const [renamingDir, setRenamingDir] = useState<string | null>(null)
   const [imageCheck, setImageCheck] = useState<{ total: number; missing: number; permission_denied: number; ambiguous: { fileName: string }[] } | null>(null)
   const [checkingImages, setCheckingImages] = useState(false)
 
+  // The Trapper form comes filled in with what the settings keep (never the password), and a new session starts from
+  // the session left, if there is one (to repeat an analysis), else from the parameters of the settings. One read of each.
   useEffect(() => {
-    api.getState().then((s) => {
-      if (s.config) {
-        setForm({ ...s.config, session_name: '' })      // a new session must not inherit the old name
-        setSelectedSpecies(new Set(s.config.target_species))
-        setAvailableSpecies(s.config.target_species)
+    void Promise.allSettled([api.getState(), api.getPreferences()]).then(([state, preferences]) => {
+      const prefs = preferences.status === 'fulfilled' ? preferences.value : null
+      // What comes late fills what the user has not touched (still the starting value) and nothing else.
+      if (prefs) {
+        setDataDir(prefs.data_dir)
+        setTrapperForm((f) => ({
+          ...f, url: f.url || prefs.trapper_url, user: f.user || prefs.trapper_user,
+          verifySsl: f.verifySsl === TRAPPER_START.verifySsl ? prefs.trapper_verify_ssl : f.verifySsl,
+        }))
       }
-    }).catch(() => {})
-    api.getRecentSessions().then(setRecentSessions).catch(() => setRecentSessions([]))
+      if (state.status === 'fulfilled' && state.value?.default_output_dir) setDefaultOutputDir(state.value.default_output_dir)
+      const config = state.status === 'fulfilled' ? state.value?.config : null
+      const start = sessionStart(config, prefs)
+      setForm((f) => ({
+        ...f,
+        ...Object.fromEntries(Object.entries(start).filter(([k]) => f[k as keyof typeof f] === DEFAULT[k as keyof typeof DEFAULT])),
+      }))
+      if (config) {
+        setSelectedSpecies((s) => (s.size > 0 ? s : new Set(config.target_species)))
+        setAvailableSpecies((a) => (a.length > 0 ? a : config.target_species))
+      }
+    })
   }, [])
-
-  useEffect(() => {
-    if (!ready) return
-    api.getSpecies().then((sp) => {
-      const total    = sp.reduce((s, x) => s + x.n_total_combos, 0)
-      const resolved = sp.reduce((s, x) => s + x.n_resolved, 0)
-      const pct      = total > 0 ? Math.round(resolved / total * 100) : 0
-      setSessionSummary({ speciesCount: sp.length, resolved, total, pct })
-    }).catch(() => {})
-  }, [ready])
 
   useEffect(() => {
     if (!(step === 0 && sourceType === 'local' && localFormat === 'camtrapdp' && form.camtrap_dir.trim())) {
@@ -301,6 +304,8 @@ export default function SetupPage({ onSetup, ready }: Props) {
       setSourceType(null)
       setLocalFormat(null)
       setMcLocked(false)
+    } else if (step === 0) {
+      navigate('/welcome')
     } else {
       setStep((s) => (mcLocked && s - 1 === 2 ? 1 : s - 1))
     }
@@ -321,40 +326,6 @@ export default function SetupPage({ onSetup, ready }: Props) {
       setStepError(e instanceof Error ? e.message : t('setup.err_unknown'))
     } finally {
       setSubmitting(false)
-    }
-  }
-
-  async function handleLoadSession(path: string) {
-    setSessionPickerOpen(false)
-    setLoadingSession(true)
-    setSessionError(null)
-    try {
-      const r = await api.loadSession(path)
-      onSetup()
-      if (r.relink?.needs_relink) setPendingRelink(r.relink)
-      else navigate('/species')
-    } catch (e) {
-      setSessionError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setLoadingSession(false)
-    }
-  }
-
-  // A session exported on another computer ("Export session" on the species index).
-  // Its folders usually need pointing at this computer's.
-  async function handleImportSession(path: string) {
-    setImportPickerOpen(false)
-    setLoadingSession(true)
-    setSessionError(null)
-    try {
-      const r = await api.importSession(path)
-      onSetup()
-      if (r.relink.needs_relink) setPendingRelink(r.relink)
-      else navigate('/species')
-    } catch (e) {
-      setSessionError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setLoadingSession(false)
     }
   }
 
@@ -458,170 +429,11 @@ export default function SetupPage({ onSetup, ready }: Props) {
     })
   }
 
-  // ── Welcome screen ────────────────────────────────────────────────────────
-  if (step === -1) return (
-    <>
-    <div className="flex flex-col items-center justify-center" style={{ minHeight: 'calc(100vh - 56px)' }}>
-      <div className="text-center px-4" style={{ maxWidth: 580 }}>
-        <div className="mb-3 text-7xl">🦌</div>
-        <h1 className="text-4xl font-bold mb-3">{t('welcome.title')}</h1>
-        <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-lg">{t('welcome.subtitle')}</p>
-        <ul className="list-none text-left text-zinc-500 dark:text-zinc-400 mb-6 mx-auto p-0 space-y-2" style={{ maxWidth: 420 }}>
-          <li>📁 <strong className="text-zinc-900 dark:text-zinc-100">{t('welcome.feat_dir')}</strong> — {t('welcome.feat_dir_desc')}</li>
-          <li>🐾 <strong className="text-zinc-900 dark:text-zinc-100">{t('welcome.feat_species')}</strong> — {t('welcome.feat_species_desc')}</li>
-          <li>📅 <strong className="text-zinc-900 dark:text-zinc-100">{t('welcome.feat_period')}</strong> — {t('welcome.feat_period_desc')}</li>
-          <li>⚙️ <strong className="text-zinc-900 dark:text-zinc-100">{t('welcome.feat_params')}</strong> — {t('welcome.feat_params_desc')}</li>
-        </ul>
-        <div className="flex flex-wrap justify-center gap-3">
-          {ready && (
-            <button
-              className="px-6 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-base flex items-center gap-2"
-              onClick={() => navigate('/species')}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-              {t('welcome.continue_session')}
-            </button>
-          )}
-          <button
-            className="px-6 py-2.5 border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors text-base flex items-center gap-2 disabled:opacity-50"
-            onClick={() => setSessionPickerOpen(true)}
-            disabled={loadingSession}
-          >
-            {loadingSession ? (
-              <><SmallSpinner />{t('welcome.open_session_loading')}</>
-            ) : (
-              <>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                {t('welcome.open_session')}
-              </>
-            )}
-          </button>
-          <button
-            className="px-6 py-2.5 border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors text-base disabled:opacity-50"
-            onClick={() => setImportPickerOpen(true)}
-            disabled={loadingSession}
-          >
-            {t('transfer.import')}
-          </button>
-          <button
-            className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-base flex items-center gap-2"
-            onClick={() => setStep(0)}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            {ready ? t('welcome.new_session') : t('welcome.start')}
-          </button>
-          {sessionError && (
-            <p className="text-red-500 dark:text-red-400 text-sm mt-1 w-full text-center">{sessionError}</p>
-          )}
-          {ready && sessionSummary && (
-            <p className="text-zinc-500 dark:text-zinc-400 text-sm mt-1 w-full text-center">
-              {t('welcome.session_summary', {
-                speciesCount: sessionSummary.speciesCount,
-                resolved: sessionSummary.resolved,
-                total: sessionSummary.total,
-                pct: sessionSummary.pct,
-              })}
-            </p>
-          )}
-        </div>
-
-        {recentSessions.length > 0 && (
-          <div className="mt-8 w-full text-left mx-auto" style={{ maxWidth: 460 }}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500 mb-2">
-              {t('welcome.recent_sessions')}
-            </p>
-            <ul className="list-none p-0 m-0 space-y-1.5">
-              {recentSessions.map((s) => (
-                <li key={s.session_dir}>
-                  {renamingDir === s.session_dir ? (
-                    <div className="px-3 py-2 rounded border border-blue-400 dark:border-blue-600">
-                      <SessionNameEditor
-                        startEditing
-                        sessionDir={s.session_dir}
-                        name={s.session_name ?? ''}
-                        fallback=""
-                        className="w-full"
-                        onRenamed={() => api.getRecentSessions().then(setRecentSessions).catch(() => {})}
-                        onDone={() => setRenamingDir(null)}
-                      />
-                      <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate font-mono mt-1">{s.session_dir}</div>
-                    </div>
-                  ) : (
-                    <div className="flex items-stretch gap-1">
-                      <button
-                        className="flex-1 min-w-0 text-left px-3 py-2 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50"
-                        onClick={() => handleLoadSession(s.session_dir)}
-                        disabled={loadingSession}
-                        aria-label={t('session_name.open', { name: s.session_name || s.target_species.join(', ') || s.session_dir })}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                            {s.session_name || s.target_species.join(', ') || t('welcome.recent_untitled')}
-                          </span>
-                          <span className="text-xs text-zinc-400 dark:text-zinc-500 flex-shrink-0">
-                            {new Date(s.last_opened).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' })}
-                          </span>
-                        </div>
-                        {s.session_name && s.target_species.length > 0 && (
-                          <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate mt-0.5">{s.target_species.join(', ')}</div>
-                        )}
-                        <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate font-mono mt-0.5">
-                          {s.session_dir}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        className="flex-shrink-0 px-2 rounded border border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:text-blue-600 dark:hover:text-blue-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                        title={t('session_name.rename_one', { name: s.session_name || s.target_species.join(', ') || s.session_dir })}
-                        aria-label={t('session_name.rename_one', { name: s.session_name || s.target_species.join(', ') || s.session_dir })}
-                        onClick={() => setRenamingDir(s.session_dir)}
-                      >
-                        ✎
-                      </button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    </div>
-
-    {sessionPickerOpen && (
-      <DirectoryPicker
-        onSelect={handleLoadSession}
-        onClose={() => { setSessionPickerOpen(false); setSessionError(null) }}
-      />
-    )}
-    {importPickerOpen && (
-      <DirectoryPicker
-        showFiles
-        fileExt=".zip"
-        title={t('transfer.import_title')}
-        onSelect={handleImportSession}
-        onClose={() => { setImportPickerOpen(false); setSessionError(null) }}
-      />
-    )}
-    {pendingRelink && (
-      <RelinkDialog
-        status={pendingRelink}
-        onClose={() => { setPendingRelink(null); navigate('/species') }}
-        onDone={() => { setPendingRelink(null); navigate('/species') }}
-      />
-    )}
-    </>
-  )
-
   // ── Wizard ────────────────────────────────────────────────────────────────
   return (
-    <div className="mx-auto px-4 py-4" style={{ maxWidth: 700 }}>
+    <div className={PAGE_CLASS}>
+    <PageTitle title={t('navbar.setup')} description={t('setup.page_description')} />
+    <div className="mx-auto" style={{ maxWidth: 700 }}>
 
       {/* Step indicator */}
       <div className="flex items-start mb-10">
@@ -1230,7 +1042,7 @@ export default function SetupPage({ onSetup, ready }: Props) {
             <div className="flex">
               <input
                 className={`${inputClass} rounded-r-none`}
-                placeholder={t('setup.placeholder_output_dir')}
+                placeholder={defaultOutputDir ? t('setup.placeholder_output_dir_at', { path: defaultOutputDir }) : t('setup.placeholder_output_dir')}
                 value={form.output_dir}
                 onChange={(e) => set('output_dir', e.target.value)}
               />
@@ -1504,9 +1316,9 @@ export default function SetupPage({ onSetup, ready }: Props) {
       {picker && (
         <DirectoryPicker
           initialPath={
-            picker === 'camtrap_dir' ? form.camtrap_dir || undefined
-            : picker === 'img_base_dir' ? form.image_base_dir || undefined
-            : picker === 'df_csv' ? deepfauneForm.csvPath || undefined
+            picker === 'camtrap_dir' ? form.camtrap_dir || dataDir || undefined
+            : picker === 'img_base_dir' ? form.image_base_dir || dataDir || undefined
+            : picker === 'df_csv' ? deepfauneForm.csvPath || dataDir || undefined
             : picker === 'output_dir' ? form.output_dir || undefined
             : undefined
           }
@@ -1522,6 +1334,7 @@ export default function SetupPage({ onSetup, ready }: Props) {
           onClose={() => setPicker(null)}
         />
       )}
+    </div>
     </div>
   )
 }

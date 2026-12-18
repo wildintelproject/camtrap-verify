@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import RelinkDialog from '../components/RelinkDialog'
 import type { RelinkStatus, SpeciesStats } from '../types'
+import { PAGE_CLASS, PageTitle } from '../components/PageBar'
+import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import { downloadFromServer } from '../utils/download'
 import { isPermissionDenied } from '../utils/imageError'
 
@@ -16,6 +18,7 @@ function Spinner() {
 export default function IndexPage() {
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
+  usePageTrail({ title: t('navbar.species'), icon: TRAIL_ICONS.species })
   const imgError = i18n.language.startsWith('es') ? '/img-error-es.svg' : '/img-error-en.svg'
   const [species, setSpecies] = useState<SpeciesStats[]>([])
   const [sessionInfo, setSessionInfo] = useState<{
@@ -76,7 +79,54 @@ export default function IndexPage() {
   const canSeeResults = totalCombos > 0 && totalResolved + totalPending >= totalCombos
 
   return (
-    <div className="max-w-screen-xl mx-auto px-4 py-4">
+    <div className={PAGE_CLASS}>
+      <PageTitle
+        title={t('index.title')}
+        description={
+          <span className="text-zinc-500 dark:text-zinc-400 text-sm">
+            {t('index.periods_reviewed', { resolved: totalResolved, total: totalCombos })}
+            {' · '}
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+              {t('index.confirmed', { n: totalDetected })}
+            </span>
+            {' · '}
+            <span className={overallPct === 100
+              ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+              : 'text-amber-500 dark:text-amber-400 font-semibold'}>
+              {overallPct}%
+            </span>
+          </span>
+        }
+        actions={<>
+          <button
+            className="px-4 py-1.5 text-sm rounded transition-colors bg-zinc-700 text-white hover:bg-zinc-600 flex items-center gap-1.5"
+            onClick={() => navigate(-1)}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            {t('gallery.back')}
+          </button>
+          <button
+            className={`px-4 py-1.5 text-sm rounded transition-colors ${
+              canSeeResults
+                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                : 'bg-zinc-700 text-zinc-400 cursor-not-allowed opacity-60'
+            }`}
+            disabled={!canSeeResults}
+            onClick={() => navigate('/results')}
+            title={!canSeeResults
+              ? `${t('index.see_results')} (${overallPct}%)`
+              : totalPending > 0 ? t('index.see_results_pending', { n: totalPending })
+              : t('index.see_results')}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ display: 'inline', marginRight: 6, verticalAlign: 'middle' }}>
+              <path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+            {t('index.see_results')}
+          </button>
+        </>}
+      />
       <div className="flex items-center gap-2 mb-1 text-sm">
         <span className="text-zinc-500 dark:text-zinc-400 flex-shrink-0">{t('session_name.session')}</span>
         <SessionNameEditor sessionDir="" name={sessionName} fallback={t('session_name.none')}
@@ -122,54 +172,6 @@ export default function IndexPage() {
           </button>
         </div>
       )}
-      <div className="flex items-center justify-between mb-1">
-        <div className="flex items-baseline gap-3">
-          <h2 className="text-2xl font-semibold mb-0">{t('index.title')}</h2>
-          <span className="text-zinc-500 dark:text-zinc-400 text-sm">
-            {t('index.periods_reviewed', { resolved: totalResolved, total: totalCombos })}
-            {' · '}
-            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-              {t('index.confirmed', { n: totalDetected })}
-            </span>
-            {' · '}
-            <span className={overallPct === 100
-              ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-              : 'text-amber-500 dark:text-amber-400 font-semibold'}>
-              {overallPct}%
-            </span>
-          </span>
-        </div>
-        <div className="flex gap-2">
-          <button
-            className="px-4 py-1.5 text-sm rounded transition-colors bg-zinc-700 text-white hover:bg-zinc-600 flex items-center gap-1.5"
-            onClick={() => navigate(-1)}
-          >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            {t('gallery.back')}
-          </button>
-          <button
-            className={`px-4 py-1.5 text-sm rounded transition-colors ${
-              canSeeResults
-                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                : 'bg-zinc-700 text-zinc-400 cursor-not-allowed opacity-60'
-            }`}
-            disabled={!canSeeResults}
-            onClick={() => navigate('/results')}
-            title={!canSeeResults
-              ? `${t('index.see_results')} (${overallPct}%)`
-              : totalPending > 0 ? t('index.see_results_pending', { n: totalPending })
-              : t('index.see_results')}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ display: 'inline', marginRight: 6, verticalAlign: 'middle' }}>
-              <path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-            {t('index.see_results')}
-          </button>
-        </div>
-      </div>
-
       {sessionInfo && (
         <p
           className="text-zinc-500 dark:text-zinc-400 mb-2 text-sm"

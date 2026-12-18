@@ -18,6 +18,44 @@ export function reportAccessRefused(body: string): void {
   } catch { /* not JSON */ }
 }
 
+/** What the settings page keeps between runs. The Trapper password is never kept. */
+export interface Preferences {
+  show_welcome: boolean
+  expert: boolean
+  data_dir: string
+  output_dir: string
+  trapper_url: string
+  trapper_user: string
+  trapper_verify_ssl: boolean
+  log_level: 'ERROR' | 'WARNING' | 'INFO' | 'DEBUG'
+  // the parameters a new session starts from (the names of a session's config)
+  occasion_days: number
+  occasion_hours: number
+  gap_seconds: number
+  min_score: number
+  review_order: 'score' | 'time'
+  include_burst_context: boolean
+  review_idle_seconds: number
+  classified_by: string
+  extended_confirmation: boolean
+  record_rejection_species: boolean
+}
+
+/** A saved set of all the preferences; the one ``active`` is what the app reads and saves. */
+export interface ConfigInfo {
+  id: string
+  name: string
+  path: string
+  active: boolean
+}
+
+/** Where the activity log is kept; ``level_override`` is the level the environment forces, if it does. */
+export interface LogInfo {
+  file: string
+  exists: boolean
+  level_override?: string | null
+}
+
 /** An error answered by the backend: ``status`` is its HTTP status, ``message`` what it said and ``code``, when
  *  it has one, which case it is (``ssl_certificate``: the certificate of a Trapper server cannot be verified). */
 export class ApiError extends Error {
@@ -214,6 +252,25 @@ export const api = {
 
   getRecentSessions: () =>
     req<RecentSession[]>('/api/session/recent'),
+
+  getPreferences: () =>
+    req<Preferences>('/api/preferences'),
+
+  configs: () => req<ConfigInfo[]>('/api/preferences/configs'),
+
+  addConfig: (name: string) => post<ConfigInfo[]>('/api/preferences/configs', { name }),
+
+  activateConfig: (id: string) => post<ConfigInfo[]>(`/api/preferences/configs/${encodeURIComponent(id)}/activate`, {}),
+
+  getLogInfo: () => req<LogInfo>('/api/log/info'),
+
+  clearLog: () => req<{ deleted: number }>('/api/log', { method: 'DELETE' }),
+
+  savePreferences: (changes: Partial<Preferences>) =>
+    post<Preferences>('/api/preferences', changes),
+
+  setShowWelcome: (show: boolean) =>
+    post<Preferences>('/api/preferences/show-welcome', { show_welcome: show }),
 
   trapperLogin: (url: string, username: string, password: string, verifySsl = true) =>
     post<{ ok: boolean; base_url: string; research_projects_count: number }>(

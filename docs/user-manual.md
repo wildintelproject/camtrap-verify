@@ -155,10 +155,12 @@ If the page says **"This page was not opened by the app"**, it was opened withou
 
 ## 4. Welcome Screen
 
-When you open the application, you will see the **Welcome Screen**. Which buttons appear depends on your session state, not a fixed set of three:
+When you open the application, you will see the **Welcome Screen**: the logo of the application, *A tool of the WildINTEL project*, a short description and four key points. Which buttons appear depends on your session state, not a fixed set of three:
 
-![Welcome screen](./img/user_manual/welcome-screen.png)
+![Welcome screen](./img/screenshots/welcome.png)
 *The Welcome Screen. The exact buttons shown depend on whether a session is currently active and whether you have session history.*
+
+Every page has the same header — the WildINTEL mark, the logo of the application (it brings you back to this page), its name and version, and the path to the page you are on, with the current page highlighted — and the same footer, with the links to the project's website, GitHub, Bluesky and Facebook. At the right of the header are **Help**, the **language** and the **light / dark theme**.
 
 | Button | When it appears | Description |
 |---|---|---|
@@ -166,7 +168,52 @@ When you open the application, you will see the **Welcome Screen**. Which button
 | **Open a specific session…** | Always | Opens a file browser so you can load any existing session folder. |
 | **Start verifying →** / **New session** | Always — the label depends on state | Starts the Setup Wizard to configure a session. Reads **Start verifying →** if no session is currently active, or **New session** if one is (to start a fresh one alongside it). |
 
+Tick **Do not show this page again** and the application opens straight on what comes after it — the session you left, or a new one. The tick is kept on your computer; to turn the page back on, press the logo of the application (it always opens the Welcome Screen) and untick it.
+
 Below the buttons, a **Recent sessions** list appears if you have previously opened sessions on record, letting you jump back into any of them directly — independently of whether a session is active right now.
+
+### Settings
+
+The **⚙️** button of the header opens the **Settings**, kept on your computer between runs. They look like those of the other WildINTEL apps: a menu at the left with the sections, **Back** to leave, and one **Save** for the whole page.
+
+![Settings — General](./img/screenshots/settings-general.png)
+*Settings, General section.*
+
+**General**
+
+- **About** — the version of the application, **Check for updates** (the application asks once when it starts and whenever you press it; if there is no answer, because you are offline, nothing else is affected), and links to report a problem (a GitHub issue already filled in), the documentation, GitHub and the release notes.
+- **Folder for new sessions** — where the sessions and the packages downloaded from Trapper are kept. Empty: `Documents/camtrap_verify`. A leading `~` is your home folder. (The combined datasets of *Classifiers and reference* are kept apart, in `Documents/camtrap_verify/conversions`, whatever this says.) Moving the folder does not move the sessions already made.
+- **Welcome page** — whether it is shown when the application starts.
+- **Activity log** — the application writes down what it does, so a problem can be tracked down. Choose the level (*Error*, *Warning*, *Info*, *Debug*); raise it only while you look for a problem. It applies right away once saved. Below, where the **log file** is, **Download log** (to attach to a bug report) and **Clear log**, which deletes the file and its older copies after you confirm. The log can name your folders and the Trapper server and user: look at it before you share it. The environment variable `CAMTRAP_LOG_LEVEL`, if set, wins over the level chosen here, and the page says so.
+
+**Sources** — where the images and the data come from, one tab for each:
+
+![Settings — Sources](./img/screenshots/settings-sources.png)
+*Settings, Sources section, Trapper tab.*
+
+- **Trapper** — the server **URL**, your **username** and whether the server uses a **self-signed certificate**. The Trapper form of the setup wizard comes filled in with them. **The password is never kept**: you type it each time you test the connection, and a URL with a user or a password in it (`https://user:pass@…`) is refused, so that none ends up in the file.
+- **Local folder** — the **data folder** where the file pickers open when you choose local data (the CamtrapDP directory, the images or a CSV).
+- **Agouti** — not implemented yet.
+
+A dot on a tab says the source is set up.
+
+**Defaults** — the values a new session starts from in the setup, in three groups. You can still change them for each session. If you already have a session, the setup starts from the parameters of the last one instead, so you can repeat an analysis.
+
+![Settings — Defaults](./img/screenshots/settings-defaults.png)
+*Settings, Defaults section.*
+
+- **Sampling** — the duration of each sampling occasion (in days or hours) and the gap between detection events.
+- **Review** — the minimum detection confidence, the order of the detection events, whether to show all event frames, and the idle threshold for the review time.
+- **Confirmation** — what *Classified by* says, whether the confirmation is extended and whether the actual species is recorded when rejecting.
+
+A number out of its limits is marked in red and the page cannot be saved until it is fixed.
+
+**Config** (Expert mode only) — a config is a saved set of all your settings. The one **in use** is what the application reads and saves. Keep several, for example one per Trapper server, and switch with **Use this one**; **New config** makes another from the default values, and each can be downloaded as a file. Switching takes effect straight away and drops what you had not saved. No password is kept in a config.
+
+![Settings — Config](./img/screenshots/settings-config.png)
+*Settings, Config section.*
+
+**Mode** (General) — *Normal* shows what most people need; *Expert* also shows the activity log and the Config section. It applies once saved.
 
 ---
 
@@ -177,7 +224,7 @@ The Setup Wizard guides you through four steps. A step indicator at the top show
 ![Setup wizard — step indicator](./img/user_manual/setup-steps.png)
 *Step indicator showing the four stages: Source · Species · Period · Parameters.*
 
-You can navigate between steps using the **← Back** and **Next →** buttons, or return to the Welcome Screen with **← Welcome**.
+You can navigate between steps using the **← Back** and **Next →** buttons, or return to the Welcome Screen with **← Welcome** or with the logo of the application.
 
 ### Step 1 — Source
 

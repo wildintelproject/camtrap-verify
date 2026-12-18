@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import i18n from '../i18n'
 
 const api = vi.hoisted(() => ({
   getState: vi.fn(), getRecentSessions: vi.fn(), getSpecies: vi.fn(), renameSession: vi.fn(), loadSession: vi.fn(),
-  mcDefaults: vi.fn(), trapperLogin: vi.fn(), trapperResearchProjects: vi.fn(), trapperClassificationProjects: vi.fn(),
+  mcDefaults: vi.fn(), getPreferences: vi.fn(), trapperLogin: vi.fn(), trapperResearchProjects: vi.fn(), trapperClassificationProjects: vi.fn(),
 }))
 const ApiError = vi.hoisted(() => class extends Error {
   status: number
@@ -29,52 +29,16 @@ beforeEach(async () => {
   api.getRecentSessions.mockResolvedValue(recent)
   api.getSpecies.mockResolvedValue([])
   api.mcDefaults.mockResolvedValue({ output_dir: '/out/conversions' })
+  api.getPreferences.mockResolvedValue({ show_welcome: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: '', trapper_user: '', trapper_verify_ssl: true })
 })
 
 function renderSetup() {
-  return render(<MemoryRouter><SetupPage ready={false} onSetup={vi.fn()} /></MemoryRouter>)
+  return render(<MemoryRouter><SetupPage onSetup={vi.fn()} /></MemoryRouter>)
 }
-
-describe('recent sessions on the welcome screen', () => {
-  it('shows the name with the species below it, and the species alone for an unnamed session', async () => {
-    renderSetup()
-    const named = await screen.findByRole('button', { name: 'Open Doñana spring 2023' })
-    expect(within(named).getByText('Doñana spring 2023')).toBeInTheDocument()
-    expect(within(named).getByText('Cervus elaphus, Sus scrofa')).toBeInTheDocument()
-    const unnamed = screen.getByRole('button', { name: 'Open Vulpes vulpes' })
-    expect(within(unnamed).getByText('Vulpes vulpes')).toBeInTheDocument()
-  })
-
-  it('opens a session by its folder when its row is pressed', async () => {
-    renderSetup()
-    await userEvent.click(await screen.findByRole('button', { name: 'Open Doñana spring 2023' }))
-    await waitFor(() => expect(api.loadSession).toHaveBeenCalledWith('/s/a'))
-  })
-
-  it('renames a session from the list and refreshes the list', async () => {
-    api.renameSession.mockResolvedValue({ session_dir: '/s/b', session_name: 'Foxes' })
-    renderSetup()
-    await userEvent.click(await screen.findByRole('button', { name: 'Rename Vulpes vulpes' }))
-    const box = screen.getByRole('textbox')
-    expect(box).toHaveValue('')
-    await userEvent.type(box, 'Foxes{Enter}')
-    await waitFor(() => expect(api.renameSession).toHaveBeenCalledWith('/s/b', 'Foxes'))
-    await waitFor(() => expect(api.getRecentSessions).toHaveBeenCalledTimes(2))     // the list is read again
-    expect(screen.queryByRole('textbox')).toBeNull()
-  })
-
-  it('does not open the session while renaming it', async () => {
-    renderSetup()
-    await userEvent.click(await screen.findByRole('button', { name: 'Rename Doñana spring 2023' }))
-    expect(screen.getByRole('textbox')).toHaveValue('Doñana spring 2023')
-    expect(api.loadSession).not.toHaveBeenCalled()
-  })
-})
 
 describe('local data formats', () => {
   async function openFormats() {
     renderSetup()
-    await userEvent.click(await screen.findByRole('button', { name: /Start verifying/ }))
     await userEvent.click(await screen.findByRole('button', { name: /Local filesystem/ }))
   }
 
@@ -95,7 +59,6 @@ describe('local data formats', () => {
 describe('Trapper connection', () => {
   async function openTrapper() {
     renderSetup()
-    await userEvent.click(await screen.findByRole('button', { name: /Start verifying/ }))
     await userEvent.click(await screen.findByRole('button', { name: /Trapper instance/ }))
     await userEvent.type(await screen.findByPlaceholderText('https://trapper.example.com'), 'https://trapper.example')
     await userEvent.type(screen.getByPlaceholderText('username'), 'me')
@@ -106,6 +69,28 @@ describe('Trapper connection', () => {
   beforeEach(() => {
     api.trapperLogin.mockResolvedValue({ ok: true, base_url: 'https://trapper.example', research_projects_count: 1 })
     api.trapperResearchProjects.mockResolvedValue({ results: [{ pk: 1, name: 'RP', acronym: 'R' }] })
+  })
+
+  it('fills what was not touched when the settings arrive late, and keeps what was', async () => {
+    let arrive: (v: unknown) => void = () => {}
+    api.getPreferences.mockImplementation(() => new Promise((resolve) => { arrive = resolve }))
+    renderSetup()
+    await userEvent.click(await screen.findByRole('button', { name: /Trapper instance/ }))
+    await userEvent.type(await screen.findByPlaceholderText('https://trapper.example.com'), 'https://mine.example')
+    await userEvent.click(screen.getByRole('switch', { name: /self-signed certificate/ }))                  // the user turned it on
+    arrive({ show_welcome: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: 'https://saved.example', trapper_user: 'saved-user', trapper_verify_ssl: true })
+    await waitFor(() => expect(screen.getByPlaceholderText('username')).toHaveValue('saved-user'))       // not touched: filled
+    expect(screen.getByPlaceholderText('https://trapper.example.com')).toHaveValue('https://mine.example')  // typed: kept
+    expect(screen.getByRole('switch', { name: /self-signed certificate/ })).toHaveAttribute('aria-checked', 'true')   // turned on: kept
+  })
+
+  it('applies the saved certificate option when the user has not touched the switch', async () => {
+    let arrive: (v: unknown) => void = () => {}
+    api.getPreferences.mockImplementation(() => new Promise((resolve) => { arrive = resolve }))
+    renderSetup()
+    await userEvent.click(await screen.findByRole('button', { name: /Trapper instance/ }))
+    arrive({ show_welcome: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: '', trapper_user: '', trapper_verify_ssl: false })
+    await waitFor(() => expect(screen.getByRole('switch', { name: /self-signed certificate/ })).toHaveAttribute('aria-checked', 'true'))
   })
 
   it('verifies the certificate unless the switch is turned on', async () => {
@@ -179,5 +164,15 @@ describe('Trapper connection', () => {
     await openTrapper()
     await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
     expect(await screen.findByText('Credenciales incorrectas')).toBeInTheDocument()
+  })
+
+  it('comes filled in with the Trapper server, the user and the certificate option of the settings, but not a password', async () => {
+    api.getPreferences.mockResolvedValue({ show_welcome: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: 'https://saved.example', trapper_user: 'saved-user', trapper_verify_ssl: false })
+    renderSetup()
+    await userEvent.click(await screen.findByRole('button', { name: /Trapper instance/ }))
+    expect(await screen.findByPlaceholderText('https://trapper.example.com')).toHaveValue('https://saved.example')
+    expect(screen.getByPlaceholderText('username')).toHaveValue('saved-user')
+    expect(screen.getByRole('switch', { name: /self-signed certificate/ })).toHaveAttribute('aria-checked', 'true')
+    expect((document.querySelector('input[type="password"]') as HTMLInputElement).value).toBe('')
   })
 })

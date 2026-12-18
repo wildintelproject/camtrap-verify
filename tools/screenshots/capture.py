@@ -116,10 +116,34 @@ def trapper_form(page: Page, shots: Shots) -> None:
     expect(page.get_by_text("Local filesystem")).to_be_visible()
 
 
+def settings_pages(page: Page, shots: Shots) -> None:
+    """The settings page, General and Trapper, from the header; then back to the welcome page by the logo."""
+    page.get_by_role("button", name="Settings").click()
+    expect(page.get_by_role("heading", name="General", exact=True)).to_be_visible()
+    page.wait_for_timeout(600)
+    page.get_by_role("radio", name="Expert").click()          # Expert shows the activity log
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_role("region", name="Activity log")).to_be_visible()
+    shots.save("settings-general")
+    page.get_by_role("button", name="Sources").click()
+    page.get_by_role("textbox", name="Trapper URL").fill("https://trapper.example.org")
+    page.get_by_role("textbox", name="Username").fill("volunteer")
+    shots.save("settings-sources")
+    page.get_by_role("button", name="Defaults").click()
+    expect(page.get_by_role("region", name="Sampling")).to_be_visible()
+    shots.save("settings-defaults")
+    page.get_by_role("button", name="Config").click()
+    expect(page.get_by_text("In use")).to_be_visible()
+    shots.save("settings-config")
+    page.get_by_role("button", name="Go to the welcome page").click()
+    expect(button(page, "Start verifying")).to_be_visible()
+
+
 def walk(page: Page, shots: Shots, data: Path) -> None:
     """From the welcome screen to a verified session."""
     expect(button(page, "Start verifying")).to_be_visible()
     shots.save("welcome")
+    settings_pages(page, shots)
     button(page, "Start verifying").click()
     shots.save("setup-step1-source")
     trapper_form(page, shots)

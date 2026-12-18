@@ -42,4 +42,5 @@ if __name__ == "__main__":
     url = f"http://127.0.0.1:{port}/?token={token}"
     print(f"Servidor en http://127.0.0.1:{port} — ábrelo en {url}", flush=True)
     threading.Thread(target=_open_browser, args=(url,), daemon=True).start()
-    uvicorn.run(app, host="127.0.0.1", port=port, log_level="info")
+    # log_config=None: uvicorn's loggers go through the root one, which writes the console and the log file (#142)
+    uvicorn.run(app, host="127.0.0.1", port=port, log_config=None, log_level=None)

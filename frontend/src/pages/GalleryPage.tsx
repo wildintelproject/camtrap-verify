@@ -7,6 +7,7 @@ import Captions from 'yet-another-react-lightbox/plugins/captions'
 import 'yet-another-react-lightbox/styles.css'
 import 'yet-another-react-lightbox/plugins/captions.css'
 import { api } from '../api'
+import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import EventCard, { type Decision } from '../components/EventCard'
 import { frameSrc } from '../utils/frameImage'
 import { crossButtonState, crossConfirmedHere } from '../crossState'
@@ -68,6 +69,7 @@ export default function GalleryPage() {
   const { species } = useParams<{ species: string }>()
   const navigate = useNavigate()
   const { t } = useTranslation()
+  usePageTrail({ title: t('navbar.gallery'), parents: [{ label: t('navbar.species'), onClick: () => navigate('/species') }], icon: TRAIL_ICONS.gallery })
 
   const [events, setEvents] = useState<DetectionEvent[]>([])
   const [spStats, setSpStats] = useState<{ species_name: string; n_total_combos: number; n_confirmed_combos: number; n_resolved: number; n_pending?: number } | null>(null)
@@ -926,13 +928,13 @@ export default function GalleryPage() {
   )
 
   return (
-    <div className="max-w-screen-xl mx-auto px-4 py-4">
+    <div className="max-w-screen-xl mx-auto px-4 py-8">
       <div className="mb-3" ref={gridTopRef}>
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-baseline gap-3">
-            <h2 className="text-2xl font-semibold mb-0">
+            <h1 className="text-[22px] font-semibold leading-snug mb-0">
               {t('gallery.title')}
-            </h2>
+            </h1>
             <span className="italic text-zinc-500 dark:text-zinc-400 text-lg">— {species?.replace(/_/g, ' ')}</span>
             {completed ? (
               <span className="flex items-center gap-1">

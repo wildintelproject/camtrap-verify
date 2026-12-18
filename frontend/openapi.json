@@ -118,6 +118,49 @@
         "title": "ClassifierIn",
         "type": "object"
       },
+      "ClearedLogAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "title": "ClearedLogAnswer",
+        "type": "object"
+      },
+      "ConfigAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path",
+          "active"
+        ],
+        "title": "ConfigAnswer",
+        "type": "object"
+      },
       "CrossAddedAnswer": {
         "additionalProperties": true,
         "properties": {
@@ -1215,6 +1258,49 @@
         "title": "LoadSessionRequest",
         "type": "object"
       },
+      "LogInfoAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "level_override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Override"
+          }
+        },
+        "required": [
+          "file",
+          "exists"
+        ],
+        "title": "LogInfoAnswer",
+        "type": "object"
+      },
+      "NewConfigRequest": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NewConfigRequest",
+        "type": "object"
+      },
       "OccupancyFit": {
         "additionalProperties": true,
         "properties": {
@@ -1531,6 +1617,314 @@
           "pending"
         ],
         "title": "PendingSettledAnswer",
+        "type": "object"
+      },
+      "PreferencesAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "classified_by": {
+            "title": "Classified By",
+            "type": "string"
+          },
+          "data_dir": {
+            "title": "Data Dir",
+            "type": "string"
+          },
+          "expert": {
+            "title": "Expert",
+            "type": "boolean"
+          },
+          "extended_confirmation": {
+            "title": "Extended Confirmation",
+            "type": "boolean"
+          },
+          "gap_seconds": {
+            "title": "Gap Seconds",
+            "type": "integer"
+          },
+          "include_burst_context": {
+            "title": "Include Burst Context",
+            "type": "boolean"
+          },
+          "log_level": {
+            "title": "Log Level",
+            "type": "string"
+          },
+          "min_score": {
+            "title": "Min Score",
+            "type": "number"
+          },
+          "occasion_days": {
+            "title": "Occasion Days",
+            "type": "integer"
+          },
+          "occasion_hours": {
+            "title": "Occasion Hours",
+            "type": "integer"
+          },
+          "output_dir": {
+            "title": "Output Dir",
+            "type": "string"
+          },
+          "record_rejection_species": {
+            "title": "Record Rejection Species",
+            "type": "boolean"
+          },
+          "review_idle_seconds": {
+            "title": "Review Idle Seconds",
+            "type": "integer"
+          },
+          "review_order": {
+            "title": "Review Order",
+            "type": "string"
+          },
+          "show_welcome": {
+            "title": "Show Welcome",
+            "type": "boolean"
+          },
+          "trapper_url": {
+            "title": "Trapper Url",
+            "type": "string"
+          },
+          "trapper_user": {
+            "title": "Trapper User",
+            "type": "string"
+          },
+          "trapper_verify_ssl": {
+            "title": "Trapper Verify Ssl",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "show_welcome",
+          "expert",
+          "data_dir",
+          "output_dir",
+          "trapper_url",
+          "trapper_user",
+          "trapper_verify_ssl",
+          "log_level",
+          "occasion_days",
+          "occasion_hours",
+          "gap_seconds",
+          "min_score",
+          "review_order",
+          "include_burst_context",
+          "review_idle_seconds",
+          "classified_by",
+          "extended_confirmation",
+          "record_rejection_species"
+        ],
+        "title": "PreferencesAnswer",
+        "type": "object"
+      },
+      "PreferencesRequest": {
+        "additionalProperties": false,
+        "description": "Only what is sent changes; a key that does not exist is refused (a typo must not answer \"saved\").",
+        "properties": {
+          "classified_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classified By"
+          },
+          "data_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Dir"
+          },
+          "expert": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expert"
+          },
+          "extended_confirmation": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extended Confirmation"
+          },
+          "gap_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Seconds"
+          },
+          "include_burst_context": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include Burst Context"
+          },
+          "log_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Level"
+          },
+          "min_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Score"
+          },
+          "occasion_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occasion Days"
+          },
+          "occasion_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occasion Hours"
+          },
+          "output_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Dir"
+          },
+          "record_rejection_species": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Rejection Species"
+          },
+          "review_idle_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Idle Seconds"
+          },
+          "review_order": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Order"
+          },
+          "show_welcome": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Welcome"
+          },
+          "trapper_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trapper Url"
+          },
+          "trapper_user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trapper User"
+          },
+          "trapper_verify_ssl": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trapper Verify Ssl"
+          }
+        },
+        "title": "PreferencesRequest",
         "type": "object"
       },
       "ProgressAnswer": {
@@ -2516,6 +2910,19 @@
           "study_end"
         ],
         "title": "SetupRequest",
+        "type": "object"
+      },
+      "ShowWelcomeRequest": {
+        "properties": {
+          "show_welcome": {
+            "title": "Show Welcome",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "show_welcome"
+        ],
+        "title": "ShowWelcomeRequest",
         "type": "object"
       },
       "SpeciesCounts": {
@@ -3625,6 +4032,67 @@
         ]
       }
     },
+    "/api/log": {
+      "delete": {
+        "description": "Deletes the log file and its rotated copies; the logging goes on, into a new one.",
+        "operationId": "clear_log_api_log_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearedLogAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clear Log",
+        "tags": [
+          "log"
+        ]
+      },
+      "get": {
+        "description": "The current log file, to attach to a bug report.",
+        "operationId": "download_log_api_log_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Log",
+        "tags": [
+          "log"
+        ]
+      }
+    },
+    "/api/log/info": {
+      "get": {
+        "operationId": "log_info_api_log_info_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogInfoAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Log Info",
+        "tags": [
+          "log"
+        ]
+      }
+    },
     "/api/multiclassifier/defaults": {
       "get": {
         "description": "Default output folder, shown in the form.",
@@ -3833,6 +4301,265 @@
         "summary": "Open Folder",
         "tags": [
           "results"
+        ]
+      }
+    },
+    "/api/preferences": {
+      "get": {
+        "operationId": "get_preferences_api_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Preferences",
+        "tags": [
+          "preferences"
+        ]
+      },
+      "post": {
+        "operationId": "update_preferences_api_preferences_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Preferences",
+        "tags": [
+          "preferences"
+        ]
+      }
+    },
+    "/api/preferences/configs": {
+      "get": {
+        "description": "Every config the user can switch to, the one in use flagged.",
+        "operationId": "get_configs_api_preferences_configs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigAnswer"
+                  },
+                  "title": "Response Get Configs Api Preferences Configs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Configs",
+        "tags": [
+          "preferences"
+        ]
+      },
+      "post": {
+        "description": "Writes a new config with the default values; it does not become the active one.",
+        "operationId": "add_config_api_preferences_configs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigAnswer"
+                  },
+                  "title": "Response Add Config Api Preferences Configs Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Config",
+        "tags": [
+          "preferences"
+        ]
+      }
+    },
+    "/api/preferences/configs/{config_id}/activate": {
+      "post": {
+        "description": "Makes it the config the whole app reads and saves; the log level it holds applies at once.",
+        "operationId": "activate_config_api_preferences_configs__config_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "config_id",
+            "required": true,
+            "schema": {
+              "title": "Config Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigAnswer"
+                  },
+                  "title": "Response Activate Config Api Preferences Configs  Config Id  Activate Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate Config",
+        "tags": [
+          "preferences"
+        ]
+      }
+    },
+    "/api/preferences/configs/{config_id}/download": {
+      "get": {
+        "description": "The file of the config, as saved.",
+        "operationId": "download_config_api_preferences_configs__config_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "config_id",
+            "required": true,
+            "schema": {
+              "title": "Config Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Config",
+        "tags": [
+          "preferences"
+        ]
+      }
+    },
+    "/api/preferences/show-welcome": {
+      "post": {
+        "operationId": "set_show_welcome_api_preferences_show_welcome_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowWelcomeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Show Welcome",
+        "tags": [
+          "preferences"
         ]
       }
     },
