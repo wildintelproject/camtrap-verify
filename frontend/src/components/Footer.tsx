@@ -24,7 +24,7 @@ export default function Footer() {
       <div className="max-w-screen-2xl mx-auto px-4 py-4 flex items-center justify-between text-sm text-zinc-500 dark:text-zinc-400">
         <a className="hover:text-zinc-900 dark:hover:text-zinc-100 hover:underline underline-offset-4 transition-colors" href={WEBSITE_URL} target="_blank" rel="noopener noreferrer"
            title={t('footer.website')}>
-          &copy; {new Date().getFullYear()} WildINTEL project
+          {t('footer.copyright', { year: new Date().getFullYear() })}
         </a>
 
         <div className="flex items-center gap-4">

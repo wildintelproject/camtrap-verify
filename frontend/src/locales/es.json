@@ -199,7 +199,8 @@
     "mc_dataset_desc": "Los clasificadores se han combinado en este CamtrapDP. Solo comprueba dónde están las fotos: el periodo de estudio, las ocasiones de muestreo y los eventos de detección vienen de la combinación.",
     "mc_sampling_summary": "Fijado por la combinación de clasificadores: periodo de estudio del {{start}} al {{end}}, ocasiones de muestreo de {{duration}} y eventos de detección formados por fotos separadas como máximo {{gap}} s. Para cambiarlos, vuelve a combinar los clasificadores.",
     "reset_min_score_by_species": "Usar el umbral general para todas",
-    "page_description": "Elige los datos a verificar, las especies, el periodo de estudio y los parámetros de muestreo."
+    "page_description": "Elige los datos a verificar, las especies, el periodo de estudio y los parámetros de muestreo.",
+    "placeholder_output_dir_at": "Por defecto: {{path}}"
   },
   "index": {
     "title": "Verificación de detecciones",
@@ -462,7 +463,8 @@
     "website": "Sitio web de WildINTEL",
     "github": "Proyecto WildINTEL en GitHub",
     "bluesky": "WildINTEL en Bluesky",
-    "facebook": "WildINTEL en Facebook"
+    "facebook": "WildINTEL en Facebook",
+    "copyright": "© {{year}} Proyecto WildINTEL"
   },
   "classified_by": {
     "label": "Clasificado por",
@@ -776,6 +778,7 @@
     "order_score_hint": "Primero el más seguro: menos fotos que revisar.",
     "order_time": "Por tiempo",
     "order_time_hint": "Primero el más antiguo: para análisis de tiempo hasta la detección.",
-    "data_dir_picker_title": "Selecciona la carpeta de datos"
+    "data_dir_picker_title": "Selecciona la carpeta de datos",
+    "defaults_whole": "Un número entero entre {{min}} y {{max}}."
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { api, type ConfigInfo, type LogInfo, type Preferences } from '../api'
@@ -27,7 +27,10 @@ const SOURCES: { id: SourceId; used: (p: Preferences) => boolean }[] = [
 const RANGES = {
   occasion_days: [1, 365], occasion_hours: [0, 720], gap_seconds: [1, 86400], min_score: [0, 1], review_idle_seconds: [10, 3600],
 } as const
-const outOfRange = (key: keyof typeof RANGES, v: number) => !Number.isFinite(v) || v < RANGES[key][0] || v > RANGES[key][1]
+/** The numbers that are whole: the server refuses 1.5 seconds, so the page must not let it be saved. */
+const WHOLE = new Set<keyof typeof RANGES>(['occasion_days', 'occasion_hours', 'gap_seconds', 'review_idle_seconds'])
+const outOfRange = (key: keyof typeof RANGES, v: number) =>
+  !Number.isFinite(v) || v < RANGES[key][0] || v > RANGES[key][1] || (WHOLE.has(key) && !Number.isInteger(v))
 /** Whether the parameters of the draft can be saved. */
 const parametersValid = (p: Preferences) =>
   (Object.keys(RANGES) as (keyof typeof RANGES)[]).every((k) => !outOfRange(k, p[k])) && p.classified_by.trim() !== ''
@@ -114,13 +117,13 @@ function TextBox({ label, value, onChange, placeholder, mono, autoComplete = 'of
 }
 
 /** A number in a filled box, with its label inside: red, and what is allowed, when it is out of its limits. */
-function NumberBox({ label, value, limits, step = 1, onChange, hint }: {
-  label: string; value: number; limits: readonly [number, number]; step?: number; onChange: (v: number) => void; hint?: string
+function NumberBox({ label, value, limits, step = 1, onChange, hint, whole }: {
+  label: string; value: number; limits: readonly [number, number]; step?: number; onChange: (v: number) => void; hint?: string; whole?: boolean
 }) {
   const { t } = useTranslation()
   const [text, setText] = useState(String(value))
   useEffect(() => { if (!Number.isNaN(value) && Number(text) !== value) setText(String(value)) }, [value])   // eslint-disable-line react-hooks/exhaustive-deps
-  const bad = Number.isNaN(value) || value < limits[0] || value > limits[1]
+  const bad = Number.isNaN(value) || value < limits[0] || value > limits[1] || (!!whole && !Number.isInteger(value))
   return (
     <div>
       <label className={`block rounded-xl px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border transition-colors focus-within:border-blue-500 ${bad ? 'border-red-500' : 'border-transparent'}`}>
@@ -128,7 +131,7 @@ function NumberBox({ label, value, limits, step = 1, onChange, hint }: {
         <input type="number" className={boxInput} aria-label={label} aria-invalid={bad} min={limits[0]} max={limits[1]} step={step} value={text}
                onChange={(e) => { setText(e.target.value); onChange(e.target.value.trim() === '' ? NaN : Number(e.target.value)) }} />
       </label>
-      {bad && <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1 px-1">{t('settings.defaults_range', { min: limits[0], max: limits[1] })}</p>}
+      {bad && <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1 px-1">{t(whole ? 'settings.defaults_whole' : 'settings.defaults_range', { min: limits[0], max: limits[1] })}</p>}
       {hint && !bad && <p className={`${hintClass} mt-1 px-1`}>{hint}</p>}
     </div>
   )
@@ -329,8 +332,10 @@ function LogFile({ info, onCleared }: { info: LogInfo; onCleared: () => void }) 
 const iconBtn = 'w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors'
 
 /** The configs: the active one is what the app reads and saves; "New config" makes another from the default values. */
-function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onError: (message: string) => void }) {
+function ConfigsEditor({ onSwitched, onBusy, onError }: { onSwitched: () => Promise<void>; onBusy: (busy: boolean) => void; onError: (message: string) => void }) {
   const { t } = useTranslation()
+  const opener = useRef<HTMLElement | null>(null)
+  const closeDialog = () => { setAdding(null); opener.current?.focus() }
   const [configs, setConfigs] = useState<ConfigInfo[] | null>(null)
   const [adding, setAdding] = useState<{ name: string; error?: string } | null>(null)
   const fail = (e: unknown, fallback: string) => onError(e instanceof Error ? e.message : fallback)
@@ -344,18 +349,21 @@ function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onErro
     if (!adding?.name.trim()) return
     try {
       setConfigs(await api.addConfig(adding.name))
-      setAdding(null)
+      closeDialog()
     } catch (e) {
       setAdding({ ...adding, error: e instanceof Error ? e.message : t('settings.config_create_error') })
     }
   }
 
   async function activate(id: string) {
+    onBusy(true)                       // nothing is edited, saved or switched until the other config is on the page
     try {
       setConfigs(await api.activateConfig(id))
-      onSwitched()
+      await onSwitched()
     } catch (e) {
       fail(e, t('settings.config_switch_error'))
+    } finally {
+      onBusy(false)
     }
   }
 
@@ -366,7 +374,7 @@ function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onErro
         <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
           {t('settings.config_yours')} <span className="ml-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">{configs?.length ?? 0}</span>
         </h2>
-        <button type="button" className={`${btnPrimary} inline-flex items-center gap-2`} onClick={() => setAdding({ name: '' })}>
+        <button type="button" className={`${btnPrimary} inline-flex items-center gap-2`} onClick={(e) => { opener.current = e.currentTarget; setAdding({ name: '' }) }}>
           <span aria-hidden="true" className="text-lg leading-none">+</span> {t('settings.config_new')}
         </button>
       </div>
@@ -393,8 +401,18 @@ function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onErro
       </ul>
       <p className={hintClass}>{t('settings.config_hint')}</p>
       {adding && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setAdding(null)}>
-          <div role="dialog" aria-modal="true" aria-label={t('settings.config_new')} onKeyDown={(e) => { if (e.key === 'Escape') setAdding(null) }}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={closeDialog}>
+          <div role="dialog" aria-modal="true" aria-label={t('settings.config_new')}
+               onKeyDown={(e) => {
+                 if (e.key === 'Escape') { closeDialog(); return }
+                 if (e.key !== 'Tab') return
+                 // the focus stays in the dialog: Tab from the last control goes to the first, and Shift+Tab the other way
+                 const inside = [...e.currentTarget.querySelectorAll<HTMLElement>('input, button:not([disabled])')]
+                 const first = inside[0], last = inside[inside.length - 1]
+                 if (!first || !last) return
+                 if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+                 else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+               }}
                className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 p-6 space-y-4"
                onClick={(e) => e.stopPropagation()}>
             <h2 className="text-lg font-semibold">{t('settings.config_new')}</h2>
@@ -407,7 +425,7 @@ function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onErro
             </div>
             <p className={hintClass}>{t('settings.config_name_hint')}</p>
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-200 dark:border-zinc-800">
-              <button type="button" className={outlineBtn} onClick={() => setAdding(null)}>{t('settings.config_cancel')}</button>
+              <button type="button" className={outlineBtn} onClick={closeDialog}>{t('settings.config_cancel')}</button>
               <button type="button" className={btnPrimary} disabled={!adding.name.trim()} onClick={() => void create()}>{t('settings.config_create')}</button>
             </div>
           </div>
@@ -446,14 +464,22 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
   const loadLog = () => api.getLogInfo().then(setLogInfo).catch(() => {})
 
   // Also after switching config, which discards whatever was not saved.
-  function reload() {
-    api.getPreferences()
+  function reload(): Promise<void> {
+    void loadLog()
+    return api.getPreferences()
       .then((p) => { setSaved(p); setDraft(p); setStatus({ kind: 'idle' }); onWelcomeHiddenChange(p.show_welcome === false) })
       .catch((e) => setStatus({ kind: 'error', message: e instanceof Error ? e.message : String(e) }))
-    void loadLog()
   }
 
-  useEffect(reload, [])
+  useEffect(() => { void reload() }, [])
+
+  // The focus was on Save, which the save disabled: it goes to the message of the answer, which is read, and Tab goes on from there.
+  const note = useRef<HTMLParagraphElement>(null)
+  const wasSaving = useRef(false)
+  useEffect(() => {
+    if (wasSaving.current && status.kind !== 'saving') note.current?.focus()
+    wasSaving.current = status.kind === 'saving'
+  }, [status.kind])
 
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
     setDraft((d) => (d ? { ...d, [key]: value } : d))
@@ -479,7 +505,8 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
 
   // A save in flight: nothing is edited and no section or config is switched until it is answered, so what the answer says
   // and what the form holds cannot disagree, and a save cannot land in a config switched to meanwhile.
-  const saving = status.kind === 'saving'
+  const [switching, setSwitching] = useState(false)
+  const saving = status.kind === 'saving' || switching
   // What the saved mode shows (it applies once saved); a config in Normal mode has no Config section to stay on.
   const shown = SECTIONS.filter((s) => !EXPERT_ONLY.includes(s.id) || saved?.expert)
   const current: SectionId = shown.some((s) => s.id === section) ? section : 'general'
@@ -559,12 +586,12 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
                 {/* the box shows the length in the unit chosen: days, or hours when there are hours */}
                 <label htmlFor="defaults-occ" className="block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300">{t('setup.label_occasion_length')}</label>
                 <OccasionLength id="defaults-occ" days={draft.occasion_days} hours={draft.occasion_hours} inputClass={`rounded-xl px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border outline-none focus:border-blue-500 ${occasionBad ? 'border-red-500' : 'border-transparent'}`}
-                                onChange={(d, h) => setDraft((x) => (x ? { ...x, occasion_days: d, occasion_hours: h } : x))} />
+                                onChange={(d, h) => { setDraft((x) => (x ? { ...x, occasion_days: d, occasion_hours: h } : x)); setStatus({ kind: 'idle' }) }} />
                 {occasionBad
-                  ? <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1">{t('settings.defaults_range', { min: occasionLimits[0], max: occasionLimits[1] })}</p>
+                  ? <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1">{t('settings.defaults_whole', { min: occasionLimits[0], max: occasionLimits[1] })}</p>
                   : <p className={`${hintClass} mt-1`}>{draft.occasion_hours > 0 ? t('setup.hint_occasion_hours') : t('setup.hint_occasion_days')}</p>}
               </div>
-              <NumberBox label={t('setup.label_gap')} value={draft.gap_seconds} limits={RANGES.gap_seconds} hint={t('setup.hint_gap')} onChange={(v) => set('gap_seconds', v)} />
+              <NumberBox label={t('setup.label_gap')} value={draft.gap_seconds} limits={RANGES.gap_seconds} whole hint={t('setup.hint_gap')} onChange={(v) => set('gap_seconds', v)} />
             </GroupCard>
             <GroupCard title={t('settings.defaults_review')} description={t('settings.defaults_review_desc')}>
               <NumberBox label={t('setup.label_min_score')} value={draft.min_score} limits={RANGES.min_score} step={0.05} hint={t('setup.hint_min_score')} onChange={(v) => set('min_score', v)} />
@@ -572,7 +599,7 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
                           options={[{ value: 'score', label: t('settings.order_score'), hint: t('settings.order_score_hint') },
                                     { value: 'time', label: t('settings.order_time'), hint: t('settings.order_time_hint') }]} />
               <CheckOptionWithHint label={t('setup.label_burst_context')} hint={t('setup.hint_burst_context')} checked={draft.include_burst_context} onChange={(v) => set('include_burst_context', v)} />
-              <NumberBox label={t('setup.label_review_idle_seconds')} value={draft.review_idle_seconds} limits={RANGES.review_idle_seconds} hint={t('setup.hint_review_idle_seconds')} onChange={(v) => set('review_idle_seconds', v)} />
+              <NumberBox label={t('setup.label_review_idle_seconds')} value={draft.review_idle_seconds} limits={RANGES.review_idle_seconds} whole hint={t('setup.hint_review_idle_seconds')} onChange={(v) => set('review_idle_seconds', v)} />
             </GroupCard>
             <GroupCard title={t('settings.defaults_confirmation')} description={t('settings.defaults_confirmation_desc')}>
               <TextBox label={t('setup.label_classified_by')} value={draft.classified_by} mono maxLength={120} onChange={(v) => set('classified_by', v)} />
@@ -646,15 +673,15 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
         )}
 
         {current === 'config' && (
-          <ConfigsEditor onSwitched={reload} onError={(message) => setStatus({ kind: 'error', message })} />
+          <ConfigsEditor onSwitched={reload} onBusy={setSwitching} onError={(message) => setStatus({ kind: 'error', message })} />
         )}
         {current === 'config' && status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 pt-3">{status.message}</p>}
 
         {draft && current !== 'config' && (
           <div className="flex items-center justify-end gap-4 pt-5 mt-2 border-t border-zinc-200 dark:border-zinc-800">
-            {status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 mr-auto">{status.message}</p>}
+            {status.kind === 'error' && <p ref={note} tabIndex={-1} role="alert" className="text-sm text-red-600 dark:text-red-400 mr-auto outline-none">{status.message}</p>}
             {!parametersValid(draft) && <p className="text-sm text-red-600 dark:text-red-400 mr-auto">{t('settings.defaults_fix')}</p>}
-            {status.kind === 'saved' && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400 mr-auto">{t('settings.saved')}</p>}
+            {status.kind === 'saved' && <p ref={note} tabIndex={-1} role="status" className="text-sm text-emerald-700 dark:text-emerald-400 mr-auto outline-none">{t('settings.saved')}</p>}
             <button type="button" className={btnPrimary} disabled={!dirty || !parametersValid(draft) || status.kind === 'saving'} onClick={() => void handleSave()}>
               {status.kind === 'saving' ? t('settings.saving') : t('settings.save')}
             </button>

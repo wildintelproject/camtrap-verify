@@ -4,8 +4,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from camtrap_verify.modules.preferences.application.use_cases import PreferencesUseCases
+from camtrap_verify.modules.preferences.application.use_cases import DEFAULTS, PreferencesUseCases
 from camtrap_verify.modules.preferences.infrastructure.file import PreferencesFile
+from camtrap_verify.shared.errors import AppError
 from camtrap_verify.shared.infrastructure.settings import settings
 
 
@@ -278,17 +279,118 @@ def test_a_file_put_in_configs_with_a_name_that_is_not_one_is_not_listed(prefere
     assert [c["id"] for c in preferences.configs()] == ["default", "ok"]
 
 
-def test_a_save_leaves_no_half_file_behind(preferences, tmp_path, monkeypatch):
+def test_a_save_that_fails_leaves_no_half_file_and_no_temporary_one_and_says_why(preferences, tmp_path, monkeypatch):
+    import os
     preferences.update({"trapper_user": "kept"})
-    original = Path.replace
 
-    def failing(self, target):
-        raise OSError("disk full")
-    monkeypatch.setattr(Path, "replace", failing)
-    with pytest.raises(OSError):
+    def failing(source, target):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(os, "replace", failing)
+    with pytest.raises(AppError) as caught:
         preferences.update({"trapper_user": "lost"})
-    monkeypatch.setattr(Path, "replace", original)
+    assert caught.value.status_code == 409 and "No space left" in caught.value.detail
+    monkeypatch.undo()
     assert preferences.get()["trapper_user"] == "kept"                        # the file is whole, with what was there
+    assert [p.name for p in (tmp_path / "app").iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_two_saves_at_once_do_not_share_a_temporary_file(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from camtrap_verify.modules.preferences.infrastructure.file import put
+    target = tmp_path / "x" / "preferences.json"
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda n: put(target, '{"n": %d}' % n), range(200)))
+    import json
+    assert json.loads(target.read_text())["n"] in range(200)
+    assert [p for p in target.parent.iterdir() if p.suffix == ".tmp"] == []
+
+
+def test_a_folder_that_cannot_be_written_answers_409_not_500(tmp_path, monkeypatch):
+    import os
+    from camtrap_verify.web.main import app
+    folder = tmp_path / "readonly"
+    folder.mkdir()
+    monkeypatch.setattr(settings, "app_dir", folder)
+    folder.chmod(0o555)
+    try:
+        if os.access(folder, os.W_OK):
+            pytest.skip("this user can write anywhere (root)")
+        client = TestClient(app)
+        answer = client.post("/api/preferences", json={"gap_seconds": 30})
+        assert answer.status_code == 409 and "could not be saved" in answer.json()["detail"]
+        assert client.post("/api/preferences/configs", json={"name": "lab"}).status_code == 409
+    finally:
+        folder.chmod(0o755)
+
+
+def test_a_link_in_configs_is_not_a_config_to_download(preferences, tmp_path):
+    secret = tmp_path / "secret.txt"
+    secret.write_text("password")
+    preferences.create_config("trap")
+    (tmp_path / "app" / "configs" / "trap.json").unlink()
+    try:
+        (tmp_path / "app" / "configs" / "trap.json").symlink_to(secret)
+    except OSError:
+        pytest.skip("no symbolic links here")
+    with pytest.raises(AppError) as caught:
+        preferences.config_file("trap")
+    assert caught.value.status_code == 404
+
+
+def test_the_url_of_trapper_keeps_no_login(preferences, tmp_path):
+    with pytest.raises(AppError) as caught:
+        preferences.update({"trapper_url": "https://alice:secret@trapper.example.org"})
+    assert caught.value.status_code == 422 and "password" in caught.value.detail
+    with pytest.raises(AppError):
+        preferences.update({"trapper_url": "https://alice@trapper.example.org"})
+    assert preferences.update({"trapper_url": " https://trapper.example.org:8443/x "})["trapper_url"] == "https://trapper.example.org:8443/x"
+    # a file edited by hand with a login in it: it is not given back
+    (tmp_path / "app" / "preferences.json").write_text('{"trapper_url": "https://alice:secret@trapper.example.org/a"}')
+    assert preferences.get()["trapper_url"] == "https://trapper.example.org/a"
+
+
+def test_a_new_config_says_nothing_so_it_follows_the_defaults_of_each_release(preferences, tmp_path):
+    import json
+    preferences.create_config("lab")
+    assert json.loads((tmp_path / "app" / "configs" / "lab.json").read_text()) == {}
+    preferences.activate_config("lab")
+    assert preferences.get() == DEFAULTS
+
+
+def test_a_key_that_does_not_exist_or_a_wrong_type_is_refused_over_http(tmp_path, monkeypatch):
+    from camtrap_verify.web.main import app
+    monkeypatch.setattr(settings, "app_dir", tmp_path / "forbid")
+    client = TestClient(app)
+    assert client.post("/api/preferences", json={"min_scores": 0.8}).status_code == 422       # a typo
+    for body in ({"expert": "yes"}, {"expert": 1}, {"data_dir": 5}, {"trapper_verify_ssl": "false"}):
+        assert client.post("/api/preferences", json=body).status_code == 422, body
+
+
+def test_activating_a_config_applies_its_log_level(tmp_path, monkeypatch):
+    import logging
+    from camtrap_verify.web.main import app
+    monkeypatch.setattr(settings, "app_dir", tmp_path / "act")
+    root = logging.getLogger()
+    before = root.level
+    try:
+        client = TestClient(app)
+        client.post("/api/preferences/configs", json={"name": "loud"})
+        client.post("/api/preferences/configs/loud/activate")
+        client.post("/api/preferences", json={"log_level": "DEBUG"})
+        client.post("/api/preferences/configs/default/activate")
+        assert root.level == logging.INFO                                      # the default config says nothing: INFO
+        client.post("/api/preferences/configs/loud/activate")
+        assert root.level == logging.DEBUG
+    finally:
+        root.setLevel(before)
+
+
+def test_a_folder_with_a_tilde_in_a_file_edited_by_hand_is_the_home_folder(tmp_path, monkeypatch):
+    import os
+    from camtrap_verify.entrypoints.wiring.preferences import output_dir
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "preferences.json").write_text('{"output_dir": "~/sessions"}')
+    assert output_dir(PreferencesFile(lambda: tmp_path / "app")) == Path(os.path.expanduser("~/sessions"))
 
 
 def test_a_number_over_http_must_be_a_number(tmp_path, monkeypatch):

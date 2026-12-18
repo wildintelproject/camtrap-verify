@@ -1745,7 +1745,7 @@ export interface components {
         };
         /**
          * PreferencesRequest
-         * @description Only what is sent changes.
+         * @description Only what is sent changes; a key that does not exist is refused (a typo must not answer "saved").
          */
         PreferencesRequest: {
             /** Classified By */

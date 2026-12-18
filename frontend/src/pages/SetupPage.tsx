@@ -12,7 +12,7 @@ import { occasionDuration } from '../utils/occasionDuration'
 import { wholeNumber } from '../utils/integer'
 import CsvImportForm from '../components/CsvImportForm'
 import type { WorkflowConfig } from '../types'
-import { startingValues } from '../utils/startingValues'
+import { sessionStart } from '../utils/startingValues'
 
 interface Props { onSetup: () => void }
 
@@ -92,6 +92,7 @@ export default function SetupPage({ onSetup }: Props) {
   const [convertError, setConvertError] = useState<string | null>(null)
   const [deepfauneColumnsInfo, setDeepfauneColumnsInfo] = useState<{ label_col: string; score_col: string } | null>(null)
   const [datapackageErrors, setDatapackageErrors] = useState<string[] | null>(null)
+  const [defaultOutputDir, setDefaultOutputDir] = useState('')    // where a session goes when the box is empty (the settings may say)
   const [dataDir, setDataDir] = useState('')    // where the pickers of local data open (the settings)
   const [picker, setPicker] = useState<'camtrap_dir' | 'img_base_dir' | 'df_csv' | 'output_dir' | null>(null)
   const [inspecting, setInspecting] = useState(false)
@@ -111,13 +112,12 @@ export default function SetupPage({ onSetup }: Props) {
           ...f, url: f.url || prefs.trapper_url, user: f.user || prefs.trapper_user, verifySsl: prefs.trapper_verify_ssl,
         }))
       }
+      if (state.status === 'fulfilled' && state.value?.default_output_dir) setDefaultOutputDir(state.value.default_output_dir)
       const config = state.status === 'fulfilled' ? state.value?.config : null
+      setForm((f) => ({ ...f, ...sessionStart(config, prefs) }))
       if (config) {
-        setForm({ ...config, session_name: '' })      // a new session must not inherit the old name
         setSelectedSpecies(new Set(config.target_species))
         setAvailableSpecies(config.target_species)
-      } else if (prefs) {
-        setForm((f) => ({ ...f, ...startingValues(prefs) }))
       }
     })
   }, [])
@@ -1033,7 +1033,7 @@ export default function SetupPage({ onSetup }: Props) {
             <div className="flex">
               <input
                 className={`${inputClass} rounded-r-none`}
-                placeholder={t('setup.placeholder_output_dir')}
+                placeholder={defaultOutputDir ? t('setup.placeholder_output_dir_at', { path: defaultOutputDir }) : t('setup.placeholder_output_dir')}
                 value={form.output_dir}
                 onChange={(e) => set('output_dir', e.target.value)}
               />

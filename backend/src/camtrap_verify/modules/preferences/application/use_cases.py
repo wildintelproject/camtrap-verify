@@ -1,5 +1,6 @@
 """The preferences contract over their store."""
 import os
+from urllib.parse import urlsplit
 import re
 from pathlib import Path
 
@@ -31,7 +32,7 @@ DEFAULTS = {
 # the values a preference may take, when not any of its kind
 PATH_KEYS = ("data_dir", "output_dir")      # of this computer: a leading ~ is the home folder
 CHOICES = {"log_level": ("ERROR", "WARNING", "INFO", "DEBUG"), "review_order": ("score", "time")}
-# the limits of the numbers (both included); the same the setup keeps to
+# the limits of the numbers (both included); the ones the settings page keeps to; the setup only asks for the minimums, so a session can run with a value beyond them that cannot be kept as a default
 RANGES = {
     "occasion_days": (1, 365), "occasion_hours": (0, 720), "gap_seconds": (1, 86400),
     "min_score": (0.0, 1.0), "review_idle_seconds": (10, 3600),
@@ -43,6 +44,17 @@ def _kind_fits(key: str, value: object) -> bool:
     """Of the kind of the default: a number is not a bool (``True`` is an ``int`` in Python), and a float may be given whole."""
     kind = type(DEFAULTS[key])
     return type(value) in (int, float) if kind is float else type(value) is kind
+
+
+def _without_login(url):
+    """The URL without a user or a password in it: a login in a URL would be kept in the file and sent back and downloaded."""
+    if not isinstance(url, str) or "@" not in url:
+        return url
+    parts = urlsplit(url)
+    if parts.username is None and parts.password is None:
+        return url
+    host = parts.netloc.rsplit("@", 1)[1]
+    return parts._replace(netloc=host).geturl()
 
 
 def _valid(key: str, value: object) -> bool:
@@ -71,6 +83,8 @@ class PreferencesUseCases(PreferencesService):
         if isinstance(DEFAULTS[key], float):
             return float(value)
         value = value.strip() if isinstance(value, str) else value
+        if key == "trapper_url":
+            return _without_login(value)
         return os.path.expanduser(value) if key in PATH_KEYS and value else value
 
     def update(self, changes: dict) -> dict:
@@ -83,6 +97,8 @@ class PreferencesUseCases(PreferencesService):
                 raise AppError(422, f"The preference {key} must be one of {', '.join(CHOICES[key])}")
             if key in RANGES and not RANGES[key][0] <= value <= RANGES[key][1]:
                 raise AppError(422, f"The preference {key} must be between {RANGES[key][0]} and {RANGES[key][1]}")
+            if key == "trapper_url" and _without_login(value.strip()) != value.strip():
+                raise AppError(422, "The Trapper URL must not hold a user or a password: they are asked apart, and never kept.")
             if key == "classified_by" and not 0 < len(value.strip()) <= MAX_TEXT:
                 raise AppError(422, f"The preference {key} must have 1 to {MAX_TEXT} characters")
         # only what was said is written: the preferences never said keep following the defaults of each release
@@ -101,7 +117,7 @@ class PreferencesUseCases(PreferencesService):
             raise AppError(422, "A config name has 1 to 40 letters, digits, dots, dashes or underscores, and starts with a letter or a digit.")
         if config_id in self._store.ids():
             raise AppError(422, f"There is already a config called {config_id}.")
-        self._store.create(config_id, dict(DEFAULTS))
+        self._store.create(config_id, {})      # nothing said: it follows the defaults of each release, like the default config
         return self.configs()
 
     def activate_config(self, config_id: str) -> list[dict]:
@@ -112,7 +128,7 @@ class PreferencesUseCases(PreferencesService):
     def config_file(self, config_id: str) -> Path:
         self._known(config_id)
         path = self._store.path_of(config_id)
-        if not path.is_file():
+        if not path.is_file() or path.resolve().parent != path.parent.resolve():     # a link to a file elsewhere is not served
             raise AppError(404, "There is no settings file yet.")
         return path
 

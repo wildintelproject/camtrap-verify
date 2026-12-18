@@ -199,7 +199,8 @@
     "mc_dataset_desc": "The classifiers were combined into this CamtrapDP. Only check where the photos are: the study period, sampling occasions and detection events come from the combination.",
     "mc_sampling_summary": "Set by the classifier combination: study period from {{start}} to {{end}}, sampling occasions of {{duration}}, and detection events made of photos up to {{gap}} s apart. To change them, combine the classifiers again.",
     "reset_min_score_by_species": "Use the general threshold for all",
-    "page_description": "Pick the data to verify, the species, the study period and the sampling parameters."
+    "page_description": "Pick the data to verify, the species, the study period and the sampling parameters.",
+    "placeholder_output_dir_at": "Default: {{path}}"
   },
   "index": {
     "title": "Detection verification",
@@ -462,7 +463,8 @@
     "website": "WildINTEL website",
     "github": "WildINTEL project on GitHub",
     "bluesky": "WildINTEL on Bluesky",
-    "facebook": "WildINTEL on Facebook"
+    "facebook": "WildINTEL on Facebook",
+    "copyright": "© {{year}} WildINTEL project"
   },
   "classified_by": {
     "label": "Classified by",
@@ -776,6 +778,7 @@
     "order_score_hint": "Most confident first: fewest photos to inspect.",
     "order_time": "By time",
     "order_time_hint": "Earliest first: for time-to-detection analyses.",
-    "data_dir_picker_title": "Select the data folder"
+    "data_dir_picker_title": "Select the data folder",
+    "defaults_whole": "A whole number between {{min}} and {{max}}."
   }
 }

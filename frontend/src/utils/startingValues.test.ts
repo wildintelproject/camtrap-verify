@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { START_KEYS, startingValues } from './startingValues'
+import type { WorkflowConfig } from '../types'
+import { sessionStart, START_KEYS, startingValues } from './startingValues'
 
 describe('the starting values of a session', () => {
   it('are the parameters of the settings, and nothing else of them', () => {
@@ -18,5 +19,23 @@ describe('the starting values of a session', () => {
 
   it('are the ten parameters of the setup', () => {
     expect(START_KEYS).toHaveLength(10)
+  })
+})
+
+describe('where a new session starts from', () => {
+  const left = { camtrap_dir: '/old', gap_seconds: 45, min_score: 0.3, session_name: 'last year', target_species: ['a'] } as unknown as WorkflowConfig
+
+  it('is the session left, with a name of its own, and the settings do not touch it', () => {
+    const got = sessionStart(left, { gap_seconds: 90, min_score: 0.9 })
+    expect(got).toMatchObject({ camtrap_dir: '/old', gap_seconds: 45, min_score: 0.3, session_name: '' })
+  })
+
+  it('is the parameters of the settings when there is no session left', () => {
+    expect(sessionStart(null, { gap_seconds: 90, min_score: 0.9, trapper_user: 'me' })).toEqual({ gap_seconds: 90, min_score: 0.9 })
+    expect(sessionStart(undefined, { review_order: 'time' })).toEqual({ review_order: 'time' })
+  })
+
+  it('is nothing when there is neither', () => {
+    expect(sessionStart(null, null)).toEqual({})
   })
 })

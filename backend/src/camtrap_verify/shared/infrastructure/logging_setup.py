@@ -82,6 +82,8 @@ def configure() -> None:
         root.addHandler(_mark(logging.StreamHandler(sys.stderr)))
         try:
             log_file().parent.mkdir(parents=True, exist_ok=True)
+            with log_file().open("a", encoding="utf-8"):      # the handler opens the file only at the first line: find out now
+                pass
             root.addHandler(_mark(RotatingFileHandler(log_file(), maxBytes=MAX_BYTES, backupCount=BACKUP_COUNT,
                                                       encoding="utf-8", delay=True)))
         except OSError as exc:  # a read-only folder: console only

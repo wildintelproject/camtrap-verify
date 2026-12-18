@@ -11,8 +11,13 @@ import pytest
 os.environ["CAMTRAP_ALLOWED_HOSTS"] = '["127.0.0.1", "localhost", "[::1]", "testserver"]'
 
 # The app's own folder (preferences, the log file...) is a temporary one: a test run must not write in the user's profile
+import atexit  # noqa: E402
+import shutil  # noqa: E402
 import tempfile  # noqa: E402
-os.environ.setdefault("CAMTRAP_APP_DIR", tempfile.mkdtemp(prefix="camtrap_verify_tests_"))
+if "CAMTRAP_APP_DIR" not in os.environ:
+    _APP_DIR = tempfile.mkdtemp(prefix="camtrap_verify_tests_")
+    os.environ["CAMTRAP_APP_DIR"] = _APP_DIR
+    atexit.register(shutil.rmtree, _APP_DIR, ignore_errors=True)
 
 # Make backend/src/ importable without installing the package
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))

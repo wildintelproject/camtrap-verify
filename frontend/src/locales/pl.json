@@ -199,7 +199,8 @@
     "mc_dataset_desc": "Klasyfikatory zostały połączone w ten CamtrapDP. Sprawdź tylko, gdzie są zdjęcia: okres badań, okazje próbkowania i zdarzenia detekcji pochodzą z połączenia.",
     "mc_sampling_summary": "Ustalone przez połączenie klasyfikatorów: okres badań od {{start}} do {{end}}, okazje próbkowania po {{duration}} i zdarzenia detekcji ze zdjęć oddalonych o najwyżej {{gap}} s. Aby je zmienić, połącz klasyfikatory ponownie.",
     "reset_min_score_by_species": "Użyj progu ogólnego dla wszystkich",
-    "page_description": "Wybierz dane do weryfikacji, gatunki, okres badania i parametry próbkowania."
+    "page_description": "Wybierz dane do weryfikacji, gatunki, okres badania i parametry próbkowania.",
+    "placeholder_output_dir_at": "Domyślnie: {{path}}"
   },
   "index": {
     "title": "Weryfikacja wykryć",
@@ -466,7 +467,8 @@
     "website": "Strona WildINTEL",
     "github": "Projekt WildINTEL na GitHubie",
     "bluesky": "WildINTEL na Bluesky",
-    "facebook": "WildINTEL na Facebooku"
+    "facebook": "WildINTEL na Facebooku",
+    "copyright": "© {{year}} Projekt WildINTEL"
   },
   "classified_by": {
     "label": "Sklasyfikowane przez",
@@ -786,6 +788,7 @@
     "order_score_hint": "Najpewniejsze najpierw: najmniej zdjęć do sprawdzenia.",
     "order_time": "Według czasu",
     "order_time_hint": "Najwcześniejsze najpierw: do analiz czasu do detekcji.",
-    "data_dir_picker_title": "Wybierz folder danych"
+    "data_dir_picker_title": "Wybierz folder danych",
+    "defaults_whole": "Liczba całkowita od {{min}} do {{max}}."
   }
 }

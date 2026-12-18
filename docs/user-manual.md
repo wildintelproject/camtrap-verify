@@ -181,8 +181,8 @@ The **⚙️** button of the header opens the **Settings**, kept on your compute
 
 **General**
 
-- **About** — the version of the application, **Check for updates** (it asks only when you press it, so the application works offline), and links to report a problem (a GitHub issue already filled in), the documentation, GitHub and the release notes.
-- **Folder for new sessions** — where the sessions and the packages downloaded from Trapper are kept. Empty: `Documents/camtrap_verify`. A leading `~` is your home folder. (The combined datasets of *Classifiers and reference* have their own folder in that form.)
+- **About** — the version of the application, **Check for updates** (the application asks once when it starts and whenever you press it; if there is no answer, because you are offline, nothing else is affected), and links to report a problem (a GitHub issue already filled in), the documentation, GitHub and the release notes.
+- **Folder for new sessions** — where the sessions and the packages downloaded from Trapper are kept. Empty: `Documents/camtrap_verify`. A leading `~` is your home folder. (The combined datasets of *Classifiers and reference* are kept apart, in `Documents/camtrap_verify/conversions`, whatever this says.) Moving the folder does not move the sessions already made.
 - **Welcome page** — whether it is shown when the application starts.
 - **Activity log** — the application writes down what it does, so a problem can be tracked down. Choose the level (*Error*, *Warning*, *Info*, *Debug*); raise it only while you look for a problem. It applies right away once saved. Below, where the **log file** is, **Download log** (to attach to a bug report) and **Clear log**, which deletes the file and its older copies after you confirm. The log can name your folders and the Trapper server and user: look at it before you share it. The environment variable `CAMTRAP_LOG_LEVEL`, if set, wins over the level chosen here, and the page says so.
 
@@ -191,7 +191,7 @@ The **⚙️** button of the header opens the **Settings**, kept on your compute
 ![Settings — Sources](./img/screenshots/settings-sources.png)
 *Settings, Sources section, Trapper tab.*
 
-- **Trapper** — the server **URL**, your **username** and whether the server uses a **self-signed certificate**. The Trapper form of the setup wizard comes filled in with them. **The password is never kept**: you type it each time you test the connection.
+- **Trapper** — the server **URL**, your **username** and whether the server uses a **self-signed certificate**. The Trapper form of the setup wizard comes filled in with them. **The password is never kept**: you type it each time you test the connection, and a URL with a user or a password in it (`https://user:pass@…`) is refused, so that none ends up in the file.
 - **Local folder** — the **data folder** where the file pickers open when you choose local data (the CamtrapDP directory, the images or a CSV).
 - **Agouti** — not implemented yet.
 

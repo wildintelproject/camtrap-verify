@@ -38,24 +38,25 @@ export default function LanguageButton() {
     <div ref={box} className="relative">
       <button
         type="button" className={`${btn} ${open ? 'bg-zinc-100 dark:bg-zinc-800' : ''}`}
-        title={t('navbar.language')} aria-label={t('navbar.language')} aria-haspopup="listbox" aria-expanded={open}
+        title={t('navbar.language')} aria-label={t('navbar.language')} aria-expanded={open}
         onClick={() => setOpen(o => !o)}
       >
         🌐 <span className="uppercase">{code}</span>
       </button>
       {open && (
         <ul
-          role="listbox" aria-label={t('navbar.languages')}
+          aria-label={t('navbar.languages')}
           className="absolute right-0 mt-1 min-w-36 z-30 rounded border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 shadow-lg py-1"
         >
           {LANGUAGES.map(l => (
-            <li
-              key={l.code} role="option" aria-selected={l.code === code} tabIndex={0}
-              className={`px-3 py-1.5 text-sm cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 ${l.code === code ? 'font-semibold' : ''}`}
-              onClick={() => choose(l.code)}
-              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(l.code) } }}
-            >
-              {l.code === code ? '✓ ' : ''}{l.label}
+            <li key={l.code}>
+              <button
+                type="button" aria-current={l.code === code ? 'true' : undefined} lang={l.code}
+                className={`w-full text-left px-3 py-1.5 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 ${l.code === code ? 'font-semibold' : ''}`}
+                onClick={() => choose(l.code)}
+              >
+                {l.code === code ? '✓ ' : ''}{l.label}
+              </button>
             </li>
           ))}
         </ul>

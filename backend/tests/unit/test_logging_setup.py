@@ -99,3 +99,40 @@ def test_a_log_that_cannot_be_deleted_says_why_instead_of_failing(logs, monkeypa
     assert caught.value.status_code == 409 and "could not be deleted" in caught.value.detail
     answer = TestClient(app).delete("/api/log")
     assert answer.status_code == 409 and "could not be deleted" in answer.json()["detail"]
+
+
+def test_a_logs_folder_that_cannot_be_written_leaves_the_console_only(tmp_path, monkeypatch, capsys):
+    import os
+    from camtrap_verify.shared.infrastructure.settings import settings
+    folder = tmp_path / "app"
+    (folder / "logs").mkdir(parents=True)
+    (folder / "logs").chmod(0o555)
+    try:
+        if os.access(folder / "logs", os.W_OK):
+            pytest.skip("this user can write anywhere (root)")
+        monkeypatch.setattr(settings, "app_dir", folder)
+        root = logging.getLogger()
+        kept = list(root.handlers)
+        for h in kept:
+            if logging_setup._ours(h):
+                root.removeHandler(h)
+        try:
+            logging_setup.configure()
+            logging.getLogger("camtrap_verify.test").warning("hello")
+            assert "Logging error" not in capsys.readouterr().err              # no traceback at every line
+            assert not any(isinstance(h, logging.handlers.RotatingFileHandler) and logging_setup._ours(h) for h in root.handlers)
+        finally:
+            for h in list(root.handlers):
+                if logging_setup._ours(h):
+                    root.removeHandler(h)
+            for h in kept:
+                root.addHandler(h)
+    finally:
+        (folder / "logs").chmod(0o755)
+
+
+def test_the_poll_of_health_stays_out_of_the_log():
+    record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d', ("127.0.0.1:1", "GET", "/api/health", "1.1", 200), None)
+    other = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d', ("127.0.0.1:1", "GET", "/api/state", "1.1", 200), None)
+    filtering = logging_setup._HealthCheckFilter()
+    assert filtering.filter(record) is False and filtering.filter(other) is True

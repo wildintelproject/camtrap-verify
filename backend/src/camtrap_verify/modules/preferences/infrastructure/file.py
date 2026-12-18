@@ -1,12 +1,32 @@
 """The preferences kept in JSON files of the app's own folder: the default config is ``preferences.json``; the others
 are ``configs/<id>.json``. The one in use is named in ``active_config.txt``."""
 import json
+import os
+import tempfile
 from pathlib import Path
 from typing import Callable
 
 from camtrap_verify.modules.preferences.domain.ports import CONFIG_ID, PreferencesStore
+from camtrap_verify.shared.errors import AppError
 
 DEFAULT = "default"
+
+
+def put(path: Path, text: str) -> None:
+    """Writes the file whole and puts it in place (a crash never leaves half a file). The temporary file has a name of its
+    own, so two writers at once (two tabs, two instances of the app) never trample each other's. A folder that cannot
+    be written says so (409) instead of a bare 500."""
+    tmp = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handle, tmp = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.", suffix=".tmp")
+        with os.fdopen(handle, "w", encoding="utf-8") as out:
+            out.write(text)
+        os.replace(tmp, path)
+    except OSError as exc:
+        if tmp is not None:
+            Path(tmp).unlink(missing_ok=True)
+        raise AppError(409, f"The settings could not be saved in {path.parent}: {exc.strerror or exc}") from exc
 
 
 class PreferencesFile(PreferencesStore):
@@ -33,10 +53,7 @@ class PreferencesFile(PreferencesStore):
         return chosen if chosen in self.ids() else DEFAULT
 
     def set_active(self, config_id: str) -> None:
-        self._app_dir().mkdir(parents=True, exist_ok=True)
-        tmp = self._app_dir() / "active_config.txt.tmp"
-        tmp.write_text(config_id, encoding="utf-8")
-        tmp.replace(self._app_dir() / "active_config.txt")
+        put(self._app_dir() / "active_config.txt", config_id)
 
     def _read(self, config_id: str) -> dict:
         try:
@@ -46,11 +63,7 @@ class PreferencesFile(PreferencesStore):
         return saved if isinstance(saved, dict) else {}
 
     def _write(self, config_id: str, preferences: dict) -> None:
-        path = self.path_of(config_id)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".json.tmp")        # written whole, then put in place: a crash never leaves half a file
-        tmp.write_text(json.dumps(preferences, indent=2), encoding="utf-8")
-        tmp.replace(path)
+        put(self.path_of(config_id), json.dumps(preferences, indent=2))
 
     def read(self) -> dict:
         return self._read(self.active())

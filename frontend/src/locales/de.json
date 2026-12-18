@@ -199,7 +199,8 @@
     "mc_dataset_desc": "Die Klassifizierer wurden zu diesem CamtrapDP kombiniert. Prüfen Sie nur, wo die Fotos liegen: Untersuchungszeitraum, Erfassungsperioden und Detektionsereignisse stammen aus der Kombination.",
     "mc_sampling_summary": "Durch die Kombination der Klassifizierer festgelegt: Untersuchungszeitraum vom {{start}} bis {{end}}, Erfassungsperioden von {{duration}} und Detektionsereignisse aus Fotos mit höchstens {{gap}} s Abstand. Um sie zu ändern, die Klassifizierer erneut kombinieren.",
     "reset_min_score_by_species": "Allgemeinen Schwellenwert für alle verwenden",
-    "page_description": "Wählen Sie die zu prüfenden Daten, die Arten, den Studienzeitraum und die Stichprobenparameter."
+    "page_description": "Wählen Sie die zu prüfenden Daten, die Arten, den Studienzeitraum und die Stichprobenparameter.",
+    "placeholder_output_dir_at": "Standard: {{path}}"
   },
   "index": {
     "title": "Erkennungsüberprüfung",
@@ -462,7 +463,8 @@
     "website": "WildINTEL-Website",
     "github": "WildINTEL-Projekt auf GitHub",
     "bluesky": "WildINTEL auf Bluesky",
-    "facebook": "WildINTEL auf Facebook"
+    "facebook": "WildINTEL auf Facebook",
+    "copyright": "© {{year}} WildINTEL-Projekt"
   },
   "classified_by": {
     "label": "Klassifiziert von",
@@ -776,6 +778,7 @@
     "order_score_hint": "Der sicherste zuerst: am wenigsten Fotos zu prüfen.",
     "order_time": "Nach Zeit",
     "order_time_hint": "Der früheste zuerst: für Time-to-Detection-Analysen.",
-    "data_dir_picker_title": "Datenordner auswählen"
+    "data_dir_picker_title": "Datenordner auswählen",
+    "defaults_whole": "Eine ganze Zahl zwischen {{min}} und {{max}}."
   }
 }
