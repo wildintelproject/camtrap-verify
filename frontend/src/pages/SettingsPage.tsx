@@ -1,23 +1,40 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Preferences } from '../api'
+import { useNavigate } from 'react-router-dom'
+import { api, type LogInfo, type Preferences } from '../api'
 import DirectoryPicker from '../components/DirectoryPicker'
-import { PAGE_CLASS, PageTitle } from '../components/PageBar'
+import { DOCS_URL } from '../components/Navbar'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import { LANGUAGES } from '../i18n'
 
-const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500'
-const labelClass = 'block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300'
-const hintClass = 'text-xs text-zinc-500 dark:text-zinc-400 mt-1'
-const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors'
-const btnPrimary = 'px-6 py-2.5 text-sm bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+// The look of wildintel-zooniverse's and wildintel-uploader's settings: a side menu, a card for each group of
+// settings, one Save for the whole page.
 
-type SectionId = 'general' | 'trapper'
+const REPO_URL = 'https://github.com/wildintelproject/camtrap-verify'
+const hintClass = 'text-xs text-zinc-500 dark:text-zinc-400'
+const btnPrimary = 'px-6 py-2.5 text-sm bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+const outlineBtn = 'inline-flex items-center justify-center px-4 py-2 text-sm rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
+const boxInput = 'block w-full bg-transparent text-base text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none py-0.5'
+
+/** The places the images and the data come from. Used: set up (the dot of its tab). */
+const SOURCES: { id: SourceId; used: (p: Preferences) => boolean }[] = [
+  { id: 'trapper', used: (p) => p.trapper_url !== '' },
+  { id: 'local', used: (p) => p.data_dir !== '' },
+  { id: 'agouti', used: () => false },
+]
+
+const LEVELS = ['ERROR', 'WARNING', 'INFO', 'DEBUG'] as const
+
+type SectionId = 'general' | 'sources'
+type SourceId = 'trapper' | 'local' | 'agouti'
 
 interface Props {
+  version: string | null
   /** The welcome page was turned on or off here: the app opens accordingly. */
   onWelcomeHiddenChange: (hidden: boolean) => void
 }
+
+// ── Icons (24×24, stroke — lucide's shapes) ─────────────────────────────
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -27,166 +44,419 @@ function Icon({ children }: { children: ReactNode }) {
   )
 }
 
-const SECTIONS: { id: SectionId; icon: ReactNode }[] = [
-  { id: 'general', icon: <Icon><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></Icon> },
-  { id: 'trapper', icon: <Icon><circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></Icon> },
+const SlidersIcon = () => <Icon><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></Icon>
+const GlobeIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="10" /><path d="M2 12h20" />
+    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+  </Icon>
+)
+const BackIcon = () => <Icon><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></Icon>
+
+const SECTIONS: { id: SectionId; icon: () => ReactNode }[] = [
+  { id: 'general', icon: SlidersIcon },
+  { id: 'sources', icon: GlobeIcon },
 ]
 
-function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
+// ── Pieces ───────────────────────────────────────────────────────────────
+
+/** A card of settings of its own, with its title and what it is for. */
+function GroupCard({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-start gap-3 w-full text-left group">
-      <span className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${checked ? 'bg-blue-600' : 'bg-zinc-600'}`}>
-        <span className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
-      </span>
-      <span>
-        <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">{label}</span>
-        {hint && <span className={hintClass}>{hint}</span>}
-      </span>
-    </button>
+    <section aria-label={title} className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-6 py-5 space-y-4">
+      <div>
+        <h5 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{title}</h5>
+        {description && <p className={`${hintClass} mt-1 leading-relaxed max-w-prose`}>{description}</p>}
+      </div>
+      {children}
+    </section>
   )
 }
 
-export default function SettingsPage({ onWelcomeHiddenChange }: Props) {
+/** A filled, rounded field with its label inside, above the value. */
+function BoxField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block rounded-xl px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-transparent focus-within:border-blue-500 transition-colors">
+      <span className="block text-xs text-zinc-500 dark:text-zinc-400">{label}</span>
+      {children}
+    </label>
+  )
+}
+
+function TextBox({ label, value, onChange, placeholder, mono, autoComplete = 'off' }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean; autoComplete?: string
+}) {
+  return (
+    <BoxField label={label}>
+      <input
+        type="text" className={`${boxInput} ${mono ? 'font-mono text-sm' : ''}`} value={value} placeholder={placeholder}
+        aria-label={label} autoComplete={autoComplete} onChange={(e) => onChange(e.target.value)}
+      />
+    </BoxField>
+  )
+}
+
+function CheckOption({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-3 cursor-pointer py-1">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="w-5 h-5 rounded-md accent-blue-600 cursor-pointer" />
+      <span className="text-base text-zinc-800 dark:text-zinc-200">{label}</span>
+    </label>
+  )
+}
+
+/** The options of a choice, as cards: the one chosen has the blue border. */
+function RadioCards<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T; options: { value: T; label: string; hint: string }[]; onChange: (v: T) => void
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
+                className={`text-left rounded-xl px-4 py-3 border transition-colors ${value === o.value ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40' : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800'}`}>
+          <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{o.label}</span>
+          <span className={`block ${hintClass}`}>{o.hint}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function RefreshIcon({ spinning = false }: { spinning?: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-4 w-4 fill-none stroke-current ${spinning ? 'animate-spin' : ''}`} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12a9 9 0 0 0-15.5-6.2L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 15.5 6.2L21 16" /><path d="M16 16h5v5" />
+    </svg>
+  )
+}
+
+type Update = { kind: 'idle' } | { kind: 'checking' } | { kind: 'error'; message: string }
+  | { kind: 'result'; current: string; latest: string | null; available: boolean; url: string | null }
+
+/** One button that walks through the update check: "Check for updates", then (if a newer release exists) "Tap to
+ * download vX", or "Tap to retry" when it could not tell. It asks only when pressed: the app works offline. */
+function UpdateCheckButton() {
+  const { t } = useTranslation()
+  const [state, setState] = useState<Update>({ kind: 'idle' })
+
+  async function check() {
+    setState({ kind: 'checking' })
+    try {
+      const v = await api.checkVersion()
+      setState({ kind: 'result', current: v.current, latest: v.latest, available: v.update_available, url: v.release_url })
+    } catch (e) {
+      setState({ kind: 'error', message: e instanceof Error ? e.message : t('settings.update_error') })
+    }
+  }
+
+  const result = state.kind === 'result' ? state : null
+  return (
+    <>
+      {result?.available ? (
+        <a href={result.url ?? `${REPO_URL}/releases`} target="_blank" rel="noreferrer" className={`${outlineBtn} gap-2 no-underline`}>
+          <RefreshIcon />{t('settings.update_download', { version: result.latest })}
+        </a>
+      ) : (
+        <button type="button" className={`${outlineBtn} gap-2`} disabled={state.kind === 'checking'} onClick={() => void check()}>
+          <RefreshIcon spinning={state.kind === 'checking'} />
+          {state.kind === 'checking' ? t('settings.update_checking') : state.kind === 'error' ? t('settings.update_retry') : t('settings.update_check')}
+        </button>
+      )}
+      {state.kind === 'error' && <p className="text-xs text-red-600 dark:text-red-400 px-1" role="alert">{state.message}</p>}
+      {result && !result.available && (
+        <p className="text-xs text-emerald-700 dark:text-emerald-400 px-1" role="status">
+          {result.current === 'dev' ? t('settings.update_dev') : t('settings.update_current', { version: result.current })}
+        </p>
+      )}
+      {result?.available && <p className={`${hintClass} px-1`} role="status">{t('settings.update_available', { latest: result.latest, current: result.current })}</p>}
+    </>
+  )
+}
+
+const LINK_ICONS: Record<string, ReactNode> = {
+  bug: <><path d="m8 2 1.9 1.9" /><path d="M14.1 3.9 16 2" /><path d="M9 7.1V6a3 3 0 0 1 6 0v1.1" /><path d="M12 20a6 6 0 0 1-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3a6 6 0 0 1-6 6Z" /><path d="M12 20v-9" /><path d="M6.5 13H2" /><path d="M17.5 13H22" /><path d="M3 21c0-2.1 1.7-3.9 3.8-4" /><path d="M20.2 17c2.1.1 3.8 1.9 3.8 4" /></>,
+  book: <><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></>,
+  code: <><path d="m16 18 6-6-6-6" /><path d="m8 6-6 6 6 6" /></>,
+  notes: <><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /></>,
+}
+
+/** The app, its version and the places to go for help: the update check on the left, the links on the right. */
+function AboutBlock({ version }: { version: string | null }) {
+  const { t } = useTranslation()
+  const issue = `${REPO_URL}/issues/new?body=${encodeURIComponent(
+    `**Version:** ${version ?? 'unknown'}\n**Browser:** ${navigator.userAgent}\n\n**What happened?**\n\n**What did you expect?**\n\n**How to reproduce it**\n1. \n\n_Attach the log file (Settings › General › Activity log) if you can._\n`,
+  )}`
+  const links = [
+    { icon: 'bug', title: t('settings.about_report'), subtitle: t('settings.about_report_sub'), href: issue },
+    { icon: 'book', title: t('settings.about_docs'), subtitle: t('settings.about_docs_sub'), href: DOCS_URL },
+    { icon: 'code', title: t('settings.about_github'), subtitle: t('settings.about_github_sub'), href: REPO_URL },
+    { icon: 'notes', title: t('settings.about_news'), subtitle: t('settings.about_news_sub'), href: `${REPO_URL}/releases` },
+  ]
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-6" aria-label={t('settings.about')} role="group">
+      <div>
+        <div className="flex items-center gap-3">
+          <img src="/logo.svg" alt="" width={56} height={56} className="h-14 w-14 rounded-2xl" />
+          <div>
+            <h4 className="text-2xl font-semibold leading-tight">CamTrap Verify</h4>
+            {version !== null && (
+              <p className="text-sm text-zinc-500 dark:text-zinc-400" aria-label={t('settings.version')}>
+                {version === 'dev' ? t('settings.version_dev') : t('settings.version_n', { version })}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="mt-5 space-y-2"><UpdateCheckButton /></div>
+      </div>
+      <ul className="grid grid-cols-2 gap-3">
+        {links.map((l) => (
+          <li key={l.icon}>
+            <a href={l.href} target="_blank" rel="noreferrer"
+               className="flex h-full items-start gap-3 rounded-xl border border-zinc-200 dark:border-zinc-700 px-4 py-3 no-underline text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 fill-none stroke-current text-zinc-600 dark:text-zinc-300" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{LINK_ICONS[l.icon]}</svg>
+              <span>
+                <span className="block text-sm font-semibold leading-tight">{l.title}</span>
+                <span className="block text-xs text-zinc-500 dark:text-zinc-400">{l.subtitle}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+type ClearLog = { kind: 'idle' | 'confirming' | 'clearing' | 'cleared' | 'error'; message?: string }
+
+/** The log file: where it is, to download it for a bug report, and to clear it. */
+function LogFile({ info, onCleared }: { info: LogInfo; onCleared: () => void }) {
+  const { t } = useTranslation()
+  const [clear, setClear] = useState<ClearLog>({ kind: 'idle' })
+
+  async function handleClear() {
+    setClear({ kind: 'clearing' })
+    try {
+      await api.clearLog()
+      setClear({ kind: 'cleared' })
+      onCleared()
+    } catch (e) {
+      setClear({ kind: 'error', message: e instanceof Error ? e.message : t('settings.log_clear_error') })
+    }
+  }
+
+  return (
+    <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-3">
+      <div>
+        <h6 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t('settings.log_file')}</h6>
+        <p className={hintClass}>{t('settings.log_file_hint')}</p>
+      </div>
+      <BoxField label={t('settings.log_location')}>
+        <span className="block font-mono text-sm text-zinc-900 dark:text-zinc-100 break-all py-0.5">{info.file}</span>
+      </BoxField>
+      <div className="flex flex-wrap gap-2">
+        {info.exists
+          ? <a href="/api/log" download className={`${outlineBtn} no-underline`}>{t('settings.log_download')}</a>
+          : <span className={`${hintClass} self-center`}>{t('settings.log_none')}</span>}
+        {clear.kind !== 'confirming' && (
+          <button type="button" disabled={clear.kind === 'clearing' || !info.exists} onClick={() => setClear({ kind: 'confirming' })}
+                  className="inline-flex items-center px-4 py-2 text-sm rounded-xl bg-zinc-100 dark:bg-zinc-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors disabled:opacity-50">
+            {clear.kind === 'clearing' ? t('settings.log_clearing') : t('settings.log_clear')}
+          </button>
+        )}
+      </div>
+      {clear.kind === 'confirming' && (
+        <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-zinc-700 dark:text-zinc-300">
+          <p>{t('settings.log_clear_confirm')}</p>
+          <div className="flex gap-2 mt-2">
+            <button type="button" onClick={() => void handleClear()} className="px-4 py-1.5 rounded-xl bg-red-600 text-white hover:bg-red-700 transition-colors">{t('settings.log_clear_yes')}</button>
+            <button type="button" onClick={() => setClear({ kind: 'idle' })} className="px-4 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">{t('settings.log_clear_cancel')}</button>
+          </div>
+        </div>
+      )}
+      {clear.kind === 'cleared' && <p className="text-xs text-emerald-700 dark:text-emerald-400 px-1" role="status">{t('settings.log_cleared')}</p>}
+      {clear.kind === 'error' && <p className="text-xs text-red-600 dark:text-red-400 px-1" role="alert">{clear.message}</p>}
+    </div>
+  )
+}
+
+// ── The page ─────────────────────────────────────────────────────────────
+
+export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   usePageTrail({ title: t('navbar.settings'), icon: TRAIL_ICONS.settings })
   const [section, setSection] = useState<SectionId>('general')
   const [saved, setSaved] = useState<Preferences | null>(null)    // what the backend has
   const [draft, setDraft] = useState<Preferences | null>(null)    // what the form says
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [status, setStatus] = useState<{ kind: 'ok' | 'error'; message: string } | null>(null)
-  const [picking, setPicking] = useState(false)
+  const [logInfo, setLogInfo] = useState<LogInfo | null>(null)
+  const [status, setStatus] = useState<{ kind: 'idle' | 'saving' | 'saved' | 'error'; message?: string }>({ kind: 'idle' })
+  const [source, setSource] = useState<SourceId>('trapper')
+  const [picking, setPicking] = useState<'output_dir' | 'data_dir' | null>(null)
+
+  const loadLog = () => api.getLogInfo().then(setLogInfo).catch(() => {})
 
   useEffect(() => {
     api.getPreferences()
       .then((p) => { setSaved(p); setDraft(p) })
-      .catch((e) => setLoadError(e instanceof Error ? e.message : String(e)))
+      .catch((e) => setStatus({ kind: 'error', message: e instanceof Error ? e.message : String(e) }))
+    void loadLog()
   }, [])
 
-  const code = LANGUAGES.find((l) => l.code === i18n.resolvedLanguage)?.code ?? LANGUAGES[0].code
-
-  if (loadError) return <div className={PAGE_CLASS}><p role="alert" className="text-red-600 dark:text-red-400">{loadError}</p></div>
-  if (!saved || !draft) return (
-    <div className="flex justify-center py-16"><div className="w-8 h-8 border-2 border-zinc-600 border-t-blue-500 rounded-full animate-spin" /></div>
-  )
-
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
-    setStatus(null)
     setDraft((d) => (d ? { ...d, [key]: value } : d))
+    setStatus({ kind: 'idle' })
   }
-  const dirty = (Object.keys(draft) as (keyof Preferences)[]).some((k) => draft[k] !== saved[k])
+  const dirty = !!draft && !!saved && (Object.keys(draft) as (keyof Preferences)[]).some((k) => draft[k] !== saved[k])
 
-  async function save() {
+  async function handleSave() {
     if (!draft || !saved) return
-    setSaving(true)
-    setStatus(null)
+    setStatus({ kind: 'saving' })
     try {
       const changes = Object.fromEntries((Object.keys(draft) as (keyof Preferences)[]).filter((k) => draft[k] !== saved[k]).map((k) => [k, draft[k]]))
       const answer = await api.savePreferences(changes)
       setSaved(answer)
       setDraft(answer)
       onWelcomeHiddenChange(answer.show_welcome === false)
-      setStatus({ kind: 'ok', message: t('settings.saved') })
+      setStatus({ kind: 'saved' })
+      void loadLog()
     } catch (e) {
       setStatus({ kind: 'error', message: e instanceof Error ? e.message : String(e) })
-    } finally {
-      setSaving(false)
     }
   }
 
-  return (
-    <div className={PAGE_CLASS}>
-      <PageTitle title={t('settings.title')} description={t('settings.description')} />
-      <div className="flex flex-col gap-6 md:flex-row">
-        <nav aria-label={t('settings.sections')} className="md:w-52 shrink-0">
-          <ul className="flex md:flex-col gap-1 list-none m-0 p-0">
-            {SECTIONS.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  aria-current={section === s.id ? 'page' : undefined}
-                  onClick={() => setSection(s.id)}
-                  className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-left transition-colors ${
-                    section === s.id
-                      ? 'bg-zinc-200 dark:bg-zinc-800 font-semibold text-zinc-900 dark:text-zinc-100'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900'
-                  }`}
-                >
-                  {s.icon}{t(`settings.section_${s.id}`)}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
+  const code = LANGUAGES.find((l) => l.code === i18n.resolvedLanguage)?.code ?? LANGUAGES[0].code
+  const levels = LEVELS.map((value) => ({ value, label: t(`settings.level_${value}`), hint: t(`settings.level_${value}_hint`) }))
 
-        <div className="min-w-0 flex-1 max-w-2xl">
-          {section === 'general' && (
-            <section aria-labelledby="settings-general" className="space-y-6">
-              <h2 id="settings-general" className="text-lg font-semibold">{t('settings.section_general')}</h2>
-              <div>
-                <label htmlFor="settings-language" className={labelClass}>{t('settings.language')}</label>
-                <select id="settings-language" className={inputClass} value={code} onChange={(e) => void i18n.changeLanguage(e.target.value)}>
+  return (
+    <div className="mx-auto px-4 py-6 flex flex-col md:flex-row gap-6" style={{ maxWidth: 1000 }}>
+      {/* Sidebar */}
+      <nav className="md:w-56 shrink-0 md:border-r border-zinc-200 dark:border-zinc-800 md:pr-5" aria-label={t('settings.sections')}>
+        <button type="button" onClick={() => navigate(-1)}
+                className="flex items-center gap-2 px-3 py-2 mb-3 text-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
+          <BackIcon />{t('settings.back')}
+        </button>
+        <ul className="flex md:flex-col gap-2 overflow-x-auto">
+          {SECTIONS.map(({ id, icon: SectionIcon }) => (
+            <li key={id} className="shrink-0">
+              <button type="button" onClick={() => setSection(id)} aria-current={section === id ? 'page' : undefined}
+                      className={['w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base transition-colors',
+                        section === id ? 'bg-blue-600 text-white' : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'].join(' ')}>
+                <SectionIcon /><span>{t(`settings.section_${id}`)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {/* Section */}
+      <div className="flex-1 min-w-0">
+        <h4 className="text-2xl font-semibold mb-2">{t(`settings.section_${section}`)}</h4>
+
+        {!draft && status.kind !== 'error' && <p className="text-sm text-zinc-500 dark:text-zinc-400 py-5">{t('settings.loading')}</p>}
+        {!draft && status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 py-5">{status.message}</p>}
+
+        {draft && saved && section === 'general' && (
+          <div className="space-y-5 pt-5">
+            <AboutBlock version={version} />
+            <GroupCard title={t('settings.language')} description={t('settings.language_hint')}>
+              <BoxField label={t('settings.language')}>
+                <select className={boxInput} aria-label={t('settings.language')} value={code} onChange={(e) => void i18n.changeLanguage(e.target.value)}>
                   {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
                 </select>
-                <p className={hintClass}>{t('settings.language_hint')}</p>
-              </div>
-              <div>
-                <label htmlFor="settings-output" className={labelClass}>{t('settings.output_dir')}</label>
-                <div className="flex gap-2">
-                  <input id="settings-output" className={`${inputClass} font-mono`} value={draft.output_dir}
-                         placeholder={t('setup.placeholder_output_dir')} onChange={(e) => set('output_dir', e.target.value)} />
-                  <button type="button" className={btnOutline} onClick={() => setPicking(true)}>{t('setup.browse')}</button>
+              </BoxField>
+            </GroupCard>
+            <GroupCard title={t('settings.output_dir')} description={t('settings.output_dir_hint')}>
+              <div className="flex gap-2 items-stretch">
+                <div className="flex-1 min-w-0">
+                  <TextBox label={t('settings.output_dir')} value={draft.output_dir} mono placeholder={t('setup.placeholder_output_dir')}
+                           onChange={(v) => set('output_dir', v)} />
                 </div>
-                <p className={hintClass}>{t('settings.output_dir_hint')}</p>
+                <button type="button" className={outlineBtn} onClick={() => setPicking('output_dir')}>{t('setup.browse')}</button>
               </div>
-              <Switch checked={draft.show_welcome} onChange={(v) => set('show_welcome', v)}
-                      label={t('settings.show_welcome')} hint={t('settings.show_welcome_hint')} />
-            </section>
-          )}
+            </GroupCard>
+            <GroupCard title={t('settings.welcome_title')} description={t('settings.welcome_desc')}>
+              <CheckOption label={t('settings.show_welcome')} checked={draft.show_welcome} onChange={(v) => set('show_welcome', v)} />
+            </GroupCard>
+            <GroupCard title={t('settings.log_title')} description={t('settings.log_desc')}>
+              <RadioCards label={t('settings.log_level')} value={draft.log_level} options={levels} onChange={(v) => set('log_level', v)} />
+              {logInfo?.level_override && (
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                  {t('settings.log_override_pre')} <span className="font-mono">CAMTRAP_LOG_LEVEL</span> {t('settings.log_override_mid')} <strong>{logInfo.level_override}</strong> {t('settings.log_override_post')}
+                </p>
+              )}
+              {logInfo && <LogFile info={logInfo} onCleared={() => void loadLog()} />}
+            </GroupCard>
+          </div>
+        )}
 
-          {section === 'trapper' && (
-            <section aria-labelledby="settings-trapper" className="space-y-6">
-              <h2 id="settings-trapper" className="text-lg font-semibold">{t('settings.section_trapper')}</h2>
-              <p className={hintClass}>{t('settings.trapper_intro')}</p>
-              <div>
-                <label htmlFor="settings-trapper-url" className={labelClass}>{t('setup.trapper_url')}</label>
-                <input id="settings-trapper-url" className={`${inputClass} font-mono`} value={draft.trapper_url}
-                       placeholder="https://trapper.example.com" autoComplete="url" onChange={(e) => set('trapper_url', e.target.value)} />
-              </div>
-              <div>
-                <label htmlFor="settings-trapper-user" className={labelClass}>{t('setup.trapper_user')}</label>
-                <input id="settings-trapper-user" className={`${inputClass} font-mono`} value={draft.trapper_user}
-                       placeholder={t('setup.trapper_user_placeholder')} autoComplete="username" onChange={(e) => set('trapper_user', e.target.value)} />
-                <p className={hintClass}>{t('settings.trapper_password_hint')}</p>
-              </div>
-              <Switch checked={!draft.trapper_verify_ssl} onChange={(v) => set('trapper_verify_ssl', !v)}
-                      label={t('setup.trapper_self_signed')} hint={t('setup.trapper_self_signed_hint')} />
-            </section>
-          )}
+        {draft && saved && section === 'sources' && (
+          <div className="space-y-5 pt-5">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('settings.sources_intro')}</p>
+            <div role="tablist" aria-label={t('settings.section_sources')} className="flex flex-wrap gap-2">
+              {SOURCES.map(({ id, used }) => {
+                const on = used(draft)
+                return (
+                  <button key={id} type="button" role="tab" aria-selected={source === id} onClick={() => setSource(id)}
+                          className={`inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors ${
+                            source === id
+                              ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                              : 'border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'}`}>
+                    {t(`settings.source_${id}`)}
+                    {id === 'agouti'
+                      ? <span className="rounded-full bg-zinc-200 dark:bg-zinc-700 px-2 py-0.5 text-[11px] font-normal text-zinc-600 dark:text-zinc-300">{t('settings.soon')}</span>
+                      : <span aria-hidden="true" title={on ? t('settings.used') : t('settings.not_used')} className={`h-2 w-2 rounded-full ${on ? 'bg-emerald-500' : 'bg-zinc-400'}`} />}
+                  </button>
+                )
+              })}
+            </div>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <button type="button" className={btnPrimary} disabled={!dirty || saving} onClick={() => void save()}>
-              {saving ? t('settings.saving') : t('settings.save')}
-            </button>
-            {dirty && !saving && (
-              <button type="button" className={btnOutline} onClick={() => { setDraft(saved); setStatus(null) }}>{t('settings.discard')}</button>
+            {source === 'trapper' && (
+              <>
+                <GroupCard title={t('settings.trapper_server')} description={t('settings.trapper_password_hint')}>
+                  <TextBox label={t('setup.trapper_url')} value={draft.trapper_url} mono placeholder="https://trapper.example.com"
+                           autoComplete="url" onChange={(v) => set('trapper_url', v)} />
+                  <TextBox label={t('setup.trapper_user')} value={draft.trapper_user} mono placeholder={t('setup.trapper_user_placeholder')}
+                           autoComplete="username" onChange={(v) => set('trapper_user', v)} />
+                </GroupCard>
+                <GroupCard title={t('settings.trapper_certificate')} description={t('setup.trapper_self_signed_hint')}>
+                  <CheckOption label={t('setup.trapper_self_signed')} checked={!draft.trapper_verify_ssl} onChange={(v) => set('trapper_verify_ssl', !v)} />
+                </GroupCard>
+              </>
             )}
-            {status && (
-              <span role={status.kind === 'error' ? 'alert' : 'status'}
-                    className={`text-sm ${status.kind === 'error' ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                {status.message}
-              </span>
+
+            {source === 'local' && (
+              <GroupCard title={t('settings.local_title')} description={t('settings.local_desc')}>
+                <div className="flex gap-2 items-stretch">
+                  <div className="flex-1 min-w-0">
+                    <TextBox label={t('settings.data_dir')} value={draft.data_dir} mono placeholder={t('settings.data_dir_placeholder')}
+                             onChange={(v) => set('data_dir', v)} />
+                  </div>
+                  <button type="button" className={outlineBtn} onClick={() => setPicking('data_dir')}>{t('setup.browse')}</button>
+                </div>
+              </GroupCard>
+            )}
+
+            {source === 'agouti' && (
+              <GroupCard title={t('settings.source_agouti')} description={t('settings.agouti_desc')}>
+                <p className="text-sm text-amber-700 dark:text-amber-400" role="status">{t('settings.agouti_soon')}</p>
+              </GroupCard>
             )}
           </div>
-        </div>
+        )}
+
+        {draft && (
+          <div className="flex items-center justify-end gap-4 pt-5 mt-2 border-t border-zinc-200 dark:border-zinc-800">
+            {status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 mr-auto">{status.message}</p>}
+            {status.kind === 'saved' && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400 mr-auto">{t('settings.saved')}</p>}
+            <button type="button" className={btnPrimary} disabled={!dirty || status.kind === 'saving'} onClick={() => void handleSave()}>
+              {status.kind === 'saving' ? t('settings.saving') : t('settings.save')}
+            </button>
+          </div>
+        )}
       </div>
 
       {picking && (
-        <DirectoryPicker
-          title={t('setup.output_dir_picker_title')}
-          onSelect={(path) => { set('output_dir', path); setPicking(false) }}
-          onClose={() => setPicking(false)}
-        />
+        <DirectoryPicker title={t('setup.output_dir_picker_title')} onSelect={(path) => { set(picking, path); setPicking(null) }} onClose={() => setPicking(null)} />
       )}
     </div>
   )

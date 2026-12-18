@@ -110,7 +110,7 @@ function Shell() {
             <Route path="/welcome" element={
               <WelcomePage ready={ready} onSetup={() => setReady(true)} hidden={welcomeHidden} onHiddenChange={setWelcomeHidden} />
             } />
-            <Route path="/settings" element={<SettingsPage onWelcomeHiddenChange={setWelcomeHidden} />} />
+            <Route path="/settings" element={<SettingsPage version={currentVersion} onWelcomeHiddenChange={setWelcomeHidden} />} />
             <Route path="/setup" element={<SetupPage onSetup={() => setReady(true)} />} />
             <Route path="/species"
               element={ready ? <IndexPage /> : <Navigate to="/welcome" replace />}

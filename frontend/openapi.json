@@ -118,6 +118,20 @@
         "title": "ClassifierIn",
         "type": "object"
       },
+      "ClearedLogAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "title": "ClearedLogAnswer",
+        "type": "object"
+      },
       "CrossAddedAnswer": {
         "additionalProperties": true,
         "properties": {
@@ -1215,6 +1229,36 @@
         "title": "LoadSessionRequest",
         "type": "object"
       },
+      "LogInfoAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "level_override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Override"
+          }
+        },
+        "required": [
+          "file",
+          "exists"
+        ],
+        "title": "LogInfoAnswer",
+        "type": "object"
+      },
       "OccupancyFit": {
         "additionalProperties": true,
         "properties": {
@@ -1536,6 +1580,14 @@
       "PreferencesAnswer": {
         "additionalProperties": true,
         "properties": {
+          "data_dir": {
+            "title": "Data Dir",
+            "type": "string"
+          },
+          "log_level": {
+            "title": "Log Level",
+            "type": "string"
+          },
           "output_dir": {
             "title": "Output Dir",
             "type": "string"
@@ -1559,10 +1611,12 @@
         },
         "required": [
           "show_welcome",
+          "data_dir",
           "output_dir",
           "trapper_url",
           "trapper_user",
-          "trapper_verify_ssl"
+          "trapper_verify_ssl",
+          "log_level"
         ],
         "title": "PreferencesAnswer",
         "type": "object"
@@ -1570,6 +1624,28 @@
       "PreferencesRequest": {
         "description": "Only what is sent changes.",
         "properties": {
+          "data_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Dir"
+          },
+          "log_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Level"
+          },
           "output_dir": {
             "anyOf": [
               {
@@ -3731,6 +3807,67 @@
         "summary": "Serve Image",
         "tags": [
           "media"
+        ]
+      }
+    },
+    "/api/log": {
+      "delete": {
+        "description": "Deletes the log file and its rotated copies; the logging goes on, into a new one.",
+        "operationId": "clear_log_api_log_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearedLogAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clear Log",
+        "tags": [
+          "log"
+        ]
+      },
+      "get": {
+        "description": "The current log file, to attach to a bug report.",
+        "operationId": "download_log_api_log_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Log",
+        "tags": [
+          "log"
+        ]
+      }
+    },
+    "/api/log/info": {
+      "get": {
+        "operationId": "log_info_api_log_info_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogInfoAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Log Info",
+        "tags": [
+          "log"
         ]
       }
     },

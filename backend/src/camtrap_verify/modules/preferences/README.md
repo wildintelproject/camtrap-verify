@@ -1,6 +1,6 @@
 # preferences
 
-What the user chose to keep between runs of the app (the settings page): whether the welcome page opens first, where new sessions are kept and the Trapper server, user and certificate option. The Trapper password is never kept.
+What the user chose to keep between runs of the app (the settings page): whether the welcome page opens first, where the pickers of local data open, where new sessions are kept, the log level and the Trapper server, user and certificate option. The Trapper password is never kept.
 
 ## Its contract
 

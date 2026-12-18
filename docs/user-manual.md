@@ -174,18 +174,29 @@ Below the buttons, a **Recent sessions** list appears if you have previously ope
 
 ### Settings
 
-The **⚙️** button of the header opens the **Settings**, kept on your computer between runs. They have two sections:
+The **⚙️** button of the header opens the **Settings**, kept on your computer between runs. They look like those of the other WildINTEL apps: a menu at the left with the sections, **Back** to leave, and one **Save** for the whole page.
 
 ![Settings — General](./img/screenshots/settings-general.png)
 *Settings, General section.*
 
-- **General** — the **language** of the interface (it applies at once), the **folder for new sessions** (where the sessions, the combined datasets and the packages downloaded from Trapper are kept; empty means the application's own folder, `Documents/camtrap_verify`) and whether the **welcome page is shown** when the application starts.
+**General**
+
+- **About** — the version of the application, **Check for updates** (it asks only when you press it, so the application works offline), and links to report a problem (a GitHub issue already filled in), the documentation, GitHub and the release notes.
+- **Language** — of the interface; it applies at once.
+- **Folder for new sessions** — where the sessions, the combined datasets and the packages downloaded from Trapper are kept. Empty: the application's own folder, `Documents/camtrap_verify`.
+- **Welcome page** — whether it is shown when the application starts.
+- **Activity log** — the application writes down what it does, so a problem can be tracked down. Choose the level (*Error*, *Warning*, *Info*, *Debug*); raise it only while you look for a problem. It applies right away once saved. Below, where the **log file** is, **Download log** (to attach to a bug report) and **Clear log**, which deletes the file and its older copies after you confirm. The environment variable `CAMTRAP_LOG_LEVEL`, if set, wins over the level chosen here, and the page says so.
+
+**Sources** — where the images and the data come from, one tab for each:
+
+![Settings — Sources](./img/screenshots/settings-sources.png)
+*Settings, Sources section, Trapper tab.*
+
 - **Trapper** — the server **URL**, your **username** and whether the server uses a **self-signed certificate**. The Trapper form of the setup wizard comes filled in with them. **The password is never kept**: you type it each time you test the connection.
+- **Local folder** — the **data folder** where the file pickers open when you choose local data (the CamtrapDP directory, the images or a CSV).
+- **Agouti** — not implemented yet.
 
-![Settings — Trapper](./img/screenshots/settings-trapper.png)
-*Settings, Trapper section.*
-
-Press **Save** to keep a change, or **Discard changes** to go back to what was saved.
+A dot on a tab says the source is set up.
 
 ---
 

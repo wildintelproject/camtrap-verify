@@ -12,7 +12,7 @@ import camtrap_verify.entrypoints.api as api
 from camtrap_verify.web import openapi
 
 # files, not JSON
-FILES = {"/api/image/{media_id}", "/api/proxy-image", "/api/results/download", "/api/session/export"}
+FILES = {"/api/image/{media_id}", "/api/proxy-image", "/api/results/download", "/api/session/export", "/api/log"}
 
 
 def _routes() -> list[APIRoute]:

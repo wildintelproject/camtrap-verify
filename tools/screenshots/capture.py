@@ -119,13 +119,13 @@ def trapper_form(page: Page, shots: Shots) -> None:
 def settings_pages(page: Page, shots: Shots) -> None:
     """The settings page, General and Trapper, from the header; then back to the welcome page by the logo."""
     page.get_by_role("button", name="Settings").click()
-    expect(page.get_by_role("heading", name="Settings")).to_be_visible()
+    expect(page.get_by_role("heading", name="General", exact=True)).to_be_visible()
     page.wait_for_timeout(600)
     shots.save("settings-general")
-    page.get_by_role("button", name="Trapper").click()
-    page.get_by_label("Trapper URL").fill("https://trapper.example.org")
-    page.get_by_label("Username").fill("volunteer")
-    shots.save("settings-trapper")
+    page.get_by_role("button", name="Sources").click()
+    page.get_by_role("textbox", name="Trapper URL").fill("https://trapper.example.org")
+    page.get_by_role("textbox", name="Username").fill("volunteer")
+    shots.save("settings-sources")
     page.get_by_role("button", name="Go to the welcome page").click()
     expect(button(page, "Start verifying")).to_be_visible()
 

@@ -16,7 +16,6 @@ CAMTRAP_CORS_ORIGINS=["http://localhost:5173","http://localhost:8765"]
 CAMTRAP_ALLOWED_HOSTS=["127.0.0.1","localhost","[::1]"]
 CAMTRAP_DEFAULT_OUTPUT_DIR=/home/user/Documents/camtrap_verify
 """
-import logging
 import sys
 from pathlib import Path
 
@@ -82,12 +81,3 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-
-
-def configure_logging() -> None:
-    """Apply settings.log_level to the root Python logger."""
-    logging.basicConfig(
-        level=getattr(logging, settings.log_level),
-        format="%(asctime)s  %(levelname)-8s  %(name)s  %(message)s",
-        datefmt="%H:%M:%S",
-    )

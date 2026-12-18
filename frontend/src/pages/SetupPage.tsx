@@ -91,6 +91,7 @@ export default function SetupPage({ onSetup }: Props) {
   const [convertError, setConvertError] = useState<string | null>(null)
   const [deepfauneColumnsInfo, setDeepfauneColumnsInfo] = useState<{ label_col: string; score_col: string } | null>(null)
   const [datapackageErrors, setDatapackageErrors] = useState<string[] | null>(null)
+  const [dataDir, setDataDir] = useState('')    // where the pickers of local data open (the settings)
   const [picker, setPicker] = useState<'camtrap_dir' | 'img_base_dir' | 'df_csv' | 'output_dir' | null>(null)
   const [inspecting, setInspecting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -101,6 +102,7 @@ export default function SetupPage({ onSetup }: Props) {
   // The Trapper form comes filled in with what the settings keep (never the password).
   useEffect(() => {
     api.getPreferences().then((p) => {
+      setDataDir(p.data_dir)
       setTrapperForm((f) => ({
         ...f, url: f.url || p.trapper_url, user: f.user || p.trapper_user, verifySsl: p.trapper_verify_ssl,
       }))
@@ -1302,9 +1304,9 @@ export default function SetupPage({ onSetup }: Props) {
       {picker && (
         <DirectoryPicker
           initialPath={
-            picker === 'camtrap_dir' ? form.camtrap_dir || undefined
-            : picker === 'img_base_dir' ? form.image_base_dir || undefined
-            : picker === 'df_csv' ? deepfauneForm.csvPath || undefined
+            picker === 'camtrap_dir' ? form.camtrap_dir || dataDir || undefined
+            : picker === 'img_base_dir' ? form.image_base_dir || dataDir || undefined
+            : picker === 'df_csv' ? deepfauneForm.csvPath || dataDir || undefined
             : picker === 'output_dir' ? form.output_dir || undefined
             : undefined
           }

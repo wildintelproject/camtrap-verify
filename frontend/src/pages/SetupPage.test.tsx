@@ -29,7 +29,7 @@ beforeEach(async () => {
   api.getRecentSessions.mockResolvedValue(recent)
   api.getSpecies.mockResolvedValue([])
   api.mcDefaults.mockResolvedValue({ output_dir: '/out/conversions' })
-  api.getPreferences.mockResolvedValue({ show_welcome: true, output_dir: '', trapper_url: '', trapper_user: '', trapper_verify_ssl: true })
+  api.getPreferences.mockResolvedValue({ show_welcome: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: '', trapper_user: '', trapper_verify_ssl: true })
 })
 
 function renderSetup() {
@@ -145,7 +145,7 @@ describe('Trapper connection', () => {
   })
 
   it('comes filled in with the Trapper server, the user and the certificate option of the settings, but not a password', async () => {
-    api.getPreferences.mockResolvedValue({ show_welcome: true, output_dir: '', trapper_url: 'https://saved.example', trapper_user: 'saved-user', trapper_verify_ssl: false })
+    api.getPreferences.mockResolvedValue({ show_welcome: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: 'https://saved.example', trapper_user: 'saved-user', trapper_verify_ssl: false })
     renderSetup()
     await userEvent.click(await screen.findByRole('button', { name: /Trapper instance/ }))
     expect(await screen.findByPlaceholderText('https://trapper.example.com')).toHaveValue('https://saved.example')

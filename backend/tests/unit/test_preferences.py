@@ -30,8 +30,8 @@ def test_a_file_that_cannot_be_read_means_the_defaults(preferences, tmp_path, co
 
 
 def test_each_preference_has_its_default_and_is_kept_apart(preferences):
-    assert preferences.get() == {"show_welcome": True, "output_dir": "", "trapper_url": "", "trapper_user": "",
-                                 "trapper_verify_ssl": True}
+    assert preferences.get() == {"show_welcome": True, "data_dir": "", "output_dir": "", "trapper_url": "", "trapper_user": "",
+                                 "trapper_verify_ssl": True, "log_level": "INFO"}
     preferences.update({"trapper_url": " https://trapper.example ", "trapper_verify_ssl": False})
     assert preferences.get()["trapper_url"] == "https://trapper.example"      # trimmed
     assert preferences.get()["trapper_verify_ssl"] is False
@@ -76,3 +76,12 @@ def test_the_routes(tmp_path, monkeypatch):
     assert answer["trapper_url"] == "https://t.example" and answer["trapper_user"] == "me" and answer["show_welcome"] is False
     assert client.post("/api/preferences", json={"trapper_verify_ssl": False}).json()["trapper_url"] == "https://t.example"
     assert "password" not in client.get("/api/preferences").text
+
+
+def test_the_log_level_is_one_of_four(preferences):
+    from camtrap_verify.shared.errors import AppError
+    assert preferences.update({"log_level": "DEBUG"})["log_level"] == "DEBUG"
+    with pytest.raises(AppError) as caught:
+        preferences.update({"log_level": "LOUD"})
+    assert caught.value.status_code == 422
+    assert preferences.get()["log_level"] == "DEBUG"

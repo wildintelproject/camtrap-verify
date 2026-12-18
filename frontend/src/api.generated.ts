@@ -265,6 +265,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Log
+         * @description The current log file, to attach to a bug report.
+         */
+        get: operations["download_log_api_log_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Clear Log
+         * @description Deletes the log file and its rotated copies; the logging goes on, into a new one.
+         */
+        delete: operations["clear_log_api_log_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/log/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Log Info */
+        get: operations["log_info_api_log_info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/multiclassifier/defaults": {
         parameters: {
             query?: never;
@@ -1081,6 +1122,13 @@ export interface components {
              */
             role: "ai" | "reference";
         };
+        /** ClearedLogAnswer */
+        ClearedLogAnswer: {
+            /** Deleted */
+            deleted: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** CrossAddedAnswer */
         CrossAddedAnswer: {
             /** Added */
@@ -1471,6 +1519,17 @@ export interface components {
             /** Session Dir */
             session_dir: string;
         };
+        /** LogInfoAnswer */
+        LogInfoAnswer: {
+            /** Exists */
+            exists: boolean;
+            /** File */
+            file: string;
+            /** Level Override */
+            level_override?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** OccupancyFit */
         OccupancyFit: {
             /** Degenerate Naive */
@@ -1563,6 +1622,10 @@ export interface components {
         };
         /** PreferencesAnswer */
         PreferencesAnswer: {
+            /** Data Dir */
+            data_dir: string;
+            /** Log Level */
+            log_level: string;
             /** Output Dir */
             output_dir: string;
             /** Show Welcome */
@@ -1581,6 +1644,10 @@ export interface components {
          * @description Only what is sent changes.
          */
         PreferencesRequest: {
+            /** Data Dir */
+            data_dir?: string | null;
+            /** Log Level */
+            log_level?: string | null;
             /** Output Dir */
             output_dir?: string | null;
             /** Show Welcome */
@@ -2666,6 +2733,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_log_api_log_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    clear_log_api_log_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedLogAnswer"];
+                };
+            };
+        };
+    };
+    log_info_api_log_info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogInfoAnswer"];
                 };
             };
         };
