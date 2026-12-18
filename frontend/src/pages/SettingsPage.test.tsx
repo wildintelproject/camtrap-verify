@@ -649,4 +649,13 @@ describe('the backup', () => {
     await waitFor(() => expect(api.restoreBackup).toHaveBeenCalledWith('/picked', false))
     await waitFor(() => expect(api.getPreferences.mock.calls.length).toBeGreaterThan(before))
   })
+
+  it('offers no restore while the settings could not be read, because it could not tell what a restore would drop', async () => {
+    api.getPreferences.mockRejectedValue(new Error('no backend'))
+    renderSettings()
+    const nav = await screen.findByRole('navigation', { name: 'Sections' })
+    await userEvent.click(within(nav).getByRole('button', { name: 'Backup' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('no backend')
+    expect(screen.queryByRole('radio', { name: /Restore a backup/ })).toBeNull()
+  })
 })

@@ -826,6 +826,8 @@
     "state_new": "nuevo",
     "state_same": "igual",
     "state_different": "distinto",
-    "done_ignored": "se ignoraron {{count}} que no se pueden usar"
+    "done_ignored": "se ignoraron {{count}} que no se pueden usar",
+    "invalid": "una sesión de la copia no se puede restaurar",
+    "invalid_alert": "Una sesión de esta copia está dañada o no es una que la aplicación pueda abrir, así que la copia no se puede restaurar."
   }
 }

@@ -826,6 +826,8 @@
     "state_new": "neu",
     "state_same": "gleich",
     "state_different": "abweichend",
-    "done_ignored": "{{count}} nicht verwendbare wurden ignoriert"
+    "done_ignored": "{{count}} nicht verwendbare wurden ignoriert",
+    "invalid": "eine Sitzung der Sicherung kann nicht wiederhergestellt werden",
+    "invalid_alert": "Eine Sitzung dieser Sicherung ist beschädigt oder keine, die die Anwendung öffnen kann; die Sicherung kann daher nicht wiederhergestellt werden."
   }
 }

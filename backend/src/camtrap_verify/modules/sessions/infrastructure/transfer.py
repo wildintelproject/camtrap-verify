@@ -16,6 +16,8 @@ import zlib
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
+import pandas as pd
+
 from camtrap_verify.modules.sessions.domain.records import EXPORT_STALE_MARKER, OUTPUTS_STALE_MARKER
 from camtrap_verify.shared.errors import AppError
 
@@ -33,6 +35,9 @@ MAX_UNCOMPRESSED_BYTES = 2 * 1024**3          # guards against zip bombs
 MAX_RESTORE_BYTES = 256 * 1024**2             # what a session of a backup may hold once opened: its review state is small
 MAX_MEMBERS = 5000
 MAX_CONFIG_BYTES = 2 * 1024**2                # a config is read whole
+# how the app reads the manifest of a session: a ZIP is checked with the same, so one the app could not open is never restored
+MANIFEST_OPTIONS = {"dtype": {"mediaID": str, "observationID": str}, "parse_dates": ["ts"]}
+BAD_JSON = (ValueError, RecursionError)       # a document nested deeper than the parser allows is not a config either
 BROKEN = (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read
 
 
@@ -62,7 +67,7 @@ def _safe_member(name: str) -> str | None:
         return None
     if len(p.parts) == 1 and p.name in SESSION_FILES:
         return p.name
-    if len(p.parts) == 2 and p.parts[0] == "decisions" and p.name.endswith(".csv"):
+    if len(p.parts) == 2 and p.parts[0] == "decisions" and p.name.lower().endswith(".csv"):       # as the export finds them on a system that ignores case
         return str(p)
     return None
 
@@ -108,7 +113,7 @@ def _write(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo], folder: Pat
     cfg_file = folder / "config.json"
     try:
         config = json.loads(cfg_file.read_text())
-    except ValueError:
+    except BAD_JSON:
         raise AppError(400, "config.json del ZIP no es válido.")
     if not isinstance(config, dict):
         raise AppError(400, "config.json del ZIP no es válido.")
@@ -160,10 +165,14 @@ def check_zip(data: bytes) -> None:
         members = _members(zf, MAX_RESTORE_BYTES)
         try:
             config = json.loads(_read(zf, members["config.json"]))
-        except ValueError:
+        except BAD_JSON:
             raise AppError(400, "config.json del ZIP no es válido.")
         if not isinstance(config, dict):
             raise AppError(400, "config.json del ZIP no es válido.")
+        try:
+            pd.read_csv(io.BytesIO(_read(zf, members["candidate_manifest.csv"])), **MANIFEST_OPTIONS)     # as the app will open it
+        except Exception:
+            raise AppError(400, "candidate_manifest.csv del ZIP no es válido.") from None
         for info in members.values():                  # each one is read once: the CRC says whether it is whole
             try:
                 with zf.open(info) as member:
@@ -174,7 +183,7 @@ def check_zip(data: bytes) -> None:
 
 
 # what of a session's config says where its data and photos are on this computer: a replace keeps it
-LOCAL_KEYS = ("camtrap_dir", "image_base_dir", "flat_search")
+LOCAL_KEYS = ("camtrap_dir", "image_base_dir", "flat_search", "dataset_fingerprint")
 
 
 def _local_config(dest: Path) -> dict | None:
@@ -184,7 +193,7 @@ def _local_config(dest: Path) -> dict | None:
         return None
     try:
         content = json.loads(config.read_text())
-    except (OSError, ValueError):
+    except (OSError, *BAD_JSON):
         return {}
     return content if isinstance(content, dict) else {}
 
@@ -200,7 +209,7 @@ def restore_zip(data: bytes, dest: Path, replace: bool) -> str:
     """Put a session ZIP back at ``dest``: ``added`` when there was nothing, ``replaced`` when its review state was swapped for the
     ZIP's (everything else in the folder stays; where its data and photos are on this computer stays; the outputs are marked stale),
     ``kept`` when there was a session and ``replace`` is off, or what is there is not a session of this app (a link, a folder without
-    a config) or is the session of another dataset (the fingerprints differ)."""
+    a config) or is the session of another dataset (the fingerprints differ, or only one side has one)."""
     existed = dest.exists() or dest.is_symlink()
     local = _local_config(dest) if existed else None
     if existed and (not replace or dest.is_symlink() or local is None):
@@ -218,11 +227,11 @@ def restore_zip(data: bytes, dest: Path, replace: bool) -> str:
             if existed:
                 try:
                     theirs = json.loads(_read(zf, members["config.json"]))
-                except ValueError:
+                except BAD_JSON:
                     raise AppError(400, "config.json del ZIP no es válido.")
                 mine, other = (local or {}).get("dataset_fingerprint"), theirs.get("dataset_fingerprint") if isinstance(theirs, dict) else None
-                if mine and other and mine != other:
-                    return "kept"                      # the review of another dataset is not this session's
+                if bool(mine) != bool(other) or (mine and mine != other):
+                    return "kept"                      # the review of another dataset (or of one that cannot be told) is not this session's
             _write(zf, members, staging, dest, {k: local[k] for k in LOCAL_KEYS if local and k in local} if existed else None)
             if not existed:
                 os.replace(staging, dest)

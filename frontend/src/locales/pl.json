@@ -836,6 +836,8 @@
     "state_new": "nowe",
     "state_same": "takie samo",
     "state_different": "inne",
-    "done_ignored": "pominięto {{count}} nieużytecznych"
+    "done_ignored": "pominięto {{count}} nieużytecznych",
+    "invalid": "sesji z kopii nie można przywrócić",
+    "invalid_alert": "Sesja z tej kopii jest uszkodzona lub nie jest taką, jaką aplikacja potrafi otworzyć, więc kopii nie można przywrócić."
   }
 }

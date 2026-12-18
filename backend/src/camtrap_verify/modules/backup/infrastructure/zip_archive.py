@@ -70,9 +70,10 @@ class ZipBackupArchive(BackupArchive):
         if not path.is_file():
             raise AppError(400, f"Archivo no encontrado: {path}")
         try:
-            if path.stat().st_size > MAX_BYTES:
+            with path.open("rb") as handle:
+                raw = handle.read(MAX_BYTES + 1)           # not more than the limit, whatever the file does meanwhile
+            if len(raw) > MAX_BYTES:
                 raise AppError(400, "El archivo es demasiado grande para ser una copia.")
-            raw = path.read_bytes()
         except OSError as exc:
             raise AppError(400, f"No se pudo leer el archivo: {exc.strerror or exc}") from None
         try:
@@ -97,7 +98,7 @@ class ZipBackupArchive(BackupArchive):
             raise AppError(400, "El archivo no es una copia de CamTrap Verify.")
         try:
             content = json.loads(cls._member(zf, info).decode("utf-8"))
-        except ValueError:
+        except (ValueError, RecursionError):
             raise AppError(400, "La copia está dañada.") from None
         if not isinstance(content, dict):
             raise AppError(400, "La copia está dañada.")

@@ -427,5 +427,5 @@ class SessionUseCases(SessionService):
                 known.add(os.path.normcase(path))
                 fresh.append({"session_dir": path, "last_opened": now})
         if fresh:
-            fresh = fresh[-MAX_RECENT_SESSIONS:]
+            fresh = fresh[:MAX_RECENT_SESSIONS]            # a backup lists the most recent first: if it holds more than the list does, those stay
             self._store.write_recent(previous[:MAX_RECENT_SESSIONS - len(fresh)] + fresh)

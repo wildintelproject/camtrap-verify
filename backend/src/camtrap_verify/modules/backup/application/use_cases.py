@@ -37,9 +37,17 @@ class BackupUseCases(BackupService):
         return {
             "manifest": backup.manifest,
             "settings": self._preferences.compare(backup.settings),
-            "sessions": [{"folder": s.folder, "session_name": s.session_name, "exists": state == "session", "blocked": state == "other"}
+            "sessions": [{"folder": s.folder, "session_name": s.session_name, "exists": state == "session", "blocked": state == "other",
+                          "invalid": not self._restorable(backup.data[s.folder])}
                          for s in backup.sessions for state in [self._sessions.session_folder_state(s.folder)]],
         }
+
+    def _restorable(self, data: bytes) -> bool:
+        try:
+            self._sessions.check_zip(data)
+        except AppError:
+            return False
+        return True
 
     def restore(self, zip_path: str, replace: bool) -> dict:
         backup = self._archive.read(zip_path)           # read once: what is checked below is what is written

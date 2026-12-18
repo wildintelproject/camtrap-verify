@@ -27,7 +27,7 @@ class BackupService(ABC):
     @abstractmethod
     def read(self, zip_path: str) -> Document:
         """What a backup holds and how much of it is already here (``manifest``, ``settings`` as counts and each value, ``sessions``
-        each flagged ``exists`` or ``blocked``: a folder that is not a session is in the way). Nothing is written. ``AppError`` 400 when the file is not a backup, is damaged or is of a newer version."""
+        each flagged ``exists``, ``blocked`` (a folder that is not a session is in the way) or ``invalid`` (it cannot be restored). Nothing is written. ``AppError`` 400 when the file is not a backup, is damaged or is of a newer version."""
 
     @abstractmethod
     def restore(self, zip_path: str, replace: bool) -> Document:

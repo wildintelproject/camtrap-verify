@@ -53,7 +53,7 @@ export interface ConfigInfo {
 export interface BackupContents {
   manifest: { app: string; app_version: string; created_at: string; version: number }
   settings: { new: number; same: number; different: number; ignored: number; items: { key: string; value: boolean | number | string; state: 'new' | 'same' | 'different' }[] }
-  sessions: { folder: string; session_name: string; exists: boolean; blocked: boolean }[]
+  sessions: { folder: string; session_name: string; exists: boolean; blocked: boolean; invalid: boolean }[]
 }
 
 /** What putting a backup back did. */

@@ -640,8 +640,8 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
         {current === 'config' && (
           <ConfigsEditor onSwitched={reload} onBusy={setSwitching} onError={(message) => setStatus({ kind: 'error', message })} />
         )}
-        {current === 'backup' && (
-          <BackupPanel disabled={dirty} onRestored={reload} />
+        {draft && saved && current === 'backup' && (
+          <BackupPanel disabled={dirty} onRestored={reload} onBusy={setSwitching} />
         )}
         {current === 'config' && status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 pt-3">{status.message}</p>}
 

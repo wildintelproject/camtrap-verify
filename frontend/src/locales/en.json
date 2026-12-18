@@ -826,6 +826,8 @@
     "state_new": "new",
     "state_same": "the same",
     "state_different": "different",
-    "done_ignored": "{{count}} that cannot be used were ignored"
+    "done_ignored": "{{count}} that cannot be used were ignored",
+    "invalid": "a session of the backup cannot be restored",
+    "invalid_alert": "A session of this backup is damaged or is not one the application can open, so the backup cannot be restored."
   }
 }

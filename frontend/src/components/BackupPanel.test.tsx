@@ -24,9 +24,9 @@ const contents = {
     { key: 'trapper_url', value: 'https://trapper.example.org', state: 'new' }, { key: 'trapper_verify_ssl', value: false, state: 'new' },
     { key: 'gap_seconds', value: 90, state: 'same' }, { key: 'min_score', value: 0.7, state: 'different' },
   ] },
-  sessions: [{ folder: '2026-12-01_090000', session_name: 'Foxes', exists: true, blocked: false },
-             { folder: '2026-12-02_090000', session_name: '', exists: false, blocked: false },
-             { folder: '2026-12-03_090000', session_name: '', exists: false, blocked: true }],
+  sessions: [{ folder: '2026-12-01_090000', session_name: 'Foxes', exists: true, blocked: false, invalid: false },
+             { folder: '2026-12-02_090000', session_name: '', exists: false, blocked: false, invalid: false },
+             { folder: '2026-12-03_090000', session_name: '', exists: false, blocked: true, invalid: false }],
 }
 const restored = { settings: { added: 2, replaced: 0, kept: 4, ignored: 1 }, sessions: { added: 1, replaced: 0, kept: 1, failed: [] } }
 
@@ -37,8 +37,8 @@ beforeEach(async () => {
   api.restoreBackup.mockResolvedValue(restored)
 })
 
-function renderPanel(disabled = false, onRestored = vi.fn().mockResolvedValue(undefined)) {
-  render(<BackupPanel disabled={disabled} onRestored={onRestored} />)
+function renderPanel(disabled = false, onRestored = vi.fn().mockResolvedValue(undefined), onBusy = vi.fn()) {
+  render(<BackupPanel disabled={disabled} onRestored={onRestored} onBusy={onBusy} />)
   return onRestored
 }
 
@@ -191,6 +191,29 @@ describe('restoring a backup', () => {
     await userEvent.dblClick(await screen.findByRole('button', { name: 'Restore' }))
     await screen.findByText('Restored')
     expect(api.restoreBackup).toHaveBeenCalledTimes(1)
+  })
+
+  it('says a session of the backup that cannot be restored and offers no restore', async () => {
+    api.readBackup.mockResolvedValue({ ...contents, sessions: [{ folder: 'fox', session_name: '', exists: false, blocked: false, invalid: true }] })
+    renderPanel()
+    await choose()
+    expect((await screen.findByText('fox')).closest('li')).toHaveTextContent('a session of the backup cannot be restored')
+    expect(screen.getByRole('alert')).toHaveTextContent(/cannot be restored/)
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeDisabled()
+  })
+
+  it('tells the page it is busy while it restores, and reloads the settings even if the user changed mode meanwhile', async () => {
+    let finish!: (v: typeof restored) => void
+    api.restoreBackup.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    const onBusy = vi.fn()
+    const onRestored = renderPanel(false, vi.fn().mockResolvedValue(undefined), onBusy)
+    await choose()
+    await userEvent.click(await screen.findByRole('button', { name: 'Restore' }))
+    expect(onBusy).toHaveBeenLastCalledWith(true)
+    await userEvent.click(screen.getByRole('radio', { name: /Make a backup/ }))          // the panel alone lets it; the page does not
+    finish(restored)
+    await waitFor(() => expect(onRestored).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(onBusy).toHaveBeenLastCalledWith(false))
   })
 
   it('forgets the file when the user goes back to making a backup', async () => {

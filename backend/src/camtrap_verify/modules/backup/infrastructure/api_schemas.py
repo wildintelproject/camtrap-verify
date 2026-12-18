@@ -39,6 +39,7 @@ class BackupSessionAnswer(Answer):
     session_name: str
     exists: bool
     blocked: bool                    # a folder of that name is there and is not a session: it is not touched
+    invalid: bool                    # the session in the backup cannot be restored: the backup cannot
 
 
 class BackupContentsAnswer(Answer):

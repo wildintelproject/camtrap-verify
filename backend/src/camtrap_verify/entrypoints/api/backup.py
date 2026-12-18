@@ -7,6 +7,8 @@ from camtrap_verify.modules.backup.infrastructure.api_schemas import (
     BackupContentsAnswer, BackupFileRequest, RestorationAnswer, RestoreBackupRequest,
 )
 
+from camtrap_verify.shared.infrastructure import logging_setup
+
 router = APIRouter(prefix="/api/backup", tags=["backup"], route_class=DishkaSyncRoute)
 
 
@@ -26,4 +28,6 @@ def read_backup(req: BackupFileRequest, backup: FromDishka[BackupService]) -> di
 @router.post("/restore", response_model=RestorationAnswer, response_model_exclude_unset=True)
 def restore_backup(req: RestoreBackupRequest, backup: FromDishka[BackupService]) -> dict:
     """Put a backup back: what is missing is added, what is here is replaced only when asked."""
-    return backup.restore(req.zip_path, req.replace)
+    answer = backup.restore(req.zip_path, req.replace)
+    logging_setup.apply_level(logging_setup.effective_level())      # a log level that came back runs now, as when it is saved on the page
+    return answer

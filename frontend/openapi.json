@@ -83,6 +83,10 @@
             "title": "Folder",
             "type": "string"
           },
+          "invalid": {
+            "title": "Invalid",
+            "type": "boolean"
+          },
           "session_name": {
             "title": "Session Name",
             "type": "string"
@@ -92,7 +96,8 @@
           "folder",
           "session_name",
           "exists",
-          "blocked"
+          "blocked",
+          "invalid"
         ],
         "title": "BackupSessionAnswer",
         "type": "object"

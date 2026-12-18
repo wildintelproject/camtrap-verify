@@ -1231,6 +1231,8 @@ export interface components {
             exists: boolean;
             /** Folder */
             folder: string;
+            /** Invalid */
+            invalid: boolean;
             /** Session Name */
             session_name: string;
         } & {

@@ -8,8 +8,9 @@ type Mode = 'make' | 'restore'
 
 /** Makes a backup of the settings (and, if asked, of the review of the recent sessions) and puts one back. The look is the one of
  *  the other apps' Backup: first the choice between the two, as cards. ``disabled``: the page has changes that are not saved, which
- *  a restore would drop. */
-export default function BackupPanel({ disabled, onRestored }: { disabled: boolean; onRestored: () => Promise<void> }) {
+ *  a restore would drop. ``onBusy``: while a restore runs the page edits and switches nothing, so the settings it reloads afterwards
+ *  are not over something typed meanwhile. */
+export default function BackupPanel({ disabled, onRestored, onBusy }: { disabled: boolean; onRestored: () => Promise<void>; onBusy: (busy: boolean) => void }) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<Mode>('make')
   const [withSessions, setWithSessions] = useState(false)
@@ -49,16 +50,16 @@ export default function BackupPanel({ disabled, onRestored }: { disabled: boolea
     if (replace && !window.confirm(t('backup.confirm_replace', { settings: contents.settings.different, sessions: here }))) return
     submitting.current = true
     const mine = ++attempt.current
-    setBusy(true); setError(null)
+    setBusy(true); setError(null); onBusy(true)
     try {
       const answer = await api.restoreBackup(path, replace)
-      if (mine !== attempt.current) return
-      setDone(answer); setContents(null)
-      await onRestored()
+      await onRestored()                      // what was restored is on the page, whatever the user did meanwhile
+      if (mine === attempt.current) { setDone(answer); setContents(null) }
     } catch (e) {
       if (mine === attempt.current) setError(e instanceof Error ? e.message : t('backup.failed_restore'))
     } finally {
       submitting.current = false
+      onBusy(false)
       if (mine === attempt.current) setBusy(false)
     }
   }
@@ -66,6 +67,7 @@ export default function BackupPanel({ disabled, onRestored }: { disabled: boolea
   // the date of the manifest as a date, or nothing: it comes from the file
   const made = contents && contents.manifest.created_at ? new Date(contents.manifest.created_at) : null
   const holds = contents?.sessions.length ?? 0
+  const invalid = contents?.sessions.some((s) => s.invalid) ?? false
   return (
     <div className="space-y-5 pt-5">
       <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('backup.intro')}</p>
@@ -126,7 +128,7 @@ export default function BackupPanel({ disabled, onRestored }: { disabled: boolea
                         {contents.sessions.map((s) => (
                           <li key={s.folder}>
                             <span className="font-mono text-xs">{s.folder}</span>{s.session_name && ` — ${s.session_name}`}{' '}
-                            <span className={hintClass}>({s.blocked ? t('backup.blocked') : s.exists ? t('backup.exists') : t('backup.new')})</span>
+                            <span className={hintClass}>({s.invalid ? t('backup.invalid') : s.blocked ? t('backup.blocked') : s.exists ? t('backup.exists') : t('backup.new')})</span>
                           </li>
                         ))}
                       </ul>
@@ -136,9 +138,10 @@ export default function BackupPanel({ disabled, onRestored }: { disabled: boolea
               </div>
               <CheckOption label={t('backup.replace')} checked={replace} onChange={setReplace} />
               <p className={`${hintClass} -mt-2 px-8`}>{t('backup.replace_hint')}</p>
+              {invalid && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t('backup.invalid_alert')}</p>}
               {disabled && <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">{t('backup.unsaved')}</p>}
               <div>
-                <button type="button" className={btnPrimary} disabled={busy || disabled} onClick={() => void restore()}>
+                <button type="button" className={btnPrimary} disabled={busy || disabled || invalid} onClick={() => void restore()}>
                   {busy ? t('backup.restoring') : t('backup.restore_button')}
                 </button>
               </div>

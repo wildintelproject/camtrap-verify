@@ -13,7 +13,7 @@ It needs `PreferencesService` and `SessionService` (their domains only) and `Bac
 ## How it is made
 
 - `domain/` — the contract, the ports and the names of the files of a backup.
-- `application/use_cases.py` — `read` shows what is already here; `read` shows what is already here (and each setting with its value: a backup can name a Trapper server); `restore` checks every session before writing anything, then adds what is missing (and replaces what is here only when asked), lists the sessions that could not be written and adds the ones put back to the recent list.
+- `application/use_cases.py` — `read` shows what is already here, which sessions could not be restored and each setting with its value (a backup can name a Trapper server); `restore` checks every session before writing anything, then adds what is missing (and replaces what is here only when asked), lists the sessions that could not be written and adds the ones put back to the recent list.
 - `infrastructure/zip_archive.py` — the zip, built and read once into memory (names checked, sizes and counts limited, a damaged file is an answer, nothing extracted to a folder: what is checked is what is written); `api_schemas.py`.
 
 The web app reaches it at `/api/backup`; `entrypoints/wiring/backup.py` puts it together.

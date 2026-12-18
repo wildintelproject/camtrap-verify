@@ -55,11 +55,16 @@ def made(client, tmp_path, sessions=True, name="backup.zip") -> Path:
     return path
 
 
-def session_zip(config=None, manifest="a,b\n1,2\n", extra=None) -> bytes:
+def manifest_of(label: str = "m") -> str:
+    """A candidate manifest the app can open (it needs its ``ts`` column)."""
+    return f"ts,mediaID\n2025-11-01T00:00:00,{label}\n"
+
+
+def session_zip(config=None, manifest=None, extra=None) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as zf:
         zf.writestr("config.json", json.dumps(config if config is not None else {"session_name": "Fox"}))
-        zf.writestr("candidate_manifest.csv", manifest)
+        zf.writestr("candidate_manifest.csv", manifest if manifest is not None else manifest_of())
         for name, text in (extra or {}).items():
             zf.writestr(name, text)
     return buffer.getvalue()
@@ -464,13 +469,13 @@ def test_a_replace_keeps_where_the_data_is_on_this_computer_and_does_not_swap_th
                                                         "session_name": "here"}))
         (folder / "candidate_manifest.csv").write_text("here")
         return folder
-    theirs = session_zip({"camtrap_dir": "/other/data", "image_base_dir": "/other/photos", "dataset_fingerprint": "aaa", "session_name": "there"}, manifest="there")
+    theirs = session_zip({"camtrap_dir": "/other/data", "image_base_dir": "/other/photos", "dataset_fingerprint": "aaa", "session_name": "there"}, manifest=manifest_of("there"))
     path = backup_file(tmp_path, sessions={"fox": theirs})
 
     folder = here("aaa")                                                                                  # the same dataset
     assert client.post("/api/backup/restore", json={"zip_path": str(path), "replace": True}).json()["sessions"]["replaced"] == 1
     config = json.loads((folder / "config.json").read_text())
-    assert config["session_name"] == "there" and (folder / "candidate_manifest.csv").read_text() == "there"
+    assert config["session_name"] == "there" and (folder / "candidate_manifest.csv").read_text() == manifest_of("there")
     assert config["camtrap_dir"] == "/local/data" and config["image_base_dir"] == "/local/photos"         # where it is here stays
     assert config["session_dir"] == str(folder)
 
@@ -500,3 +505,90 @@ def test_a_swap_that_cannot_even_be_undone_keeps_what_is_left_of_the_old_state_a
     assert len(holders) == 1
     left = sorted(p.name for p in holders[0].iterdir()) + [n for n in ("config.json", "candidate_manifest.csv") if (dest / n).exists()]
     assert "config.json" in left and "candidate_manifest.csv" in left                                  # nothing of the old state is gone
+
+
+# ── What the second round found ──────────────────────────────────────────────
+
+def test_a_session_the_app_could_not_open_is_never_restored_and_never_replaces_one_that_works(client, tmp_path):
+    folder = settings.default_output_dir / "fox"
+    folder.mkdir(parents=True)
+    (folder / "config.json").write_text(json.dumps({"session_name": "mine"}))
+    (folder / "candidate_manifest.csv").write_text(manifest_of("mine"))
+    (folder / "rejected_media.json").write_text('["mine"]')
+    broken = session_zip(manifest="a,b\n1,2\n")                                     # no ts column: it cannot be opened
+    path = backup_file(tmp_path, sessions={"fox": broken})
+    shown = client.post("/api/backup/read", json={"zip_path": str(path)}).json()["sessions"][0]
+    assert shown["invalid"] is True
+    answer = client.post("/api/backup/restore", json={"zip_path": str(path), "replace": True})
+    assert answer.status_code == 400 and "candidate_manifest.csv" in answer.json()["detail"]
+    assert (folder / "rejected_media.json").read_text() == '["mine"]'                # what worked still does
+    assert client.post("/api/backup/read", json={"zip_path": str(backup_file(tmp_path, sessions={"ok": session_zip()}, name="ok.zip"))}).json()["sessions"][0]["invalid"] is False
+
+
+def test_a_restored_session_can_be_opened(client, camtrap_dir, tmp_path, monkeypatch):
+    a_session(client, camtrap_dir, tmp_path)
+    path = made(client, tmp_path)
+    another_computer(monkeypatch, tmp_path)
+    client.post("/api/backup/restore", json={"zip_path": str(path)})
+    folder = client.get("/api/session/recent").json()[0]["session_dir"]
+    assert client.post("/api/session/load", json={"session_dir": folder}).status_code == 200
+
+
+@pytest.mark.parametrize("local,theirs,kept", [("aaa", None, True), (None, "aaa", True), ("aaa", "bbb", True), ("aaa", "aaa", False), (None, None, False)])
+def test_a_replace_needs_the_fingerprints_to_agree_or_both_be_missing(client, tmp_path, local, theirs, kept):
+    folder = settings.default_output_dir / "fox"
+    folder.mkdir(parents=True)
+    (folder / "config.json").write_text(json.dumps({"session_name": "here", **({"dataset_fingerprint": local} if local else {})}))
+    (folder / "candidate_manifest.csv").write_text(manifest_of("here"))
+    config = {"session_name": "there", **({"dataset_fingerprint": theirs} if theirs else {})}
+    path = backup_file(tmp_path, sessions={"fox": session_zip(config)})
+    done = client.post("/api/backup/restore", json={"zip_path": str(path), "replace": True}).json()["sessions"]
+    saved = json.loads((folder / "config.json").read_text())
+    assert (done["kept"], done["replaced"]) == ((1, 0) if kept else (0, 1))
+    assert saved["session_name"] == ("here" if kept else "there")
+    assert saved.get("dataset_fingerprint") == local                                    # a replace never changes the dataset of a session
+
+
+def test_a_log_level_that_comes_back_runs_at_once(client, tmp_path, monkeypatch):
+    from camtrap_verify.shared.infrastructure import logging_setup
+    applied = []
+    monkeypatch.setattr(logging_setup, "apply_level", lambda level: applied.append(level))
+    path = backup_file(tmp_path, settings_={"log_level": "DEBUG"})
+    assert client.post("/api/backup/restore", json={"zip_path": str(path)}).status_code == 200
+    assert applied == [logging_setup.effective_level()] and client.get("/api/preferences").json()["log_level"] == "DEBUG"
+
+
+def test_deeply_nested_json_is_a_400_not_a_crash(client, tmp_path):
+    deep = "[" * 200_000
+    path = backup_file(tmp_path, raw={"manifest.json": deep, "settings.json": "{}"})
+    assert client.post("/api/backup/read", json={"zip_path": str(path)}).status_code == 400
+    nested = io.BytesIO()
+    with zipfile.ZipFile(nested, "w") as zf:
+        zf.writestr("config.json", deep)
+        zf.writestr("candidate_manifest.csv", manifest_of())
+    path = backup_file(tmp_path, sessions={"fox": nested.getvalue()}, name="deep.zip")
+    assert client.post("/api/backup/restore", json={"zip_path": str(path)}).status_code == 400
+
+
+def test_a_decision_file_in_capitals_travels_too(client, tmp_path):
+    path = backup_file(tmp_path, sessions={"fox": session_zip(extra={"decisions/a.CSV": "x\n1\n"})})
+    assert client.post("/api/backup/restore", json={"zip_path": str(path)}).status_code == 200
+    assert [p.name for p in (settings.default_output_dir / "fox" / "decisions").iterdir()] == ["a.CSV"]
+
+
+def test_a_backup_with_more_sessions_than_the_list_holds_keeps_the_first_ones_in_the_list(client, tmp_path):
+    from camtrap_verify.modules.sessions.domain.records import MAX_RECENT_SESSIONS
+    names = [f"s{i:02d}" for i in range(MAX_RECENT_SESSIONS + 4)]
+    path = backup_file(tmp_path, sessions={n: session_zip() for n in names})
+    assert client.post("/api/backup/restore", json={"zip_path": str(path)}).json()["sessions"]["added"] == len(names)
+    assert [Path(e["session_dir"]).name for e in client.get("/api/session/recent").json()] == names[:MAX_RECENT_SESSIONS]
+    assert all((settings.default_output_dir / n / "config.json").is_file() for n in names)            # all are on the disk
+
+
+def test_a_file_that_grows_after_it_was_looked_at_is_not_read_beyond_the_limit(client, tmp_path, monkeypatch):
+    from camtrap_verify.modules.backup.infrastructure import zip_archive
+    monkeypatch.setattr(zip_archive, "MAX_BYTES", 2000)
+    path = backup_file(tmp_path, settings_={"trapper_user": "x" * 5000})
+    assert path.stat().st_size > 2000
+    answer = client.post("/api/backup/read", json={"zip_path": str(path)})
+    assert answer.status_code == 400 and "demasiado grande" in answer.json()["detail"]
