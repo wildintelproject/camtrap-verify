@@ -2,18 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { api, type ConfigInfo, type LogInfo, type Preferences } from '../api'
+import BackupPanel from '../components/BackupPanel'
 import DirectoryPicker from '../components/DirectoryPicker'
 import { DOCS_URL } from '../components/Navbar'
 import OccasionLength from '../components/OccasionLength'
+import { btnPrimary, CheckOption, CheckOptionWithHint, GroupCard, hintClass, outlineBtn, RadioCards } from '../components/SettingsParts'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 
 // The look of wildintel-zooniverse's and wildintel-uploader's settings: a side menu, a card for each group of
 // settings, one Save for the whole page.
 
 const REPO_URL = 'https://github.com/wildintelproject/camtrap-verify'
-const hintClass = 'text-xs text-zinc-500 dark:text-zinc-400'
-const btnPrimary = 'px-6 py-2.5 text-sm bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
-const outlineBtn = 'inline-flex items-center justify-center px-4 py-2 text-sm rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
 const boxInput = 'block w-full bg-transparent text-base text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none py-0.5'
 
 /** The places the images and the data come from. Used: set up (the dot of its tab). */
@@ -37,7 +36,7 @@ const parametersValid = (p: Preferences) =>
 
 const LEVELS = ['ERROR', 'WARNING', 'INFO', 'DEBUG'] as const
 
-type SectionId = 'general' | 'sources' | 'defaults' | 'config'
+type SectionId = 'general' | 'sources' | 'defaults' | 'config' | 'backup'
 type SourceId = 'trapper' | 'local' | 'agouti'
 
 interface Props {
@@ -65,6 +64,7 @@ const GlobeIcon = () => (
 )
 const ChecklistIcon = () => <Icon><path d="m9 11 3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></Icon>
 const FileIcon = () => <Icon><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /></Icon>
+const ArchiveIcon = () => <Icon><rect x="2" y="3" width="20" height="5" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4" /></Icon>
 const DownloadIcon = () => <Icon><path d="M12 4v12M7 11l5 5 5-5M4 20h16" /></Icon>
 const BackIcon = () => <Icon><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></Icon>
 
@@ -73,25 +73,13 @@ const SECTIONS: { id: SectionId; icon: () => ReactNode }[] = [
   { id: 'sources', icon: GlobeIcon },
   { id: 'defaults', icon: ChecklistIcon },
   { id: 'config', icon: FileIcon },
+  { id: 'backup', icon: ArchiveIcon },
 ]
 
 /** What only Expert mode shows. */
 const EXPERT_ONLY: SectionId[] = ['config']
 
 // ── Pieces ───────────────────────────────────────────────────────────────
-
-/** A card of settings of its own, with its title and what it is for. */
-function GroupCard({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-label={title} className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-6 py-5 space-y-4">
-      <div>
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{title}</h2>
-        {description && <p className={`${hintClass} mt-1 leading-relaxed max-w-prose`}>{description}</p>}
-      </div>
-      {children}
-    </section>
-  )
-}
 
 /** A filled, rounded field with its label inside, above the value. */
 function BoxField({ label, children }: { label: string; children: ReactNode }) {
@@ -133,50 +121,6 @@ function NumberBox({ label, value, limits, step = 1, onChange, hint, whole }: {
       </label>
       {bad && <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1 px-1">{t(whole ? 'settings.defaults_whole' : 'settings.defaults_range', { min: limits[0], max: limits[1] })}</p>}
       {hint && !bad && <p className={`${hintClass} mt-1 px-1`}>{hint}</p>}
-    </div>
-  )
-}
-
-function CheckOptionWithHint({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div>
-      <CheckOption label={label} checked={checked} onChange={onChange} />
-      <p className={`${hintClass} ml-8`}>{hint}</p>
-    </div>
-  )
-}
-
-function CheckOption({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex items-center gap-3 cursor-pointer py-1">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="w-5 h-5 rounded-md accent-blue-600 cursor-pointer" />
-      <span className="text-base text-zinc-800 dark:text-zinc-200">{label}</span>
-    </label>
-  )
-}
-
-/** The options of a choice, as cards: the one chosen has the blue border. */
-function RadioCards<T extends string>({ label, value, options, onChange }: {
-  label: string; value: T; options: { value: T; label: string; hint: string }[]; onChange: (v: T) => void
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-         onKeyDown={(e) => {
-           // one stop of the Tab in the group, and the arrows move the choice, as radios do
-           const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
-           if (!step) return
-           e.preventDefault()
-           const next = (options.findIndex((o) => o.value === value) + step + options.length) % options.length
-           onChange(options[next].value)
-           e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus()
-         }}>
-      {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} tabIndex={value === o.value ? 0 : -1} onClick={() => onChange(o.value)}
-                className={`text-left rounded-xl px-4 py-3 border transition-colors ${value === o.value ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40' : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800'}`}>
-          <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{o.label}</span>
-          <span className={`block ${hintClass}`}>{o.hint}</span>
-        </button>
-      ))}
     </div>
   )
 }
@@ -696,9 +640,12 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
         {current === 'config' && (
           <ConfigsEditor onSwitched={reload} onBusy={setSwitching} onError={(message) => setStatus({ kind: 'error', message })} />
         )}
+        {draft && saved && current === 'backup' && (
+          <BackupPanel disabled={dirty} onRestored={reload} onBusy={setSwitching} />
+        )}
         {current === 'config' && status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 pt-3">{status.message}</p>}
 
-        {draft && current !== 'config' && (
+        {draft && current !== 'config' && current !== 'backup' && (
           <div className="flex items-center justify-end gap-4 pt-5 mt-2 border-t border-zinc-200 dark:border-zinc-800">
             {status.kind === 'error' && <p ref={note} tabIndex={-1} role="alert" className="text-sm text-red-600 dark:text-red-400 mr-auto outline-none">{status.message}</p>}
             {!parametersValid(draft) && <p className="text-sm text-red-600 dark:text-red-400 mr-auto">{t('settings.defaults_fix')}</p>}

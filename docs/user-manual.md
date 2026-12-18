@@ -213,6 +213,16 @@ A number out of its limits is marked in red and the page cannot be saved until i
 ![Settings — Config](./img/screenshots/settings-config.png)
 *Settings, Config section.*
 
+**Backup** — keep what you would hate to lose in a `.zip` file, and put it back from there: on this computer after a reinstall, or on another one. It has two choices, as cards:
+
+- **Make a backup** downloads the file. It holds your settings (not the folders, which belong to this computer, and never a password) and, if you tick **Include the review of the recent sessions**, the review of each of them: its candidates and your decisions. It never holds the photos or the CamtrapDP; the outputs are made again from the decisions. A backup is made only of what this application can put back: a session that cannot be read, that the application could not open again, that is larger than a backup holds (64 MiB of review) or that does not fit among the 200 a backup takes is left out of it. The page says which, and why, as soon as you tick the review of the sessions and before you download (the file notes it too, and the log), so a backup you made is always one you can restore and you know what it does not hold.
+- **Restore a backup**: choose the file with the picker and the page shows when it was made and what it holds before anything changes: each setting with its value and whether it is new, the same or different from yours (so you can see, for example, which Trapper server a backup would put in), and each session *already here*, *not here*, with a folder of that name in the way that is not a session (it is left alone), or *cannot be restored* (it is damaged or is not one the application can open: the backup is then not restored at all). **Restore** then adds what is missing and leaves the rest as it is. Tick **Replace what is already here too** (it asks you to confirm) and the backup wins: of a session only its review is replaced, so its folder, its photos and where its data is on this computer stay and its results are marked to be made again. What is replaced is lost, which is why it asks first. The session that is open, a session of another dataset (also when only one of the two says which dataset it is) and a folder that is not a session are never replaced. A file of the review that the backup does not hold is removed with the rest of that review, so that the review is the one of the backup. A summary says how many were added, replaced and left, and which sessions could not be written. A restored session joins the recent list (if it is full, the oldest ones you opened make room; of a backup that holds more sessions than the list does, the most recent ones are listed, and the others are in the output folder). A log level that comes back applies at once.
+
+A file that is not a backup, is damaged, is of a newer version of the application or holds a session that is not one is refused before anything is written. The restore is blocked while the settings page has changes you have not saved: save them first, because restoring would drop them.
+
+![Settings — Backup](./img/screenshots/settings-backup.png)
+*Settings, Backup section.*
+
 **Mode** (General) — *Normal* shows what most people need; *Expert* also shows the activity log and the Config section. It applies once saved.
 
 ---

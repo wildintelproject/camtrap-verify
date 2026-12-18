@@ -132,9 +132,15 @@ def settings_pages(page: Page, shots: Shots) -> None:
     page.get_by_role("button", name="Defaults").click()
     expect(page.get_by_role("region", name="Sampling")).to_be_visible()
     shots.save("settings-defaults")
+    page.get_by_role("button", name="Save", exact=True).click()          # nothing pending: the Backup page warns of unsaved changes
+    expect(page.get_by_role("button", name="Save", exact=True)).to_be_disabled()
     page.get_by_role("button", name="Config").click()
     expect(page.get_by_text("In use")).to_be_visible()
     shots.save("settings-config")
+    page.get_by_role("button", name="Backup", exact=True).click()
+    expect(page.get_by_role("heading", name="Backup", exact=True)).to_be_visible()
+    page.get_by_role("checkbox", name="Include the review of the recent sessions").check()
+    shots.save("settings-backup")
     page.get_by_role("button", name="Go to the welcome page").click()
     expect(button(page, "Start verifying")).to_be_visible()
 

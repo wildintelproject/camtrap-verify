@@ -6,6 +6,7 @@ import i18n from '../i18n'
 
 const api = vi.hoisted(() => ({
   getPreferences: vi.fn(), savePreferences: vi.fn(), configs: vi.fn(), addConfig: vi.fn(), activateConfig: vi.fn(), getLogInfo: vi.fn(), clearLog: vi.fn(), checkVersion: vi.fn(),
+  readBackup: vi.fn(), restoreBackup: vi.fn(), backupUrl: (withSessions: boolean) => `/api/backup?sessions=${withSessions}`,
 }))
 vi.mock('../api', () => ({ api }))
 vi.mock('../components/DirectoryPicker', () => ({
@@ -46,7 +47,7 @@ describe('the settings page', () => {
   it('has a General and a Sources section, General first, with a Back button', async () => {
     renderSettings()
     const nav = await screen.findByRole('navigation', { name: 'Sections' })
-    expect(within(nav).getByRole('button', { name: /Back/ })).toBeInTheDocument()
+    expect(within(nav).getByRole('button', { name: 'Back' })).toBeInTheDocument()
     expect(within(nav).getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('button', { name: 'Sources' })).toBeInTheDocument()
     expect(within(nav).queryByRole('button', { name: 'Trapper' })).toBeNull()
@@ -605,4 +606,56 @@ it('says it when the settings cannot be read', async () => {
   api.getPreferences.mockRejectedValue(new Error('no backend'))
   renderSettings()
   expect(await screen.findByRole('alert')).toHaveTextContent('no backend')
+})
+
+describe('the backup', () => {
+  it('has a Backup section in Normal mode too, with no Save bar of its own', async () => {
+    api.getPreferences.mockResolvedValue({ ...prefs, expert: false })
+    renderSettings()
+    const nav = await screen.findByRole('navigation', { name: 'Sections' })
+    expect(within(nav).queryByRole('button', { name: 'Config' })).toBeNull()
+    await userEvent.click(within(nav).getByRole('button', { name: 'Backup' }))
+    expect(await screen.findByRole('heading', { name: 'Backup' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download backup' })).toHaveAttribute('href', '/api/backup?sessions=false')
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  })
+
+  it('does not restore a backup over changes that are not saved, and reloads the settings after one is restored', async () => {
+    api.readBackup.mockResolvedValue({ manifest: { app: 'camtrap-verify', app_version: '1.0', created_at: '2026-12-18T10:00:00', version: 1 },
+                                       settings: { new: 1, same: 0, different: 0, ignored: 0, items: [{ key: 'trapper_user', value: 'me', state: 'new' }] }, sessions: [] })
+    api.restoreBackup.mockResolvedValue({ settings: { added: 1, replaced: 0, kept: 0, ignored: 0 }, sessions: { added: 0, replaced: 0, kept: 0, failed: [] } })
+    renderSettings()
+    const nav = await screen.findByRole('navigation', { name: 'Sections' })
+    const trapperUser = async () => {
+      await userEvent.click(within(nav).getByRole('button', { name: 'Sources' }))
+      return screen.findByLabelText('Username')
+    }
+    await userEvent.type(await trapperUser(), 'me')                                      // a change that is not saved
+    await userEvent.click(within(nav).getByRole('button', { name: 'Backup' }))
+    await userEvent.click(screen.getByRole('radio', { name: /Restore a backup/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Choose the backup…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'pick /picked' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not saved/)
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeDisabled()
+    await userEvent.click(within(nav).getByRole('button', { name: 'Sources' }))          // saved: the page has nothing pending
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.savePreferences).toHaveBeenCalled())
+    await userEvent.click(within(nav).getByRole('button', { name: 'Backup' }))
+    await userEvent.click(screen.getByRole('radio', { name: /Restore a backup/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Choose the backup…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'pick /picked' }))
+    const before = api.getPreferences.mock.calls.length
+    await userEvent.click(await screen.findByRole('button', { name: 'Restore' }))
+    await waitFor(() => expect(api.restoreBackup).toHaveBeenCalledWith('/picked', false))
+    await waitFor(() => expect(api.getPreferences.mock.calls.length).toBeGreaterThan(before))
+  })
+
+  it('offers no restore while the settings could not be read, because it could not tell what a restore would drop', async () => {
+    api.getPreferences.mockRejectedValue(new Error('no backend'))
+    renderSettings()
+    const nav = await screen.findByRole('navigation', { name: 'Sections' })
+    await userEvent.click(within(nav).getByRole('button', { name: 'Backup' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('no backend')
+    expect(screen.queryByRole('radio', { name: /Restore a backup/ })).toBeNull()
+  })
 })

@@ -172,6 +172,7 @@ def test_no_folder_but_those_of_the_architecture():
 # Which modules each one may ask. A new arrow is a decision to take: add it here knowingly — and never one that closes
 # a circle.
 MAY_USE: dict[str, set[str]] = {
+    "backup": {"preferences", "sessions"},
     "camtrapdp": set(),
     "files": {"camtrapdp"},
     "media": {"camtrapdp"},

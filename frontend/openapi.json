@@ -1,6 +1,132 @@
 {
   "components": {
     "schemas": {
+      "BackupContentsAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "manifest": {
+            "$ref": "#/components/schemas/BackupManifestAnswer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/BackupSessionAnswer"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SettingsComparisonAnswer"
+          }
+        },
+        "required": [
+          "manifest",
+          "settings",
+          "sessions"
+        ],
+        "title": "BackupContentsAnswer",
+        "type": "object"
+      },
+      "BackupFileRequest": {
+        "properties": {
+          "zip_path": {
+            "title": "Zip Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "zip_path"
+        ],
+        "title": "BackupFileRequest",
+        "type": "object"
+      },
+      "BackupManifestAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "app": {
+            "title": "App",
+            "type": "string"
+          },
+          "app_version": {
+            "title": "App Version",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "app",
+          "app_version",
+          "created_at",
+          "version"
+        ],
+        "title": "BackupManifestAnswer",
+        "type": "object"
+      },
+      "BackupPlanAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOutAnswer"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedSessionAnswer"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions",
+          "left_out"
+        ],
+        "title": "BackupPlanAnswer",
+        "type": "object"
+      },
+      "BackupSessionAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "blocked": {
+            "title": "Blocked",
+            "type": "boolean"
+          },
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "invalid": {
+            "title": "Invalid",
+            "type": "boolean"
+          },
+          "session_name": {
+            "title": "Session Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder",
+          "session_name",
+          "exists",
+          "blocked",
+          "invalid"
+        ],
+        "title": "BackupSessionAnswer",
+        "type": "object"
+      },
       "BrowseAnswer": {
         "additionalProperties": true,
         "properties": {
@@ -596,6 +722,25 @@
           "path"
         ],
         "title": "Entry",
+        "type": "object"
+      },
+      "FailedSessionAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder",
+          "error"
+        ],
+        "title": "FailedSessionAnswer",
         "type": "object"
       },
       "Frame": {
@@ -1245,6 +1390,25 @@
         "title": "LabelsRequest",
         "type": "object"
       },
+      "LeftOutAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder",
+          "reason"
+        ],
+        "title": "LeftOutAnswer",
+        "type": "object"
+      },
       "LoadSessionRequest": {
         "properties": {
           "session_dir": {
@@ -1617,6 +1781,38 @@
           "pending"
         ],
         "title": "PendingSettledAnswer",
+        "type": "object"
+      },
+      "PlannedSessionAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "session_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Name"
+          }
+        },
+        "required": [
+          "folder",
+          "session_name"
+        ],
+        "title": "PlannedSessionAnswer",
         "type": "object"
       },
       "PreferencesAnswer": {
@@ -2256,6 +2452,41 @@
         "title": "ReopenedAnswer",
         "type": "object"
       },
+      "RestorationAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "sessions": {
+            "$ref": "#/components/schemas/SessionsRestorationAnswer"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SettingsRestorationAnswer"
+          }
+        },
+        "required": [
+          "settings",
+          "sessions"
+        ],
+        "title": "RestorationAnswer",
+        "type": "object"
+      },
+      "RestoreBackupRequest": {
+        "properties": {
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          },
+          "zip_path": {
+            "title": "Zip Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "zip_path"
+        ],
+        "title": "RestoreBackupRequest",
+        "type": "object"
+      },
       "ResultsAnswer": {
         "additionalProperties": true,
         "properties": {
@@ -2761,6 +2992,141 @@
           "session_name"
         ],
         "title": "SessionNameAnswer",
+        "type": "object"
+      },
+      "SessionsRestorationAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/FailedSessionAnswer"
+            },
+            "title": "Failed",
+            "type": "array"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          },
+          "replaced": {
+            "title": "Replaced",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "replaced",
+          "kept",
+          "failed"
+        ],
+        "title": "SessionsRestorationAnswer",
+        "type": "object"
+      },
+      "SettingsComparisonAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "different": {
+            "title": "Different",
+            "type": "integer"
+          },
+          "ignored": {
+            "title": "Ignored",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsItemAnswer"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "new": {
+            "title": "New",
+            "type": "integer"
+          },
+          "same": {
+            "title": "Same",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "new",
+          "same",
+          "different",
+          "ignored",
+          "items"
+        ],
+        "title": "SettingsComparisonAnswer",
+        "type": "object"
+      },
+      "SettingsItemAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "state"
+        ],
+        "title": "SettingsItemAnswer",
+        "type": "object"
+      },
+      "SettingsRestorationAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "ignored": {
+            "title": "Ignored",
+            "type": "integer"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          },
+          "replaced": {
+            "title": "Replaced",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "replaced",
+          "kept",
+          "ignored"
+        ],
+        "title": "SettingsRestorationAnswer",
         "type": "object"
       },
       "SetupAnswer": {
@@ -3336,6 +3702,176 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/backup": {
+      "get": {
+        "description": "Download a backup: the settings and, with ``sessions``, the review state of the recent sessions.",
+        "operationId": "make_backup_api_backup_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sessions",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Sessions",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Backup",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/api/backup/plan": {
+      "get": {
+        "description": "What a backup made now would hold of the sessions and what it would leave out, and why. Nothing is written.",
+        "operationId": "plan_backup_api_backup_plan_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sessions",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Sessions",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupPlanAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan Backup",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/api/backup/read": {
+      "post": {
+        "description": "What a backup file holds and how much of it is already here. Nothing is written.",
+        "operationId": "read_backup_api_backup_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupFileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupContentsAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Backup",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/api/backup/restore": {
+      "post": {
+        "description": "Put a backup back: what is missing is added, what is here is replaced only when asked.",
+        "operationId": "restore_backup_api_backup_restore_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreBackupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestorationAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Backup",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
     "/api/convert/csv": {
       "post": {
         "description": "Convert any classifier CSV to CamtrapDP using user-supplied column mapping.",

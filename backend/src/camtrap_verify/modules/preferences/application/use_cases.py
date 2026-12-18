@@ -38,6 +38,7 @@ RANGES = {
     "min_score": (0.0, 1.0), "review_idle_seconds": (10, 3600),
 }
 MAX_TEXT = 120
+MAX_URL = 2048                  # a URL is not longer; and a backup of the settings must be able to hold what they hold
 
 
 def _kind_fits(key: str, value: object) -> bool:
@@ -59,6 +60,10 @@ def _without_login(url):
 
 def _valid(key: str, value: object) -> bool:
     if not _kind_fits(key, value):
+        return False
+    if key == "trapper_url" and len(value) > MAX_URL:        # type: ignore[arg-type]
+        return False
+    if key == "trapper_user" and len(value) > MAX_TEXT:      # type: ignore[arg-type]
         return False
     if key == "trapper_url":
         try:
@@ -105,6 +110,10 @@ class PreferencesUseCases(PreferencesService):
                 raise AppError(422, f"The preference {key} must be one of {', '.join(CHOICES[key])}")
             if key in RANGES and not RANGES[key][0] <= value <= RANGES[key][1]:
                 raise AppError(422, f"The preference {key} must be between {RANGES[key][0]} and {RANGES[key][1]}")
+            if key == "trapper_url" and len(value.strip()) > MAX_URL:
+                raise AppError(422, f"The Trapper URL must have at most {MAX_URL} characters")
+            if key == "trapper_user" and len(value.strip()) > MAX_TEXT:
+                raise AppError(422, f"The preference {key} must have at most {MAX_TEXT} characters")
             if key == "trapper_url":
                 try:
                     clean = _without_login(value.strip())
@@ -151,6 +160,42 @@ class PreferencesUseCases(PreferencesService):
     def _known(self, config_id: str) -> None:
         if config_id not in self._store.ids():
             raise AppError(404, f"There is no config {config_id!r}.")
+
+    # ── Backup ────────────────────────────────────────────────────────────────
+
+    def portable(self) -> dict:
+        saved = self._store.read()
+        return {key: self._clean(key, saved[key]) for key in DEFAULTS if key in saved and key not in PATH_KEYS and _valid(key, saved[key])}
+
+    def _plan(self, values: dict, saved: dict) -> tuple[dict[str, list[str]], dict]:
+        """Each value of a backup sorted: ``new``, ``same``, ``different`` or ``ignored`` (with the clean values)."""
+        plan: dict[str, list[str]] = {"new": [], "same": [], "different": [], "ignored": []}
+        clean: dict = {}
+        for key, value in values.items():
+            if key not in DEFAULTS or key in PATH_KEYS or not _valid(key, value):
+                plan["ignored"].append(key)
+                continue
+            clean[key] = self._clean(key, value)
+            if key not in saved or not _valid(key, saved[key]):
+                plan["new"].append(key)
+            else:
+                plan["same" if self._clean(key, saved[key]) == clean[key] else "different"].append(key)
+        return plan, clean
+
+    def compare(self, values: dict) -> dict:
+        plan, clean = self._plan(values, self._store.read())
+        items = [{"key": key, "value": clean[key], "state": state} for state in ("new", "different", "same") for key in plan[state]]
+        return {**{kind: len(keys) for kind, keys in plan.items()}, "items": items}
+
+    def restore(self, values: dict, replace: bool) -> dict:
+        config_id = self._store.active()
+        saved = self._store.read(config_id)
+        plan, clean = self._plan(values, saved)
+        take = plan["new"] + (plan["different"] if replace else [])
+        if take:
+            self._store.write({**saved, **{key: clean[key] for key in take}}, config_id)
+        left = len(plan["same"]) + (0 if replace else len(plan["different"]))
+        return {"added": len(plan["new"]), "replaced": len(plan["different"]) if replace else 0, "kept": left, "ignored": len(plan["ignored"])}
 
     def set_show_welcome(self, show: bool) -> dict:
         return self.update({"show_welcome": show})

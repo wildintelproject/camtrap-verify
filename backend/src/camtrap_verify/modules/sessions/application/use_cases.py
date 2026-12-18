@@ -11,12 +11,14 @@ import pandas as pd
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
 from camtrap_verify.modules.media.domain.paths import is_remote_path
 from camtrap_verify.modules.media.domain.ports import MediaService
-from camtrap_verify.modules.sessions.domain.ports import SessionService, SessionStore
+from camtrap_verify.modules.sessions.domain.ports import SessionArchive, SessionExport, SessionLeftOut, SessionService, SessionStore
 from camtrap_verify.modules.sessions.domain.records import (
     DEFAULT_CLASSIFIED_BY,
     MAX_RECENT_SESSIONS,
     clean_session_name,
+    folder_name_of,
     folders_of,
+    is_folder_name,
 )
 from camtrap_verify.shared.errors import AppError
 from camtrap_verify.shared.tables import Tables
@@ -362,3 +364,70 @@ class SessionUseCases(SessionService):
             self._store.remove_folder(dest)
             raise AppError(400, "El ZIP contiene una sesión que no se puede abrir (el candidate_manifest.csv no es válido).")
         return dest
+
+    # ── Backup ────────────────────────────────────────────────────────────
+
+    def export_recent(self) -> SessionExport:
+        archives: list[SessionArchive] = []
+        left_out: list[SessionLeftOut] = []
+        taken: set[str] = set()
+        for entry in self.recent():
+            session_dir = Path(entry["session_dir"])
+            folder = self._unused(folder_name_of(session_dir.name), taken)
+            try:
+                data = self._store.export_zip(session_dir)
+            except (AppError, OSError):
+                logger.warning("A session left out of the backup, it cannot be read: %s", session_dir, exc_info=True)
+                left_out.append(SessionLeftOut(folder, "unreadable"))
+                continue
+            taken.add(folder.lower())
+            archives.append(SessionArchive(folder, entry["session_name"], data))
+        return SessionExport(archives, left_out)
+
+    @staticmethod
+    def _unused(name: str, taken: set[str]) -> str:
+        candidate, number = name, 1
+        while candidate.lower() in taken:
+            number += 1
+            candidate = f"{name[:100 - len(str(number)) - 1]}-{number}"
+        return candidate
+
+    def check_zip(self, data: bytes) -> None:
+        self._store.check_zip(data)
+
+    def session_folder_state(self, folder: str) -> str:
+        if not is_folder_name(folder):
+            return "other"
+        return self._store.folder_state(self.default_output_dir() / folder)
+
+    @staticmethod
+    def _same_folder(left: Path, right: Path) -> bool:
+        """The same folder, whatever the way it is named (a link, a ``.`` in the path, another case on a system that ignores it)."""
+        try:
+            return left.resolve() == right.resolve()
+        except (OSError, RuntimeError):
+            return os.path.normcase(str(left)) == os.path.normcase(str(right))
+
+    def restore_session(self, folder: str, data: bytes, replace: bool) -> str:
+        if not is_folder_name(folder):
+            raise AppError(400, "El nombre de la carpeta de la sesión no es válido.")
+        dest = self.default_output_dir() / folder
+        active = self.state.get("session_dir")
+        if replace and active is not None and self._same_folder(Path(active), dest):
+            return "kept"                          # the session that is open is not swapped under the user
+        return self._store.restore_zip(data, dest, replace)
+
+    def remember_restored(self, folders: list[str]) -> None:
+        out = self.default_output_dir()
+        previous = self._store.read_recent()
+        known = {os.path.normcase(e["session_dir"]) for e in previous}
+        now = datetime.now().isoformat()
+        fresh = []
+        for folder in folders:
+            path = str(out / folder)
+            if is_folder_name(folder) and os.path.normcase(path) not in known:
+                known.add(os.path.normcase(path))
+                fresh.append({"session_dir": path, "last_opened": now})
+        if fresh:
+            fresh = fresh[:MAX_RECENT_SESSIONS]            # a backup lists the most recent first: if it holds more than the list does, those stay
+            self._store.write_recent(previous[:MAX_RECENT_SESSIONS - len(fresh)] + fresh)

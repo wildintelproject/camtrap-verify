@@ -3,6 +3,7 @@ from functools import cache
 
 from dishka import Container, make_container
 
+from camtrap_verify.entrypoints.wiring.backup import BackupProvider
 from camtrap_verify.entrypoints.wiring.camtrapdp import CamtrapProvider
 from camtrap_verify.entrypoints.wiring.files import FilesProvider
 from camtrap_verify.entrypoints.wiring.media import MediaProvider
@@ -19,6 +20,7 @@ from camtrap_verify.entrypoints.wiring.workflow import WorkflowProvider
 def make_app_container() -> Container:
     """A container of its own, with no session loaded."""
     return make_container(
+        BackupProvider(),
         CamtrapProvider(),
         FilesProvider(),
         MediaProvider(),

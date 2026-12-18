@@ -9,7 +9,7 @@ import pandas as pd
 
 from camtrap_verify.modules.sessions.domain.records import folders_of
 from camtrap_verify.modules.sessions.domain.ports import SessionStore
-from camtrap_verify.modules.sessions.infrastructure.transfer import export_zip, extract_zip
+from camtrap_verify.modules.sessions.infrastructure.transfer import MANIFEST_OPTIONS, check_zip, export_zip, extract_zip, folder_state, restore_zip
 from camtrap_verify.shared.infrastructure.file_tables import FileTables
 from camtrap_verify.shared.tables import Tables
 
@@ -43,8 +43,7 @@ class SessionFolders(SessionStore):
         return (folders_of(session_dir)["manifest"]).exists()
 
     def read_manifest(self, session_dir: Path) -> pd.DataFrame:
-        return pd.read_csv(folders_of(session_dir)["manifest"], dtype={"mediaID": str, "observationID": str},
-                           parse_dates=["ts"])
+        return pd.read_csv(folders_of(session_dir)["manifest"], **MANIFEST_OPTIONS)
 
     def read_rejected(self, session_dir: Path) -> set[str]:
         f = folders_of(session_dir)["rejected"]
@@ -88,6 +87,15 @@ class SessionFolders(SessionStore):
 
     def extract_zip(self, zip_path: str, output_dir: Path) -> Path:
         return extract_zip(zip_path, output_dir)
+
+    def check_zip(self, data: bytes) -> None:
+        check_zip(data)
+
+    def folder_state(self, folder: Path) -> str:
+        return folder_state(folder)
+
+    def restore_zip(self, data: bytes, dest: Path, replace: bool) -> str:
+        return restore_zip(data, dest, replace)
 
     def remove_folder(self, folder: Path) -> None:
         shutil.rmtree(folder, ignore_errors=True)
