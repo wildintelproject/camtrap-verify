@@ -31,10 +31,19 @@
     "new_session": "Nowa sesja",
     "start": "Rozpocznij weryfikację →",
     "recent_sessions": "Ostatnie sesje",
-    "recent_untitled": "Sesja bez gatunków"
+    "recent_untitled": "Sesja bez gatunków",
+    "tool_of_pre": "Narzędzie projektu",
+    "tool_of_post": "",
+    "hide": "Nie pokazuj tej strony ponownie",
+    "hide_error": "Nie udało się zapisać ustawienia."
   },
   "setup": {
-    "steps": ["Źródło", "Gatunki", "Okres", "Parametry"],
+    "steps": [
+      "Źródło",
+      "Gatunki",
+      "Okres",
+      "Parametry"
+    ],
     "back": "← Wstecz",
     "back_welcome": "← Strona główna",
     "next": "Dalej →",
@@ -193,7 +202,8 @@
     "mc_dataset_title": "Połączony zbiór danych",
     "mc_dataset_desc": "Klasyfikatory zostały połączone w ten CamtrapDP. Sprawdź tylko, gdzie są zdjęcia: okres badań, okazje próbkowania i zdarzenia detekcji pochodzą z połączenia.",
     "mc_sampling_summary": "Ustalone przez połączenie klasyfikatorów: okres badań od {{start}} do {{end}}, okazje próbkowania po {{duration}} i zdarzenia detekcji ze zdjęć oddalonych o najwyżej {{gap}} s. Aby je zmienić, połącz klasyfikatory ponownie.",
-    "reset_min_score_by_species": "Użyj progu ogólnego dla wszystkich"
+    "reset_min_score_by_species": "Użyj progu ogólnego dla wszystkich",
+    "page_description": "Wybierz dane do weryfikacji, gatunki, okres badania i parametry próbkowania."
   },
   "index": {
     "title": "Weryfikacja wykryć",
@@ -345,10 +355,22 @@
     ],
     "concepts_title": "Kluczowe pojęcia",
     "concepts": [
-      { "term": "Okazja próbkowania", "def": "Okno czasowe N dni na lokalizację. Wszystkie zdjęcia z tego samego stanowiska w tym oknie tworzą jedną okazję." },
-      { "term": "Zdarzenie detekcji", "def": "Grupa zdjęć wykonanych w tej samej lokalizacji z odstępem mniejszym niż N sekund (skonfigurowanym w 'Przerwa między zdarzeniami detekcji')." },
-      { "term": "Runda", "def": "W każdej rundzie wyświetlane jest zdarzenie detekcji z najwyższą ufnością, które nie zostało jeszcze przejrzane dla każdej okazji. Jeśli zostanie odrzucone w rundzie 1, w rundzie 2 pojawi się następne zdarzenie detekcji." },
-      { "term": "Ufność", "def": "Maksymalne prawdopodobieństwo klasyfikacji wszystkich zdjęć w zdarzeniu detekcji, przypisane przez model AI." }
+      {
+        "term": "Okazja próbkowania",
+        "def": "Okno czasowe N dni na lokalizację. Wszystkie zdjęcia z tego samego stanowiska w tym oknie tworzą jedną okazję."
+      },
+      {
+        "term": "Zdarzenie detekcji",
+        "def": "Grupa zdjęć wykonanych w tej samej lokalizacji z odstępem mniejszym niż N sekund (skonfigurowanym w 'Przerwa między zdarzeniami detekcji')."
+      },
+      {
+        "term": "Runda",
+        "def": "W każdej rundzie wyświetlane jest zdarzenie detekcji z najwyższą ufnością, które nie zostało jeszcze przejrzane dla każdej okazji. Jeśli zostanie odrzucone w rundzie 1, w rundzie 2 pojawi się następne zdarzenie detekcji."
+      },
+      {
+        "term": "Ufność",
+        "def": "Maksymalne prawdopodobieństwo klasyfikacji wszystkich zdjęć w zdarzeniu detekcji, przypisane przez model AI."
+      }
     ],
     "decisions_title": "Decyzje",
     "decisions_body": "Potwierdzenie oznacza, że gatunek jest obecny w tej okazji i lokalizacji. Odrzucenie oznacza, że wykrycie jest błędne. Okazja zamyka się, gdy tylko jedno zdarzenie detekcji zostanie potwierdzone."
@@ -446,9 +468,10 @@
     "pending_title": "{{n}} okazji nadal czeka na ocenę eksperta"
   },
   "footer": {
-    "copyright": "© {{year}} <a href='https://wildintel.eu/' target='_blank' rel='noopener noreferrer' style='color:inherit;text-decoration:underline'>WildINTEL</a>. Wszelkie prawa zastrzeżone.",
     "website": "Strona WildINTEL",
-    "github": "Repozytorium na GitHub"
+    "github": "Projekt WildINTEL na GitHubie",
+    "bluesky": "WildINTEL na Bluesky",
+    "facebook": "WildINTEL na Facebooku"
   },
   "classified_by": {
     "label": "Sklasyfikowane przez",
@@ -637,5 +660,20 @@
     "unit": "Jednostka",
     "unit_days": "dni",
     "unit_hours": "godziny"
+  },
+  "navbar": {
+    "home": "Przejdź do strony powitalnej",
+    "help": "Pomoc",
+    "helpTitle": "Otwórz dokumentację",
+    "language": "Język",
+    "languages": "Języki",
+    "toLight": "Przełącz na jasny motyw",
+    "toDark": "Przełącz na ciemny motyw",
+    "youAreHere": "Jesteś tutaj",
+    "welcome": "Powitanie",
+    "setup": "Nowa sesja",
+    "species": "Gatunki",
+    "gallery": "Przegląd",
+    "results": "Wyniki"
   }
 }

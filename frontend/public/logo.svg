@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="CamTrap Verify">
+  <rect width="512" height="512" rx="112" fill="#092822"/>
+  <g fill="none" stroke="#08c17b" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="96" y="160" width="320" height="224" rx="40" stroke-width="22"/>
+    <path d="M200 160l22-40h68l22 40" stroke-width="22"/>
+    <circle cx="256" cy="272" r="62" stroke-width="22"/>
+    <path d="M232 274l18 18 34-38" stroke-width="20" stroke="#4dff5e"/>
+  </g>
+</svg>

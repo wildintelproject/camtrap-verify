@@ -215,6 +215,12 @@ export const api = {
   getRecentSessions: () =>
     req<RecentSession[]>('/api/session/recent'),
 
+  getPreferences: () =>
+    req<{ show_welcome: boolean }>('/api/preferences'),
+
+  setShowWelcome: (show: boolean) =>
+    post<{ show_welcome: boolean }>('/api/preferences/show-welcome', { show_welcome: show }),
+
   trapperLogin: (url: string, username: string, password: string, verifySsl = true) =>
     post<{ ok: boolean; base_url: string; research_projects_count: number }>(
       '/api/trapper/login', { url, username, password, verify_ssl: verifySsl },

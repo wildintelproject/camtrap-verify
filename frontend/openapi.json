@@ -1533,6 +1533,20 @@
         "title": "PendingSettledAnswer",
         "type": "object"
       },
+      "PreferencesAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "show_welcome": {
+            "title": "Show Welcome",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "show_welcome"
+        ],
+        "title": "PreferencesAnswer",
+        "type": "object"
+      },
       "ProgressAnswer": {
         "additionalProperties": true,
         "properties": {
@@ -2516,6 +2530,19 @@
           "study_end"
         ],
         "title": "SetupRequest",
+        "type": "object"
+      },
+      "ShowWelcomeRequest": {
+        "properties": {
+          "show_welcome": {
+            "title": "Show Welcome",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "show_welcome"
+        ],
+        "title": "ShowWelcomeRequest",
         "type": "object"
       },
       "SpeciesCounts": {
@@ -3833,6 +3860,68 @@
         "summary": "Open Folder",
         "tags": [
           "results"
+        ]
+      }
+    },
+    "/api/preferences": {
+      "get": {
+        "operationId": "get_preferences_api_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Preferences",
+        "tags": [
+          "preferences"
+        ]
+      }
+    },
+    "/api/preferences/show-welcome": {
+      "post": {
+        "operationId": "set_show_welcome_api_preferences_show_welcome_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowWelcomeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Show Welcome",
+        "tags": [
+          "preferences"
         ]
       }
     },

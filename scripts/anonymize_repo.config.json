@@ -62,6 +62,9 @@
     { "old": "wildintel-project", "new": "anon-project" },
     { "old": "wildintel-publisher", "new": "anon-publisher" },
     { "old": "      link: https://github.com/wildintelproject\n      name: WildINTEL on GitHub", "new": "      link: https://example.com/anon-org\n      name: Project on GitHub" },
+    { "old": "https://bsky.app/profile/wildintel.bsky.social", "new": "https://bsky.app/profile/anon-project.example" },
+    { "old": "https://www.facebook.com/people/WildIntel/61556603674655/", "new": "https://www.facebook.com/people/AnonProject/0/" },
+    { "old": "https://github.com/wildintelproject", "new": "https://github.com/anon-org" },
 
     { "_section": "brand / product name (no brackets/braces -- those break as bare YAML scalars, e.g. 'name: [PROJECT] website' parses as a flow sequence). Filename rules must come before the generic 'WildINTEL' rule below, since it's a substring of 'WildINTEL_onlyCircle_25.png' and would otherwise mangle it first, leaving the specific rule nothing to match." },
     { "old": "wildIntel_logo.webp", "new": "project_logo.webp" },

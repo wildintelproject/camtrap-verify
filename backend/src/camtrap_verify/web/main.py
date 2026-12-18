@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from camtrap_verify.entrypoints.api import (
-    convert, cross, decisions, fs, health, media, multiclassifier, results, session, species, trapper,
+    convert, cross, decisions, fs, health, media, multiclassifier, preferences, results, session, species, trapper,
 )
 from camtrap_verify.entrypoints.wiring.container import app_container
 from camtrap_verify.modules.sessions.domain.ports import SessionService
@@ -55,7 +55,7 @@ def create_app(container: Container) -> FastAPI:
     # cookie (#156). The CORS middleware is added before it, so a refusal carries no CORS headers.
     app.add_exception_handler(AppError, _app_error)
     app.add_middleware(LocalAccess, allowed_hosts=settings.allowed_hosts)
-    for module in (health, fs, session, species, decisions, media, results, trapper, convert, multiclassifier, cross):
+    for module in (health, fs, session, species, decisions, media, results, trapper, convert, multiclassifier, cross, preferences):
         app.include_router(module.router)
     setup_dishka(container, app)
 

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
+import { PAGE_CLASS, PageTitle } from '../components/PageBar'
+import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import type { OccupancyRow } from '../types'
 import { formatP, formatPsi } from '../utils/occupancy'
 import { anyCutoff } from '../utils/minScore'
@@ -86,6 +88,7 @@ interface Results {
 export default function ResultsPage() {
   const navigate = useNavigate()
   const { t } = useTranslation()
+  usePageTrail({ title: t('navbar.results'), parents: [{ label: t('navbar.species'), onClick: () => navigate('/species') }], icon: TRAIL_ICONS.results })
   const [results, setResults] = useState<Results | null>(null)
   const [occupancy, setOccupancy] = useState<OccupancyRow[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -346,10 +349,12 @@ export default function ResultsPage() {
   const cardHeader = 'px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 font-medium text-sm text-zinc-700 dark:text-zinc-300'
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-4">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-2xl font-semibold mb-0">{t('results.title')}</h2>
-        <button
+    <div className={PAGE_CLASS}>
+      <PageTitle
+        title={t('results.title')}
+        description={<span dangerouslySetInnerHTML={{ __html: t('results.subtitle') }} />}
+        actions={
+          <button
             className="px-4 py-1.5 text-sm rounded transition-colors bg-zinc-700 text-white hover:bg-zinc-600 flex items-center gap-1.5"
             onClick={() => navigate('/species')}
           >
@@ -358,9 +363,8 @@ export default function ResultsPage() {
             </svg>
             {t('gallery.back')}
           </button>
-      </div>
-      <p className="text-zinc-500 dark:text-zinc-400 mb-4 text-sm"
-        dangerouslySetInnerHTML={{ __html: t('results.subtitle') }} />
+        }
+      />
 
       {(results.added ?? 0) > 0 && (
         <div className="px-4 py-3 rounded bg-sky-50 dark:bg-sky-950 border border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-300 text-sm mb-4" data-testid="added-notice">

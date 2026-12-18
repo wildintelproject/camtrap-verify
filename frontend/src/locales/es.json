@@ -31,10 +31,19 @@
     "new_session": "Nueva sesión",
     "start": "Comenzar a validar →",
     "recent_sessions": "Sesiones recientes",
-    "recent_untitled": "Sesión sin especies"
+    "recent_untitled": "Sesión sin especies",
+    "tool_of_pre": "Una herramienta del proyecto",
+    "tool_of_post": "",
+    "hide": "No volver a mostrar esta página",
+    "hide_error": "No se pudo guardar el ajuste."
   },
   "setup": {
-    "steps": ["Origen", "Especies", "Período", "Parámetros"],
+    "steps": [
+      "Origen",
+      "Especies",
+      "Período",
+      "Parámetros"
+    ],
     "back": "← Anterior",
     "back_welcome": "← Bienvenida",
     "next": "Siguiente →",
@@ -193,7 +202,8 @@
     "mc_dataset_title": "Conjunto combinado",
     "mc_dataset_desc": "Los clasificadores se han combinado en este CamtrapDP. Solo comprueba dónde están las fotos: el periodo de estudio, las ocasiones de muestreo y los eventos de detección vienen de la combinación.",
     "mc_sampling_summary": "Fijado por la combinación de clasificadores: periodo de estudio del {{start}} al {{end}}, ocasiones de muestreo de {{duration}} y eventos de detección formados por fotos separadas como máximo {{gap}} s. Para cambiarlos, vuelve a combinar los clasificadores.",
-    "reset_min_score_by_species": "Usar el umbral general para todas"
+    "reset_min_score_by_species": "Usar el umbral general para todas",
+    "page_description": "Elige los datos a verificar, las especies, el periodo de estudio y los parámetros de muestreo."
   },
   "index": {
     "title": "Verificación de detecciones",
@@ -341,10 +351,22 @@
     ],
     "concepts_title": "Conceptos clave",
     "concepts": [
-      { "term": "Ocasión de muestreo", "def": "Ventana temporal de N días por localización. Todas las imágenes de un mismo sitio dentro de esa ventana forman una ocasión." },
-      { "term": "Evento de detección", "def": "Grupo de imágenes tomadas en la misma localización con menos de N segundos de diferencia entre ellas (configurado en 'Gap entre eventos de detección')." },
-      { "term": "Ronda", "def": "En cada ronda se muestra el evento de detección con mayor confianza aún no revisado de cada ocasión. Si se rechaza en la ronda 1, en la ronda 2 aparece el siguiente evento de detección con menos confianza." },
-      { "term": "Confianza", "def": "Probabilidad máxima de clasificación entre todas las imágenes de un evento de detección, según el modelo de IA." }
+      {
+        "term": "Ocasión de muestreo",
+        "def": "Ventana temporal de N días por localización. Todas las imágenes de un mismo sitio dentro de esa ventana forman una ocasión."
+      },
+      {
+        "term": "Evento de detección",
+        "def": "Grupo de imágenes tomadas en la misma localización con menos de N segundos de diferencia entre ellas (configurado en 'Gap entre eventos de detección')."
+      },
+      {
+        "term": "Ronda",
+        "def": "En cada ronda se muestra el evento de detección con mayor confianza aún no revisado de cada ocasión. Si se rechaza en la ronda 1, en la ronda 2 aparece el siguiente evento de detección con menos confianza."
+      },
+      {
+        "term": "Confianza",
+        "def": "Probabilidad máxima de clasificación entre todas las imágenes de un evento de detección, según el modelo de IA."
+      }
     ],
     "decisions_title": "Decisiones",
     "decisions_body": "Confirmar significa que la especie está presente en esa ocasión y localización. Rechazar significa que la detección es incorrecta. Una ocasión se cierra en cuanto se confirma un evento de detección."
@@ -442,9 +464,10 @@
     "pending_title": "{{n}} ocasiones siguen pendientes de experto"
   },
   "footer": {
-    "copyright": "© {{year}} <a href='https://wildintel.eu/' target='_blank' rel='noopener noreferrer' style='color:inherit;text-decoration:underline'>WildINTEL</a>. Todos los derechos reservados.",
-    "website": "Web de WildINTEL",
-    "github": "Repositorio en GitHub"
+    "website": "Sitio web de WildINTEL",
+    "github": "Proyecto WildINTEL en GitHub",
+    "bluesky": "WildINTEL en Bluesky",
+    "facebook": "WildINTEL en Facebook"
   },
   "classified_by": {
     "label": "Clasificado por",
@@ -627,5 +650,20 @@
     "unit": "Unidad",
     "unit_days": "días",
     "unit_hours": "horas"
+  },
+  "navbar": {
+    "home": "Ir a la página de bienvenida",
+    "help": "Ayuda",
+    "helpTitle": "Abrir la documentación",
+    "language": "Idioma",
+    "languages": "Idiomas",
+    "toLight": "Cambiar al tema claro",
+    "toDark": "Cambiar al tema oscuro",
+    "youAreHere": "Estás aquí",
+    "welcome": "Bienvenida",
+    "setup": "Nueva sesión",
+    "species": "Especies",
+    "gallery": "Revisión",
+    "results": "Resultados"
   }
 }

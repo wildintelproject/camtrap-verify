@@ -31,10 +31,19 @@
     "new_session": "Neue Sitzung",
     "start": "Überprüfung starten →",
     "recent_sessions": "Letzte Sitzungen",
-    "recent_untitled": "Sitzung ohne Arten"
+    "recent_untitled": "Sitzung ohne Arten",
+    "tool_of_pre": "Ein Werkzeug des",
+    "tool_of_post": "Projekts",
+    "hide": "Diese Seite nicht mehr anzeigen",
+    "hide_error": "Die Einstellung konnte nicht gespeichert werden."
   },
   "setup": {
-    "steps": ["Quelle", "Arten", "Zeitraum", "Parameter"],
+    "steps": [
+      "Quelle",
+      "Arten",
+      "Zeitraum",
+      "Parameter"
+    ],
     "back": "← Zurück",
     "back_welcome": "← Startseite",
     "next": "Weiter →",
@@ -193,7 +202,8 @@
     "mc_dataset_title": "Kombinierter Datensatz",
     "mc_dataset_desc": "Die Klassifizierer wurden zu diesem CamtrapDP kombiniert. Prüfen Sie nur, wo die Fotos liegen: Untersuchungszeitraum, Erfassungsperioden und Detektionsereignisse stammen aus der Kombination.",
     "mc_sampling_summary": "Durch die Kombination der Klassifizierer festgelegt: Untersuchungszeitraum vom {{start}} bis {{end}}, Erfassungsperioden von {{duration}} und Detektionsereignisse aus Fotos mit höchstens {{gap}} s Abstand. Um sie zu ändern, die Klassifizierer erneut kombinieren.",
-    "reset_min_score_by_species": "Allgemeinen Schwellenwert für alle verwenden"
+    "reset_min_score_by_species": "Allgemeinen Schwellenwert für alle verwenden",
+    "page_description": "Wählen Sie die zu prüfenden Daten, die Arten, den Studienzeitraum und die Stichprobenparameter."
   },
   "index": {
     "title": "Erkennungsüberprüfung",
@@ -341,10 +351,22 @@
     ],
     "concepts_title": "Schlüsselkonzepte",
     "concepts": [
-      { "term": "Stichprobenanlass", "def": "Ein N-Tage-Zeitfenster pro Standort. Alle Bilder desselben Standorts innerhalb dieses Fensters bilden einen Anlass." },
-      { "term": "Detektionsereignis", "def": "Eine Gruppe von Bildern, die am selben Standort mit weniger als N Sekunden Abstand aufgenommen wurden (konfiguriert unter 'Pause zwischen Detektionsereignissen')." },
-      { "term": "Runde", "def": "In jeder Runde wird das Detektionsereignis mit der höchsten Konfidenz angezeigt, das noch nicht für jeden Anlass überprüft wurde. Bei Ablehnung in Runde 1 erscheint das nächste Detektionsereignis in Runde 2." },
-      { "term": "Konfidenz", "def": "Die maximale Klassifizierungswahrscheinlichkeit aller Bilder eines Detektionsereignisses, wie vom KI-Modell zugewiesen." }
+      {
+        "term": "Stichprobenanlass",
+        "def": "Ein N-Tage-Zeitfenster pro Standort. Alle Bilder desselben Standorts innerhalb dieses Fensters bilden einen Anlass."
+      },
+      {
+        "term": "Detektionsereignis",
+        "def": "Eine Gruppe von Bildern, die am selben Standort mit weniger als N Sekunden Abstand aufgenommen wurden (konfiguriert unter 'Pause zwischen Detektionsereignissen')."
+      },
+      {
+        "term": "Runde",
+        "def": "In jeder Runde wird das Detektionsereignis mit der höchsten Konfidenz angezeigt, das noch nicht für jeden Anlass überprüft wurde. Bei Ablehnung in Runde 1 erscheint das nächste Detektionsereignis in Runde 2."
+      },
+      {
+        "term": "Konfidenz",
+        "def": "Die maximale Klassifizierungswahrscheinlichkeit aller Bilder eines Detektionsereignisses, wie vom KI-Modell zugewiesen."
+      }
     ],
     "decisions_title": "Entscheidungen",
     "decisions_body": "Bestätigen bedeutet, dass die Art bei diesem Anlass und an diesem Standort vorhanden ist. Ablehnen bedeutet, dass die Detektion falsch ist. Ein Anlass schließt sich, sobald ein Detektionsereignis bestätigt wird."
@@ -442,9 +464,10 @@
     "pending_title": "{{n}} Stichprobenanlässe sind noch zur Expertenprüfung offen"
   },
   "footer": {
-    "copyright": "© {{year}} <a href='https://wildintel.eu/' target='_blank' rel='noopener noreferrer' style='color:inherit;text-decoration:underline'>WildINTEL</a>. Alle Rechte vorbehalten.",
     "website": "WildINTEL-Website",
-    "github": "GitHub-Repository"
+    "github": "WildINTEL-Projekt auf GitHub",
+    "bluesky": "WildINTEL auf Bluesky",
+    "facebook": "WildINTEL auf Facebook"
   },
   "classified_by": {
     "label": "Klassifiziert von",
@@ -627,5 +650,20 @@
     "unit": "Einheit",
     "unit_days": "Tage",
     "unit_hours": "Stunden"
+  },
+  "navbar": {
+    "home": "Zur Startseite",
+    "help": "Hilfe",
+    "helpTitle": "Dokumentation öffnen",
+    "language": "Sprache",
+    "languages": "Sprachen",
+    "toLight": "Zum hellen Design wechseln",
+    "toDark": "Zum dunklen Design wechseln",
+    "youAreHere": "Sie sind hier",
+    "welcome": "Willkommen",
+    "setup": "Neue Sitzung",
+    "species": "Arten",
+    "gallery": "Prüfung",
+    "results": "Ergebnisse"
   }
 }

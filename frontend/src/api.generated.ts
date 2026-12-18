@@ -380,6 +380,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preferences */
+        get: operations["get_preferences_api_preferences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/preferences/show-welcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Show Welcome */
+        post: operations["set_show_welcome_api_preferences_show_welcome_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/proxy-image": {
         parameters: {
             query?: never;
@@ -1526,6 +1560,13 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** PreferencesAnswer */
+        PreferencesAnswer: {
+            /** Show Welcome */
+            show_welcome: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /** ProgressAnswer */
         ProgressAnswer: {
             progress: components["schemas"]["SavedProgress"] | null;
@@ -1985,6 +2026,11 @@ export interface components {
              * @default 100000
              */
             total_iterations: number;
+        };
+        /** ShowWelcomeRequest */
+        ShowWelcomeRequest: {
+            /** Show Welcome */
+            show_welcome: boolean;
         };
         /** SpeciesCounts */
         SpeciesCounts: {
@@ -2765,6 +2811,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpenFolderAnswer"];
+                };
+            };
+        };
+    };
+    get_preferences_api_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesAnswer"];
+                };
+            };
+        };
+    };
+    set_show_welcome_api_preferences_show_welcome_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShowWelcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

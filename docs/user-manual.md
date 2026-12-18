@@ -155,16 +155,20 @@ If the page says **"This page was not opened by the app"**, it was opened withou
 
 ## 4. Welcome Screen
 
-When you open the application, you will see the **Welcome Screen**. Which buttons appear depends on your session state, not a fixed set of three:
+When you open the application, you will see the **Welcome Screen**: the logo of the application, *A tool of the WildINTEL project*, a short description and four key points. Which buttons appear depends on your session state, not a fixed set of three:
 
-![Welcome screen](./img/user_manual/welcome-screen.png)
+![Welcome screen](./img/screenshots/welcome.png)
 *The Welcome Screen. The exact buttons shown depend on whether a session is currently active and whether you have session history.*
+
+Every page has the same header — the WildINTEL mark, the logo of the application (it brings you back to this page), its name and version, and the path to the page you are on, with the current page highlighted — and the same footer, with the links to the project's website, GitHub, Bluesky and Facebook. At the right of the header are **Help**, the **language** and the **light / dark theme**.
 
 | Button | When it appears | Description |
 |---|---|---|
 | **Continue previous session →** | Only if a session is currently active | Resumes the session you were last working on. Shows a progress summary below the button (e.g. *3 species · 12/40 occasions reviewed · 30%*). |
 | **Open a specific session…** | Always | Opens a file browser so you can load any existing session folder. |
 | **Start verifying →** / **New session** | Always — the label depends on state | Starts the Setup Wizard to configure a session. Reads **Start verifying →** if no session is currently active, or **New session** if one is (to start a fresh one alongside it). |
+
+Tick **Do not show this page again** and the application opens straight on what comes after it — the session you left, or a new one. The tick is kept on your computer; to turn the page back on, press the logo of the application (it always opens the Welcome Screen) and untick it.
 
 Below the buttons, a **Recent sessions** list appears if you have previously opened sessions on record, letting you jump back into any of them directly — independently of whether a session is active right now.
 
@@ -177,7 +181,7 @@ The Setup Wizard guides you through four steps. A step indicator at the top show
 ![Setup wizard — step indicator](./img/user_manual/setup-steps.png)
 *Step indicator showing the four stages: Source · Species · Period · Parameters.*
 
-You can navigate between steps using the **← Back** and **Next →** buttons, or return to the Welcome Screen with **← Welcome**.
+You can navigate between steps using the **← Back** and **Next →** buttons, or return to the Welcome Screen with **← Welcome** or with the logo of the application.
 
 ### Step 1 — Source
 

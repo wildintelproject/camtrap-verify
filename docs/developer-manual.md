@@ -349,11 +349,17 @@ The frontend is a **React 19 SPA** built with Vite, TypeScript and TailwindCSS.
 ### Routing
 
 ```
-/              → SetupPage   (welcome screen + 4-step wizard)
+/              → the welcome page, or what comes after it when the user turned it off (the preference `show_welcome`)
+/welcome       → WelcomePage (logo, key points, continue / open / import / new session, recent sessions)
+/setup         → SetupPage   (4-step wizard)
 /species       → IndexPage   (species grid)
 /gallery/:sp   → GalleryPage (image review for species :sp)
 /results       → ResultsPage
 ```
+
+### The shell
+
+The header (`Navbar.tsx`), the footer (`Footer.tsx`), the title of a page (`PageBar.tsx`: `PageTitle`, `PAGE_CLASS`) and the path shown in the header (`Trail.tsx`: a page says where it is with `usePageTrail`) follow the other WildINTEL apps (wildintel-uploader, wildintel-zooniverse). The welcome page can be turned off: the preference `show_welcome` is kept by the `preferences` module (`preferences.json` in the app's folder, `/api/preferences`). Every text is in the four languages (`frontend/src/locales/`); `scripts/anonymize_repo.py` replaces the project's links and name in the header and the footer.
 
 ### Key dependencies
 

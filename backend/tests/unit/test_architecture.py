@@ -176,6 +176,7 @@ MAY_USE: dict[str, set[str]] = {
     "files": {"camtrapdp"},
     "media": {"camtrapdp"},
     "multiclassifier": {"camtrapdp"},
+    "preferences": set(),
     "results": {"camtrapdp", "review", "sessions"},
     "review": {"camtrapdp", "media", "sessions"},
     "sessions": {"camtrapdp", "media"},
