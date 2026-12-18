@@ -674,6 +674,26 @@
     "setup": "Nowa sesja",
     "species": "Gatunki",
     "gallery": "Przegląd",
-    "results": "Wyniki"
+    "results": "Wyniki",
+    "settings": "Ustawienia"
+  },
+  "settings": {
+    "title": "Ustawienia",
+    "description": "To, co aplikacja zapamiętuje między uruchomieniami, na tym komputerze.",
+    "sections": "Sekcje",
+    "section_general": "Ogólne",
+    "section_trapper": "Trapper",
+    "language": "Język",
+    "language_hint": "Język interfejsu; działa od razu.",
+    "output_dir": "Folder nowych sesji",
+    "output_dir_hint": "Gdzie przechowywane są sesje, połączone zbiory danych i pakiety pobrane z Trappera. Puste: własny folder aplikacji (Dokumenty/camtrap_verify).",
+    "show_welcome": "Pokazuj stronę powitalną przy uruchomieniu aplikacji",
+    "show_welcome_hint": "Po wyłączeniu aplikacja otwiera ostatnią sesję lub nową. Logo zawsze przywraca stronę powitalną.",
+    "trapper_intro": "Serwer Trapper Twojego projektu. Formularz konfiguracji jest nim wstępnie wypełniony.",
+    "trapper_password_hint": "Hasło nigdy nie jest zapisywane: wpisujesz je podczas testu połączenia.",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…",
+    "saved": "Ustawienia zapisane.",
+    "discard": "Odrzuć zmiany"
   }
 }

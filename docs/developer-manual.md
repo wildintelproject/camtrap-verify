@@ -359,7 +359,7 @@ The frontend is a **React 19 SPA** built with Vite, TypeScript and TailwindCSS.
 
 ### The shell
 
-The header (`Navbar.tsx`), the footer (`Footer.tsx`), the title of a page (`PageBar.tsx`: `PageTitle`, `PAGE_CLASS`) and the path shown in the header (`Trail.tsx`: a page says where it is with `usePageTrail`) follow the other WildINTEL apps (wildintel-uploader, wildintel-zooniverse). The welcome page can be turned off: the preference `show_welcome` is kept by the `preferences` module (`preferences.json` in the app's folder, `/api/preferences`). Every text is in the four languages (`frontend/src/locales/`); `scripts/anonymize_repo.py` replaces the project's links and name in the header and the footer.
+The header (`Navbar.tsx`), the footer (`Footer.tsx`), the title of a page (`PageBar.tsx`: `PageTitle`, `PAGE_CLASS`) and the path shown in the header (`Trail.tsx`: a page says where it is with `usePageTrail`) follow the other WildINTEL apps (wildintel-uploader, wildintel-zooniverse). What the settings page (`SettingsPage.tsx`, sections General and Trapper) keeps is the `preferences` module's: `preferences.json` in the app's folder (`/api/preferences`; the welcome page, the folder of new sessions, and the Trapper URL, user and certificate option — never the password). `entrypoints/wiring/preferences.py` gives the sessions and the Trapper imports the folder the user chose. Every text is in the four languages (`frontend/src/locales/`); `scripts/anonymize_repo.py` replaces the project's links and name in the header and the footer.
 
 ### Key dependencies
 

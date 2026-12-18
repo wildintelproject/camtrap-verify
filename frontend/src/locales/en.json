@@ -664,6 +664,26 @@
     "setup": "New session",
     "species": "Species",
     "gallery": "Review",
-    "results": "Results"
+    "results": "Results",
+    "settings": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "What the application keeps between runs, on this computer.",
+    "sections": "Sections",
+    "section_general": "General",
+    "section_trapper": "Trapper",
+    "language": "Language",
+    "language_hint": "The language of the interface; it applies at once.",
+    "output_dir": "Folder for new sessions",
+    "output_dir_hint": "Where the sessions, the combined datasets and the packages downloaded from Trapper are kept. Empty: the application's own folder (Documents/camtrap_verify).",
+    "show_welcome": "Show the welcome page when the application starts",
+    "show_welcome_hint": "Turned off, the application opens on the session you left, or on a new one. The logo always brings the welcome page back.",
+    "trapper_intro": "The Trapper server of your project. The setup form comes filled in with these.",
+    "trapper_password_hint": "The password is never kept: you type it when you test the connection.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Settings saved.",
+    "discard": "Discard changes"
   }
 }

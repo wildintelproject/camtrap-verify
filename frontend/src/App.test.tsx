@@ -12,6 +12,7 @@ vi.mock('./pages/SetupPage', () => ({ default: () => <p>the setup</p> }))
 vi.mock('./pages/GalleryPage', () => ({ default: () => <p>gallery</p> }))
 vi.mock('./pages/IndexPage', () => ({ default: () => <p>index</p> }))
 vi.mock('./pages/ResultsPage', () => ({ default: () => <p>results</p> }))
+vi.mock('./pages/SettingsPage', () => ({ default: () => <p>the settings</p> }))
 
 import App from './App'
 
@@ -35,6 +36,7 @@ describe('the shell', () => {
     expect(screen.getByRole('link', { name: /Help/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Language' })).toBeInTheDocument()
     expect(screen.getByTitle('Switch to light theme')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
     for (const name of ['WildINTEL project on GitHub', 'WildINTEL on Bluesky', 'WildINTEL on Facebook', 'WildINTEL website']) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument()
     }
@@ -82,5 +84,13 @@ describe('the shell', () => {
     await screen.findByText('the welcome page')
     act(() => { window.dispatchEvent(new Event('camtrap-access-refused')) })
     expect(await screen.findByRole('alert')).toHaveTextContent('no la abrió la aplicación')
+  })
+
+  it('opens the settings from the header', async () => {
+    render(<App />)
+    await screen.findByText('the welcome page')
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(await screen.findByText('the settings')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-pressed', 'true')
   })
 })

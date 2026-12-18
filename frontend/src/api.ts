@@ -18,6 +18,15 @@ export function reportAccessRefused(body: string): void {
   } catch { /* not JSON */ }
 }
 
+/** What the settings page keeps between runs. The Trapper password is never kept. */
+export interface Preferences {
+  show_welcome: boolean
+  output_dir: string
+  trapper_url: string
+  trapper_user: string
+  trapper_verify_ssl: boolean
+}
+
 /** An error answered by the backend: ``status`` is its HTTP status, ``message`` what it said and ``code``, when
  *  it has one, which case it is (``ssl_certificate``: the certificate of a Trapper server cannot be verified). */
 export class ApiError extends Error {
@@ -216,10 +225,13 @@ export const api = {
     req<RecentSession[]>('/api/session/recent'),
 
   getPreferences: () =>
-    req<{ show_welcome: boolean }>('/api/preferences'),
+    req<Preferences>('/api/preferences'),
+
+  savePreferences: (changes: Partial<Preferences>) =>
+    post<Preferences>('/api/preferences', changes),
 
   setShowWelcome: (show: boolean) =>
-    post<{ show_welcome: boolean }>('/api/preferences/show-welcome', { show_welcome: show }),
+    post<Preferences>('/api/preferences/show-welcome', { show_welcome: show }),
 
   trapperLogin: (url: string, username: string, password: string, verifySsl = true) =>
     post<{ ok: boolean; base_url: string; research_projects_count: number }>(

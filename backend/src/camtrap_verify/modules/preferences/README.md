@@ -1,10 +1,10 @@
 # preferences
 
-What the user chose to keep between runs of the app: for now, whether the welcome page opens first.
+What the user chose to keep between runs of the app (the settings page): whether the welcome page opens first, where new sessions are kept and the Trapper server, user and certificate option. The Trapper password is never kept.
 
 ## Its contract
 
-`PreferencesService` (`domain/ports.py`): `get`, `set_show_welcome`.
+`PreferencesService` (`domain/ports.py`): `get`, `update`, `set_show_welcome`.
 
 It needs `PreferencesStore` from outside.
 

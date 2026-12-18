@@ -664,6 +664,26 @@
     "setup": "Neue Sitzung",
     "species": "Arten",
     "gallery": "Prüfung",
-    "results": "Ergebnisse"
+    "results": "Ergebnisse",
+    "settings": "Einstellungen"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "description": "Was die Anwendung zwischen den Starts auf diesem Computer speichert.",
+    "sections": "Bereiche",
+    "section_general": "Allgemein",
+    "section_trapper": "Trapper",
+    "language": "Sprache",
+    "language_hint": "Die Sprache der Oberfläche; sie gilt sofort.",
+    "output_dir": "Ordner für neue Sitzungen",
+    "output_dir_hint": "Wo die Sitzungen, die kombinierten Datensätze und die aus Trapper geladenen Pakete liegen. Leer: der eigene Ordner der Anwendung (Dokumente/camtrap_verify).",
+    "show_welcome": "Willkommensseite beim Start der Anwendung anzeigen",
+    "show_welcome_hint": "Ausgeschaltet öffnet die Anwendung die zuletzt verwendete oder eine neue Sitzung. Das Logo bringt die Willkommensseite immer zurück.",
+    "trapper_intro": "Der Trapper-Server Ihres Projekts. Das Einrichtungsformular ist damit vorausgefüllt.",
+    "trapper_password_hint": "Das Passwort wird nie gespeichert: Sie geben es beim Testen der Verbindung ein.",
+    "save": "Speichern",
+    "saving": "Speichern…",
+    "saved": "Einstellungen gespeichert.",
+    "discard": "Änderungen verwerfen"
   }
 }

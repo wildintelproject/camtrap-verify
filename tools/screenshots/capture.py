@@ -116,10 +116,25 @@ def trapper_form(page: Page, shots: Shots) -> None:
     expect(page.get_by_text("Local filesystem")).to_be_visible()
 
 
+def settings_pages(page: Page, shots: Shots) -> None:
+    """The settings page, General and Trapper, from the header; then back to the welcome page by the logo."""
+    page.get_by_role("button", name="Settings").click()
+    expect(page.get_by_role("heading", name="Settings")).to_be_visible()
+    page.wait_for_timeout(600)
+    shots.save("settings-general")
+    page.get_by_role("button", name="Trapper").click()
+    page.get_by_label("Trapper URL").fill("https://trapper.example.org")
+    page.get_by_label("Username").fill("volunteer")
+    shots.save("settings-trapper")
+    page.get_by_role("button", name="Go to the welcome page").click()
+    expect(button(page, "Start verifying")).to_be_visible()
+
+
 def walk(page: Page, shots: Shots, data: Path) -> None:
     """From the welcome screen to a verified session."""
     expect(button(page, "Start verifying")).to_be_visible()
     shots.save("welcome")
+    settings_pages(page, shots)
     button(page, "Start verifying").click()
     shots.save("setup-step1-source")
     trapper_form(page, shots)

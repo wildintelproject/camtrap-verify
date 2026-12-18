@@ -6,7 +6,7 @@ import i18n from '../i18n'
 
 const api = vi.hoisted(() => ({
   getState: vi.fn(), getRecentSessions: vi.fn(), getSpecies: vi.fn(), renameSession: vi.fn(), loadSession: vi.fn(),
-  mcDefaults: vi.fn(), trapperLogin: vi.fn(), trapperResearchProjects: vi.fn(), trapperClassificationProjects: vi.fn(),
+  mcDefaults: vi.fn(), getPreferences: vi.fn(), trapperLogin: vi.fn(), trapperResearchProjects: vi.fn(), trapperClassificationProjects: vi.fn(),
 }))
 const ApiError = vi.hoisted(() => class extends Error {
   status: number
@@ -29,6 +29,7 @@ beforeEach(async () => {
   api.getRecentSessions.mockResolvedValue(recent)
   api.getSpecies.mockResolvedValue([])
   api.mcDefaults.mockResolvedValue({ output_dir: '/out/conversions' })
+  api.getPreferences.mockResolvedValue({ show_welcome: true, output_dir: '', trapper_url: '', trapper_user: '', trapper_verify_ssl: true })
 })
 
 function renderSetup() {
@@ -141,5 +142,15 @@ describe('Trapper connection', () => {
     await openTrapper()
     await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
     expect(await screen.findByText('Credenciales incorrectas')).toBeInTheDocument()
+  })
+
+  it('comes filled in with the Trapper server, the user and the certificate option of the settings, but not a password', async () => {
+    api.getPreferences.mockResolvedValue({ show_welcome: true, output_dir: '', trapper_url: 'https://saved.example', trapper_user: 'saved-user', trapper_verify_ssl: false })
+    renderSetup()
+    await userEvent.click(await screen.findByRole('button', { name: /Trapper instance/ }))
+    expect(await screen.findByPlaceholderText('https://trapper.example.com')).toHaveValue('https://saved.example')
+    expect(screen.getByPlaceholderText('username')).toHaveValue('saved-user')
+    expect(screen.getByRole('switch', { name: /self-signed certificate/ })).toHaveAttribute('aria-checked', 'true')
+    expect((document.querySelector('input[type="password"]') as HTMLInputElement).value).toBe('')
   })
 })

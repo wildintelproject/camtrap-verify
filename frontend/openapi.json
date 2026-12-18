@@ -1536,15 +1536,97 @@
       "PreferencesAnswer": {
         "additionalProperties": true,
         "properties": {
+          "output_dir": {
+            "title": "Output Dir",
+            "type": "string"
+          },
           "show_welcome": {
             "title": "Show Welcome",
+            "type": "boolean"
+          },
+          "trapper_url": {
+            "title": "Trapper Url",
+            "type": "string"
+          },
+          "trapper_user": {
+            "title": "Trapper User",
+            "type": "string"
+          },
+          "trapper_verify_ssl": {
+            "title": "Trapper Verify Ssl",
             "type": "boolean"
           }
         },
         "required": [
-          "show_welcome"
+          "show_welcome",
+          "output_dir",
+          "trapper_url",
+          "trapper_user",
+          "trapper_verify_ssl"
         ],
         "title": "PreferencesAnswer",
+        "type": "object"
+      },
+      "PreferencesRequest": {
+        "description": "Only what is sent changes.",
+        "properties": {
+          "output_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Dir"
+          },
+          "show_welcome": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Welcome"
+          },
+          "trapper_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trapper Url"
+          },
+          "trapper_user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trapper User"
+          },
+          "trapper_verify_ssl": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trapper Verify Ssl"
+          }
+        },
+        "title": "PreferencesRequest",
         "type": "object"
       },
       "ProgressAnswer": {
@@ -3879,6 +3961,45 @@
           }
         },
         "summary": "Get Preferences",
+        "tags": [
+          "preferences"
+        ]
+      },
+      "post": {
+        "operationId": "update_preferences_api_preferences_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Preferences",
         "tags": [
           "preferences"
         ]

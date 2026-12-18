@@ -9,6 +9,9 @@ interface Props {
   version: string | null
   /** Back to the welcome page: what clicking the app's logo does. */
   onHome: () => void
+  /** Opens the settings page. */
+  onOpenSettings: () => void
+  settingsOpen: boolean
 }
 
 /** The published documentation (docs/, see mkdocs.yml's site_url). */
@@ -16,7 +19,7 @@ export const DOCS_URL = 'https://wildintelproject.github.io/camtrap-verify/'
 
 const btnOutline = 'px-3 py-1.5 text-sm border border-zinc-300 dark:border-zinc-600 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors'
 
-export default function Navbar({ version, onHome }: Props) {
+export default function Navbar({ version, onHome, onOpenSettings, settingsOpen }: Props) {
   const { t } = useTranslation()
   const trail = useCurrentTrail()
   const [dark, setDark] = useState(true)
@@ -75,6 +78,13 @@ export default function Navbar({ version, onHome }: Props) {
             ? {t('navbar.help')}
           </a>
           <LanguageButton />
+          <button
+            className={`${btnOutline} ${settingsOpen ? 'bg-zinc-100 dark:bg-zinc-800' : ''}`}
+            title={t('navbar.settings')} aria-label={t('navbar.settings')} aria-pressed={settingsOpen}
+            onClick={onOpenSettings}
+          >
+            ⚙️
+          </button>
           <button
             className={btnOutline}
             title={dark ? t('navbar.toLight') : t('navbar.toDark')}

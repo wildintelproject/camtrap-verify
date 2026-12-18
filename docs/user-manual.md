@@ -172,6 +172,21 @@ Tick **Do not show this page again** and the application opens straight on what 
 
 Below the buttons, a **Recent sessions** list appears if you have previously opened sessions on record, letting you jump back into any of them directly — independently of whether a session is active right now.
 
+### Settings
+
+The **⚙️** button of the header opens the **Settings**, kept on your computer between runs. They have two sections:
+
+![Settings — General](./img/screenshots/settings-general.png)
+*Settings, General section.*
+
+- **General** — the **language** of the interface (it applies at once), the **folder for new sessions** (where the sessions, the combined datasets and the packages downloaded from Trapper are kept; empty means the application's own folder, `Documents/camtrap_verify`) and whether the **welcome page is shown** when the application starts.
+- **Trapper** — the server **URL**, your **username** and whether the server uses a **self-signed certificate**. The Trapper form of the setup wizard comes filled in with them. **The password is never kept**: you type it each time you test the connection.
+
+![Settings — Trapper](./img/screenshots/settings-trapper.png)
+*Settings, Trapper section.*
+
+Press **Save** to keep a change, or **Discard changes** to go back to what was saved.
+
 ---
 
 ## 5. Setup Wizard

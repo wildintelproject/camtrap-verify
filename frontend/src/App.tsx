@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
@@ -9,6 +9,7 @@ import { TrailProvider } from './components/Trail'
 import GalleryPage from './pages/GalleryPage'
 import IndexPage from './pages/IndexPage'
 import ResultsPage from './pages/ResultsPage'
+import SettingsPage from './pages/SettingsPage'
 import SetupPage from './pages/SetupPage'
 import WelcomePage from './pages/WelcomePage'
 import { ACCESS_REFUSED, api, wasAccessRefused } from './api'
@@ -25,6 +26,7 @@ export default function App() {
 
 function Shell() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { t } = useTranslation()
   const [ready, setReady] = useState<boolean | null>(null)
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
@@ -88,7 +90,7 @@ function Shell() {
   return (
     <TrailProvider onHome={goHome}>
       <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-        <Navbar version={currentVersion} onHome={goHome} />
+        <Navbar version={currentVersion} onHome={goHome} onOpenSettings={() => navigate('/settings')} settingsOpen={pathname === '/settings'} />
         {backendDown && <ConnectionBanner />}
         {accessRefused && !backendDown && (
           <div role="alert" className="bg-amber-50 dark:bg-amber-900/30 border-b border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-sm text-center py-2 px-4">
@@ -108,6 +110,7 @@ function Shell() {
             <Route path="/welcome" element={
               <WelcomePage ready={ready} onSetup={() => setReady(true)} hidden={welcomeHidden} onHiddenChange={setWelcomeHidden} />
             } />
+            <Route path="/settings" element={<SettingsPage onWelcomeHiddenChange={setWelcomeHidden} />} />
             <Route path="/setup" element={<SetupPage onSetup={() => setReady(true)} />} />
             <Route path="/species"
               element={ready ? <IndexPage /> : <Navigate to="/welcome" replace />}

@@ -98,6 +98,15 @@ export default function SetupPage({ onSetup }: Props) {
   const [imageCheck, setImageCheck] = useState<{ total: number; missing: number; permission_denied: number; ambiguous: { fileName: string }[] } | null>(null)
   const [checkingImages, setCheckingImages] = useState(false)
 
+  // The Trapper form comes filled in with what the settings keep (never the password).
+  useEffect(() => {
+    api.getPreferences().then((p) => {
+      setTrapperForm((f) => ({
+        ...f, url: f.url || p.trapper_url, user: f.user || p.trapper_user, verifySsl: p.trapper_verify_ssl,
+      }))
+    }).catch(() => {})
+  }, [])
+
   useEffect(() => {
     api.getState().then((s) => {
       if (s.config) {

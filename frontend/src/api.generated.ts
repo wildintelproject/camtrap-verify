@@ -390,7 +390,8 @@ export interface paths {
         /** Get Preferences */
         get: operations["get_preferences_api_preferences_get"];
         put?: never;
-        post?: never;
+        /** Update Preferences */
+        post: operations["update_preferences_api_preferences_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1562,10 +1563,34 @@ export interface components {
         };
         /** PreferencesAnswer */
         PreferencesAnswer: {
+            /** Output Dir */
+            output_dir: string;
             /** Show Welcome */
             show_welcome: boolean;
+            /** Trapper Url */
+            trapper_url: string;
+            /** Trapper User */
+            trapper_user: string;
+            /** Trapper Verify Ssl */
+            trapper_verify_ssl: boolean;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * PreferencesRequest
+         * @description Only what is sent changes.
+         */
+        PreferencesRequest: {
+            /** Output Dir */
+            output_dir?: string | null;
+            /** Show Welcome */
+            show_welcome?: boolean | null;
+            /** Trapper Url */
+            trapper_url?: string | null;
+            /** Trapper User */
+            trapper_user?: string | null;
+            /** Trapper Verify Ssl */
+            trapper_verify_ssl?: boolean | null;
         };
         /** ProgressAnswer */
         ProgressAnswer: {
@@ -2831,6 +2856,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreferencesAnswer"];
+                };
+            };
+        };
+    };
+    update_preferences_api_preferences_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

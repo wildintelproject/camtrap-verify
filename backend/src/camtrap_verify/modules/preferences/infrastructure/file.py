@@ -24,4 +24,4 @@ class PreferencesFile(PreferencesStore):
 
     def write(self, preferences: dict) -> None:
         self._app_dir().mkdir(parents=True, exist_ok=True)
-        self._file().write_text(json.dumps(preferences), encoding="utf-8")
+        self._file().write_text(json.dumps(preferences, indent=2), encoding="utf-8")
