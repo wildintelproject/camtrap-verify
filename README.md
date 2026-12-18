@@ -50,7 +50,7 @@ Once the review is complete, **CamTrap Verify** exports a verified CamtrapDP pac
 ## 📋 Requirements
 
 - Python 3.13+ with [uv](https://github.com/astral-sh/uv)
-- Node.js 22 (LTS) / npm 10+
+- Node.js 24 (LTS) / npm 10+
 - Docker + Compose (production only)
 
 ## 📚 Documentation
