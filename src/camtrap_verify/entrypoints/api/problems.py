@@ -275,7 +275,7 @@ def _as_problem_media(schema: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(operation, dict):           # a path item may also hold ``parameters``, ``summary``…
                 continue
             for response in operation.get("responses", {}).values():
-                content = response.get("content", {}) if isinstance(response, dict) else {}
+                content = (response.get("content") if isinstance(response, dict) else None) or {}
                 said = content.get("application/json", {}).get("schema", {})
                 if str(said.get("$ref", "")).rsplit("/", 1)[-1] in ("Problem", "Problem-Output"):
                     moved = content.pop("application/json")

@@ -163,6 +163,8 @@ def test_the_openapi_says_every_route_can_answer_a_problem_and_in_its_media_type
     assert set(schema["components"]["schemas"]["FieldProblem"]["properties"]) == {"type", "loc", "msg"}
     for path, methods in schema["paths"].items():
         for method, operation in methods.items():
+            if not isinstance(operation, dict):                              # a path item may hold more than operations
+                continue
             assert {"4XX", "422", "5XX"} <= set(operation["responses"]), f"{method.upper()} {path}"
             for status in ("4XX", "422", "5XX"):
                 content = operation["responses"][status]["content"]
@@ -213,6 +215,7 @@ def test_the_media_type_is_moved_only_where_the_problem_is_said_and_whatever_a_p
     assert "content" not in done["404"] and list(done["422"]["content"]) == ["application/problem+json"]
     assert done["409"]["content"] == {"application/problem+json": {"schema": {"type": "object"}}}      # what the route says of its own is kept
     assert problems._as_problem_media(copy.deepcopy(schema)) == schema      # again: nothing changes
+    assert problems._as_problem_media({"paths": {"/y": {"get": {"responses": {"200": {"content": None}}}}}})        # a null content is left alone
 
 
 def test_every_code_of_the_errors_has_its_kind_and_no_kind_is_of_a_code_that_does_not_exist():
