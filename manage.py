@@ -9,6 +9,7 @@ Uso:
     uv run cli backend docs pdf
     uv run cli frontend dev [--port 5173]
     uv run cli frontend test
+    uv run cli frontend types
     uv run cli frontend docs serve
     uv run cli frontend docs build
     uv run cli frontend docs pdf
@@ -19,7 +20,7 @@ Uso:
     uv run cli dev
     uv run cli simulate-random SESSION_DIR [--draws 1000] [--seed 42] [--output FILE.csv]
     uv run cli dump-source [-o source.txt] [--split] [--max-kb 500]
-    uv run cli package build [--format deb|rpm|appimage|windows|all] [--version 0.1.0]
+    uv run cli package build [--format auto|deb|rpm|appimage|windows|macos|all] [--version 0.1.0]
 """
 import json
 import os
@@ -73,6 +74,8 @@ class PackageFormat(str, Enum):
     rpm      = "rpm"
     appimage = "appimage"
     windows  = "windows"
+    macos    = "macos"
+    auto     = "auto"      # the one of this system
     all      = "all"
 
 
@@ -308,6 +311,14 @@ def frontend_test(
     _npm("run", "test")
 
 
+@frontend_app.command("types")
+def frontend_types() -> None:
+    """Hace el OpenAPI del backend (frontend/openapi.json) y de él los tipos del frontend (src/api.generated.ts)."""
+    from camtrap_verify.web import openapi
+    console.print(f"[green]OpenAPI → {openapi.write()}[/green]")
+    _npm("run", "api:types")
+
+
 @frontend_app.command("lint")
 def frontend_lint() -> None:
     """Ejecuta oxlint sobre el código fuente."""
@@ -419,7 +430,7 @@ def dump_source(
 
 # ── package ───────────────────────────────────────────────────────────────────
 
-package_app = typer.Typer(help="Construye paquetes de distribución (.deb / .rpm / .AppImage / .exe).")
+package_app = typer.Typer(help="Construye paquetes de distribución (.deb / .rpm / .AppImage / .exe / .dmg).")
 app.add_typer(package_app, name="package")
 
 
@@ -559,18 +570,76 @@ def _build_windows_docker(version: str) -> None:
         console.print(f"[green]✔  {exe}  ({size} MB)[/green]")
 
 
+def _build_macos(version: str) -> None:
+    """Como el job build-macos de release.yml: el frontend, el ejecutable con PyInstaller y el .dmg."""
+    if sys.platform != "darwin":
+        console.print(f"[red]✘  macos no se puede construir en este sistema ({sys.platform}).[/red]  "
+                      "PyInstaller no hace compilación cruzada: constrúyelo en un Mac — o en GitHub, con release.yml.")
+        raise typer.Exit(1)
+    _require("hdiutil", "hdiutil viene con macOS.")
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    console.print("[green]Construyendo el paquete de macOS...[/green]")
+    _npm("run", "build")
+    version_file = SRC_DIR / "_version.py"          # no se versiona (.gitignore)
+    version_file.write_text(f'__version__ = "{version}"\n', encoding="utf-8")
+    try:
+        _run(
+            sys.executable, "-m", "PyInstaller", "src/camtrap_verify/web/app_entry.py",
+            "--paths", "src",
+            "--onefile",
+            "--name", "camtrap-verify",
+            "--copy-metadata", "camtrap-verify",
+            "--add-data", "../frontend/dist:static",
+            "--hidden-import", "uvicorn.logging",
+            "--hidden-import", "uvicorn.loops.auto",
+            "--hidden-import", "uvicorn.protocols.http.auto",
+            "--hidden-import", "uvicorn.protocols.websockets.auto",
+            "--hidden-import", "uvicorn.lifespan.on",
+            "--hidden-import", "anyio._backends._asyncio",
+            "--hidden-import", "pandas",
+            "--hidden-import", "httpx",
+            "--hidden-import", "platformdirs",
+            "--hidden-import", "pydantic_settings",
+            "--collect-submodules", "fastapi",
+            "--collect-submodules", "starlette",
+            cwd=BACKEND_DIR,
+        )
+    finally:
+        version_file.unlink(missing_ok=True)
+    import platform
+    import tempfile
+    arch = "arm64" if platform.machine() in ("arm64", "aarch64") else "x86_64"     # as the names of the release
+    out = DIST_DIR / f"camtrap-verify-{version}-macos-{arch}.dmg"
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copy(BACKEND_DIR / "dist" / "camtrap-verify", Path(tmp) / "camtrap-verify")
+        _run("hdiutil", "create", "-volname", f"CamTrap Verify {version}", "-srcfolder", tmp,
+             "-ov", "-format", "UDZO", str(out))
+    console.print(f"[green]✔  {out}  ({out.stat().st_size // (1024 * 1024)} MB)[/green]")
+
+
+# Cada formato nativo se construye en su sistema: el de "auto".
+_NATIVE = {"linux": PackageFormat.appimage, "win32": PackageFormat.windows, "darwin": PackageFormat.macos}
+
+
 @package_app.command("build")
 def package_build(
     fmt: PackageFormat = typer.Option(PackageFormat.all, "--format", "-f",
-                                       help="Formato: deb, rpm, windows, all."),
+                                       help="Formato: auto (el de este sistema), deb, rpm, appimage, windows, macos, all."),
     version: str | None = typer.Option(None, "--version", "-v",
                                         help="Versión (por defecto: git tag o 0.0.0~dev)."),
 ) -> None:
-    """Construye paquetes de distribución usando Docker."""
+    """Construye paquetes de distribución: los de Linux y Windows con Docker, el de macOS en un Mac."""
+    if fmt == PackageFormat.auto:
+        fmt = _NATIVE.get(sys.platform)
+        if fmt is None:
+            console.print(f"[red]✘  No hay formato propio para este sistema ({sys.platform}).[/red]")
+            raise typer.Exit(1)
     v = _get_version(version)
     console.print(Panel(f"[bold]Versión:[/bold] {v}   [bold]Formato:[/bold] {fmt.value}",
                         title="CamTrap Verify — package"))
-    if fmt == PackageFormat.windows:
+    if fmt == PackageFormat.macos:
+        _build_macos(v)
+    elif fmt == PackageFormat.windows:
         _build_windows_package(v)
     elif fmt == PackageFormat.appimage:
         _build_appimage(v)

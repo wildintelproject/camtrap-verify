@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Project: https://github.com/wildintelproject/camtrap-verify
-"""The source dump: every text file of the package, in one file or in parts of a size."""
+"""The management CLI (manage.py): the source dump and the package and types commands."""
 import sys
 from pathlib import Path
 
@@ -89,3 +89,30 @@ def test_the_command_writes_one_file_or_several(tmp_path):
     assert len(written) > 1 and not parts.exists()
     assert all(p.stat().st_size <= 100 * 1024 for p in written)
     assert "".join(p.read_text(encoding="utf-8") for p in written) == one.read_text(encoding="utf-8")
+
+
+def test_the_macos_package_is_only_built_on_a_mac(monkeypatch):
+    monkeypatch.setattr("manage.sys.platform", "linux")
+    result = runner.invoke(app, ["package", "build", "--format", "macos"])
+    assert result.exit_code == 1 and "macos no se puede construir" in result.output
+
+
+def test_auto_picks_the_format_of_the_system(monkeypatch):
+    built = []
+    monkeypatch.setattr("manage.sys.platform", "darwin")
+    monkeypatch.setattr("manage._build_macos", built.append)
+    result = runner.invoke(app, ["package", "build", "--format", "auto", "--version", "1.2.3"])
+    assert result.exit_code == 0, result.output
+    assert built == ["1.2.3"]
+    monkeypatch.setattr("manage.sys.platform", "freebsd")
+    assert runner.invoke(app, ["package", "build", "--format", "auto"]).exit_code == 1
+
+
+def test_frontend_types_makes_the_openapi_and_then_the_types(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr("manage._npm", lambda *args: calls.append(args))
+    monkeypatch.setattr("camtrap_verify.web.openapi.FILE", tmp_path / "openapi.json")
+    result = runner.invoke(app, ["frontend", "types"])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "openapi.json").read_text(encoding="utf-8").startswith("{")
+    assert calls == [("run", "api:types")]

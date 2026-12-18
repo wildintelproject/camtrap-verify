@@ -201,6 +201,8 @@ uv run cli package build
 uv run cli package build --format deb
 uv run cli package build --format rpm
 uv run cli package build --format windows
+uv run cli package build --format macos   # only on a Mac
+uv run cli package build --format auto    # the one of this system
 
 # Explicit version
 uv run cli package build --version 1.2.3
@@ -329,6 +331,9 @@ Every JSON route declares its `response_model`, a schema of its module's `api_sc
 or a schema, write the OpenAPI document again and regenerate the frontend's types (tests and CI fail otherwise):
 
 ```bash
+uv run cli frontend types      # frontend/openapi.json and frontend/src/api.generated.ts
+
+# the same, by hand
 (cd backend/src && uv run python -m camtrap_verify.web.openapi)   # frontend/openapi.json
 (cd frontend && npm run api:types)                                # frontend/src/api.generated.ts
 ```
