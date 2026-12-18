@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import i18n from '../i18n'
 
 const api = vi.hoisted(() => ({
-  getPreferences: vi.fn(), savePreferences: vi.fn(), getLogInfo: vi.fn(), clearLog: vi.fn(), checkVersion: vi.fn(),
+  getPreferences: vi.fn(), savePreferences: vi.fn(), configs: vi.fn(), addConfig: vi.fn(), activateConfig: vi.fn(), getLogInfo: vi.fn(), clearLog: vi.fn(), checkVersion: vi.fn(),
 }))
 vi.mock('../api', () => ({ api }))
 vi.mock('../components/DirectoryPicker', () => ({
@@ -15,8 +15,12 @@ vi.mock('../components/DirectoryPicker', () => ({
 import SettingsPage from './SettingsPage'
 
 const prefs = {
-  show_welcome: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: '', trapper_user: '', trapper_verify_ssl: true,
+  show_welcome: true, expert: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: '', trapper_user: '', trapper_verify_ssl: true,
 }
+const configs = [
+  { id: 'default', name: 'default', path: '/app/preferences.json', active: true },
+  { id: 'lab', name: 'lab', path: '/app/configs/lab.json', active: false },
+]
 const logInfo = { file: '/home/me/.config/camtrap_verify/logs/camtrap-verify.log', exists: true, level_override: null }
 
 beforeEach(async () => {
@@ -26,6 +30,7 @@ beforeEach(async () => {
   api.getLogInfo.mockResolvedValue(logInfo)
   api.savePreferences.mockImplementation(async (changes) => ({ ...prefs, ...changes }))
   api.clearLog.mockResolvedValue({ deleted: 2 })
+  api.configs.mockResolvedValue(configs)
 })
 
 function renderSettings(onWelcomeHiddenChange = vi.fn(), version: string | null = '1.2.3') {
@@ -94,11 +99,31 @@ describe('the settings page', () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(true))
   })
 
-  it('changes the language at once, without saving', async () => {
+  it('has no language setting: the header has the language button', async () => {
     renderSettings()
-    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Language' }), 'es')
-    await waitFor(() => expect(i18n.resolvedLanguage).toBe('es'))
-    expect(api.savePreferences).not.toHaveBeenCalled()
+    await screen.findByRole('group', { name: 'About the application' })
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull()
+  })
+
+  it('chooses Normal or Expert, saved with the rest', async () => {
+    api.getPreferences.mockResolvedValue({ ...prefs, expert: false })
+    renderSettings()
+    const mode = await screen.findByRole('radiogroup', { name: 'Mode' })
+    expect(within(mode).getByRole('radio', { name: /Normal/ })).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(within(mode).getByRole('radio', { name: /Expert/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.savePreferences).toHaveBeenCalledWith({ expert: true }))
+  })
+
+  it('shows the activity log only in Expert mode, once the mode is saved', async () => {
+    api.getPreferences.mockResolvedValue({ ...prefs, expert: false })
+    renderSettings()
+    await screen.findByRole('radiogroup', { name: 'Mode' })
+    expect(screen.queryByRole('group', { name: 'Activity log' }) ?? screen.queryByRole('region', { name: 'Activity log' })).toBeNull()
+    await userEvent.click(screen.getByRole('radio', { name: /Expert/ }))
+    expect(screen.queryByRole('region', { name: 'Activity log' })).toBeNull()      // it applies once saved
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('region', { name: 'Activity log' })).toBeInTheDocument()
   })
 
   it('sets the level of the activity log, saved with the rest', async () => {
@@ -192,6 +217,74 @@ describe('the sources', () => {
     const tabs = await openSources()
     expect(within(within(tabs).getByRole('tab', { name: /Trapper/ })).getByTitle('Set up')).toBeInTheDocument()
     expect(within(within(tabs).getByRole('tab', { name: /Local folder/ })).getByTitle('Not set up')).toBeInTheDocument()
+  })
+})
+
+describe('the configs', () => {
+  async function openConfig(onChange = vi.fn()) {
+    renderSettings(onChange)
+    await userEvent.click(await screen.findByRole('button', { name: 'Config' }))
+    return onChange
+  }
+
+  it('is a section of Expert mode only', async () => {
+    api.getPreferences.mockResolvedValue({ ...prefs, expert: false })
+    renderSettings()
+    const nav = await screen.findByRole('navigation', { name: 'Sections' })
+    expect(within(nav).queryByRole('button', { name: 'Config' })).toBeNull()
+  })
+
+  it('lists the configs with the one in use flagged, where each file is, and a download', async () => {
+    await openConfig()
+    expect(await screen.findByText('In use')).toBeInTheDocument()
+    expect(screen.getByLabelText('lab file location')).toHaveTextContent('/app/configs/lab.json')
+    expect(screen.getByRole('link', { name: 'Download lab' })).toHaveAttribute('href', '/api/preferences/configs/lab/download')
+    expect(screen.queryByRole('button', { name: 'Use default' })).toBeNull()         // it is the one in use
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()                // nothing to save here
+  })
+
+  it('makes a new config from a name, and keeps the dialog open with the reason when it is refused', async () => {
+    api.addConfig.mockRejectedValueOnce(new Error('There is already a config called lab.'))
+    await openConfig()
+    await userEvent.click(await screen.findByRole('button', { name: /New config/ }))
+    const dialog = screen.getByRole('dialog', { name: 'New config' })
+    expect(within(dialog).getByRole('button', { name: 'Create' })).toBeDisabled()
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'lab')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('already a config called lab')
+    api.addConfig.mockResolvedValueOnce([...configs, { id: 'field', name: 'field', path: '/app/configs/field.json', active: false }])
+    await userEvent.clear(within(dialog).getByRole('textbox', { name: 'Name' }))
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'field')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(api.addConfig).toHaveBeenLastCalledWith('field')
+    expect(screen.getByText('field')).toBeInTheDocument()
+  })
+
+  it('switches config: the settings are read again, and the app is told about the welcome page', async () => {
+    api.activateConfig.mockResolvedValue([{ ...configs[0], active: false }, { ...configs[1], active: true }])
+    const onChange = await openConfig()
+    api.getPreferences.mockResolvedValue({ ...prefs, show_welcome: false })
+    await userEvent.click(await screen.findByRole('button', { name: 'Use lab' }))
+    await waitFor(() => expect(api.activateConfig).toHaveBeenCalledWith('lab'))
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(true))
+    expect(api.getPreferences).toHaveBeenCalledTimes(2)
+  })
+
+  it('goes back to General when the config switched to is in Normal mode, which has no Config section', async () => {
+    api.activateConfig.mockResolvedValue([{ ...configs[0], active: false }, { ...configs[1], active: true }])
+    await openConfig()
+    api.getPreferences.mockResolvedValue({ ...prefs, expert: false })
+    await userEvent.click(await screen.findByRole('button', { name: 'Use lab' }))
+    expect(await screen.findByRole('radiogroup', { name: 'Mode' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Config' })).toBeNull()
+  })
+
+  it('says why it could not switch', async () => {
+    api.activateConfig.mockRejectedValue(new Error('There is no config lab.'))
+    await openConfig()
+    await userEvent.click(await screen.findByRole('button', { name: 'Use lab' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is no config lab.')
   })
 })
 

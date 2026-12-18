@@ -121,11 +121,17 @@ def settings_pages(page: Page, shots: Shots) -> None:
     page.get_by_role("button", name="Settings").click()
     expect(page.get_by_role("heading", name="General", exact=True)).to_be_visible()
     page.wait_for_timeout(600)
+    page.get_by_role("radio", name="Expert").click()          # Expert shows the activity log
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_role("region", name="Activity log")).to_be_visible()
     shots.save("settings-general")
     page.get_by_role("button", name="Sources").click()
     page.get_by_role("textbox", name="Trapper URL").fill("https://trapper.example.org")
     page.get_by_role("textbox", name="Username").fill("volunteer")
     shots.save("settings-sources")
+    page.get_by_role("button", name="Config").click()
+    expect(page.get_by_text("In use")).to_be_visible()
+    shots.save("settings-config")
     page.get_by_role("button", name="Go to the welcome page").click()
     expect(button(page, "Start verifying")).to_be_visible()
 

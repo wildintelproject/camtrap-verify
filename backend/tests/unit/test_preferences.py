@@ -30,7 +30,7 @@ def test_a_file_that_cannot_be_read_means_the_defaults(preferences, tmp_path, co
 
 
 def test_each_preference_has_its_default_and_is_kept_apart(preferences):
-    assert preferences.get() == {"show_welcome": True, "data_dir": "", "output_dir": "", "trapper_url": "", "trapper_user": "",
+    assert preferences.get() == {"show_welcome": True, "expert": False, "data_dir": "", "output_dir": "", "trapper_url": "", "trapper_user": "",
                                  "trapper_verify_ssl": True, "log_level": "INFO"}
     preferences.update({"trapper_url": " https://trapper.example ", "trapper_verify_ssl": False})
     assert preferences.get()["trapper_url"] == "https://trapper.example"      # trimmed
@@ -85,3 +85,89 @@ def test_the_log_level_is_one_of_four(preferences):
         preferences.update({"log_level": "LOUD"})
     assert caught.value.status_code == 422
     assert preferences.get()["log_level"] == "DEBUG"
+
+
+# ── Configs ──────────────────────────────────────────────────────────────
+
+def test_there_is_always_the_default_config_and_it_is_the_one_in_use(preferences):
+    configs = preferences.configs()
+    assert [(c["id"], c["active"]) for c in configs] == [("default", True)]
+
+
+def test_a_new_config_starts_from_the_defaults_and_does_not_become_the_active_one(preferences):
+    preferences.update({"trapper_user": "me", "expert": True})
+    configs = preferences.create_config("  Field Work ")
+    assert [(c["id"], c["active"]) for c in configs] == [("default", True), ("field-work", False)]
+    assert preferences.get()["trapper_user"] == "me"                       # still the default config's
+
+
+def test_switching_changes_what_is_read_and_saved_and_is_remembered(preferences, tmp_path):
+    preferences.update({"trapper_user": "first"})
+    preferences.create_config("second")
+    preferences.activate_config("second")
+    assert preferences.get()["trapper_user"] == ""                         # defaults
+    preferences.update({"trapper_user": "other"})
+    again = PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"))  # another run
+    assert again.get()["trapper_user"] == "other"
+    again.activate_config("default")
+    assert again.get()["trapper_user"] == "first"
+
+
+@pytest.mark.parametrize("name", ["", "   ", "-start", "a/b", "../x", "x" * 41, "ñandú", "con.json/"])
+def test_a_name_that_is_not_valid_is_refused(preferences, name):
+    from camtrap_verify.shared.errors import AppError
+    with pytest.raises(AppError) as caught:
+        preferences.create_config(name)
+    assert caught.value.status_code == 422
+    assert len(preferences.configs()) == 1
+
+
+def test_a_name_that_is_taken_is_refused_whatever_the_case(preferences):
+    from camtrap_verify.shared.errors import AppError
+    preferences.create_config("Lab")
+    for name in ("lab", "LAB", "default"):
+        with pytest.raises(AppError) as caught:
+            preferences.create_config(name)
+        assert caught.value.status_code == 422
+
+
+def test_a_config_that_does_not_exist_is_not_found(preferences):
+    from camtrap_verify.shared.errors import AppError
+    for call in (preferences.activate_config, preferences.config_file):
+        with pytest.raises(AppError) as caught:
+            call("nothing")
+        assert caught.value.status_code == 404
+
+
+def test_a_config_that_was_active_and_is_gone_falls_back_to_the_default(preferences, tmp_path):
+    preferences.create_config("temp")
+    preferences.activate_config("temp")
+    (tmp_path / "app" / "configs" / "temp.json").unlink()
+    assert [(c["id"], c["active"]) for c in preferences.configs()] == [("default", True)]
+
+
+def test_the_file_of_a_config_is_there_once_it_was_saved(preferences):
+    from camtrap_verify.shared.errors import AppError
+    with pytest.raises(AppError) as caught:
+        preferences.config_file("default")                                # never saved
+    assert caught.value.status_code == 404
+    preferences.update({"trapper_user": "me"})
+    assert preferences.config_file("default").read_text().count("trapper_user") == 1
+
+
+def test_the_routes_of_the_configs(tmp_path, monkeypatch):
+    from camtrap_verify.web.main import app
+    monkeypatch.setattr(settings, "app_dir", tmp_path / "routes")
+    client = TestClient(app)
+    assert [c["id"] for c in client.get("/api/preferences/configs").json()] == ["default"]
+    created = client.post("/api/preferences/configs", json={"name": "Lab"}).json()
+    assert [(c["id"], c["active"]) for c in created] == [("default", True), ("lab", False)]
+    assert client.post("/api/preferences/configs", json={"name": "lab"}).status_code == 422
+    activated = client.post("/api/preferences/configs/lab/activate").json()
+    assert [(c["id"], c["active"]) for c in activated] == [("default", False), ("lab", True)]
+    assert client.post("/api/preferences/configs/nope/activate").status_code == 404
+    client.post("/api/preferences", json={"trapper_user": "lab-user"})
+    downloaded = client.get("/api/preferences/configs/lab/download")
+    assert downloaded.status_code == 200 and "lab-user" in downloaded.text
+    assert "attachment" in downloaded.headers["content-disposition"]
+    assert client.get("/api/preferences/configs/nope/download").status_code == 404

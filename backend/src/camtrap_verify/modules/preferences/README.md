@@ -1,10 +1,12 @@
 # preferences
 
-What the user chose to keep between runs of the app (the settings page): whether the welcome page opens first, where the pickers of local data open, where new sessions are kept, the log level and the Trapper server, user and certificate option. The Trapper password is never kept.
+What the user chose to keep between runs of the app (the settings page): whether the welcome page opens first, Normal or Expert mode, where the pickers of local data open, where new sessions are kept, the log level and the Trapper server, user and certificate option. The Trapper password is never kept.
+
+There can be several **configs**, each a saved set of all the preferences, one of them in use (the others start from the defaults): the user switches between them in the settings.
 
 ## Its contract
 
-`PreferencesService` (`domain/ports.py`): `get`, `update`, `set_show_welcome`.
+`PreferencesService` (`domain/ports.py`): `get`, `update`, `configs`, `create_config`, `activate_config`, `config_file`, `set_show_welcome`.
 
 It needs `PreferencesStore` from outside.
 
@@ -12,6 +14,6 @@ It needs `PreferencesStore` from outside.
 
 - `domain/` — the contract and the port.
 - `application/use_cases.py` — the defaults of each preference.
-- `infrastructure/file.py` — `preferences.json` in the app's folder (`CAMTRAP_APP_DIR`); `api_schemas.py`.
+- `infrastructure/file.py` — `preferences.json` (the default config) and `configs/<id>.json` in the app's folder (`CAMTRAP_APP_DIR`), and `active_config.txt` naming the one in use; `api_schemas.py`.
 
 The web app reaches it at `/api/preferences`; `entrypoints/wiring/preferences.py` puts it together.

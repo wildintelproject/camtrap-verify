@@ -21,12 +21,21 @@ export function reportAccessRefused(body: string): void {
 /** What the settings page keeps between runs. The Trapper password is never kept. */
 export interface Preferences {
   show_welcome: boolean
+  expert: boolean
   data_dir: string
   output_dir: string
   trapper_url: string
   trapper_user: string
   trapper_verify_ssl: boolean
   log_level: 'ERROR' | 'WARNING' | 'INFO' | 'DEBUG'
+}
+
+/** A saved set of all the preferences; the one ``active`` is what the app reads and saves. */
+export interface ConfigInfo {
+  id: string
+  name: string
+  path: string
+  active: boolean
 }
 
 /** Where the activity log is kept; ``level_override`` is the level the environment forces, if it does. */
@@ -235,6 +244,12 @@ export const api = {
 
   getPreferences: () =>
     req<Preferences>('/api/preferences'),
+
+  configs: () => req<ConfigInfo[]>('/api/preferences/configs'),
+
+  addConfig: (name: string) => post<ConfigInfo[]>('/api/preferences/configs', { name }),
+
+  activateConfig: (id: string) => post<ConfigInfo[]>(`/api/preferences/configs/${encodeURIComponent(id)}/activate`, {}),
 
   getLogInfo: () => req<LogInfo>('/api/log/info'),
 

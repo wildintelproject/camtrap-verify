@@ -1,10 +1,14 @@
 """The preferences contract over their store."""
+import re
+from pathlib import Path
+
 from camtrap_verify.modules.preferences.domain.ports import PreferencesService, PreferencesStore
 from camtrap_verify.shared.errors import AppError
 
 # each preference with its default, which also says its kind
 DEFAULTS = {
     "show_welcome": True,
+    "expert": False,               # Normal or Expert: Expert also shows the activity log
     "data_dir": "",                # where the pickers of local data open; empty: the folder the app starts in
     "output_dir": "",              # where new sessions are kept; empty: the app's own folder
     "trapper_url": "",
@@ -13,6 +17,7 @@ DEFAULTS = {
     "log_level": "INFO",           # what the activity log writes down
 }
 # the values a preference may take, when not any of its kind
+CONFIG_ID = re.compile(r"[a-z0-9][a-z0-9_.-]{0,39}")
 CHOICES = {"log_level": ("ERROR", "WARNING", "INFO", "DEBUG")}
 
 
@@ -36,6 +41,37 @@ class PreferencesUseCases(PreferencesService):
         preferences = {**self.get(), **{k: v.strip() if isinstance(v, str) else v for k, v in changes.items()}}
         self._store.write(preferences)
         return preferences
+
+    # ── Configs ──────────────────────────────────────────────────────────────
+
+    def configs(self) -> list[dict]:
+        active = self._store.active()
+        return [{"id": i, "name": i, "path": str(self._store.path_of(i)), "active": i == active} for i in self._store.ids()]
+
+    def create_config(self, name: str) -> list[dict]:
+        config_id = re.sub(r"\s+", "-", name.strip().lower())
+        if not CONFIG_ID.fullmatch(config_id):
+            raise AppError(422, "A config name has 1 to 40 letters, digits, dots, dashes or underscores, and starts with a letter or a digit.")
+        if config_id in self._store.ids():
+            raise AppError(422, f"There is already a config called {config_id}.")
+        self._store.create(config_id, dict(DEFAULTS))
+        return self.configs()
+
+    def activate_config(self, config_id: str) -> list[dict]:
+        self._known(config_id)
+        self._store.set_active(config_id)
+        return self.configs()
+
+    def config_file(self, config_id: str) -> Path:
+        self._known(config_id)
+        path = self._store.path_of(config_id)
+        if not path.is_file():
+            raise AppError(404, "There is no settings file yet.")
+        return path
+
+    def _known(self, config_id: str) -> None:
+        if config_id not in self._store.ids():
+            raise AppError(404, f"There is no config {config_id!r}.")
 
     def set_show_welcome(self, show: bool) -> dict:
         return self.update({"show_welcome": show})

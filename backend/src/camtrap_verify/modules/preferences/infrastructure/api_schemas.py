@@ -6,6 +6,7 @@ from camtrap_verify.shared.answers import Answer
 
 class PreferencesAnswer(Answer):
     show_welcome: bool
+    expert: bool
     data_dir: str
     output_dir: str
     trapper_url: str
@@ -14,10 +15,22 @@ class PreferencesAnswer(Answer):
     log_level: str
 
 
+class ConfigAnswer(Answer):
+    id: str
+    name: str
+    path: str
+    active: bool
+
+
+class NewConfigRequest(BaseModel):
+    name: str
+
+
 class PreferencesRequest(BaseModel):
     """Only what is sent changes."""
 
     show_welcome: bool | None = None
+    expert: bool | None = None
     data_dir: str | None = None
     output_dir: str | None = None
     trapper_url: str | None = None

@@ -198,6 +198,13 @@ The **⚙️** button of the header opens the **Settings**, kept on your compute
 
 A dot on a tab says the source is set up.
 
+**Config** (Expert mode only) — a config is a saved set of all your settings. The one **in use** is what the application reads and saves. Keep several, for example one per Trapper server, and switch with **Use this one**; **New config** makes another from the default values, and each can be downloaded as a file. Switching takes effect straight away and drops what you had not saved. No password is kept in a config.
+
+![Settings — Config](./img/screenshots/settings-config.png)
+*Settings, Config section.*
+
+**Mode** (General) — *Normal* shows what most people need; *Expert* also shows the activity log and the Config section. It applies once saved.
+
 ---
 
 ## 5. Setup Wizard

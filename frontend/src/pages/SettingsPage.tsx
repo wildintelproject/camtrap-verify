@@ -1,11 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { api, type LogInfo, type Preferences } from '../api'
+import { api, type ConfigInfo, type LogInfo, type Preferences } from '../api'
 import DirectoryPicker from '../components/DirectoryPicker'
 import { DOCS_URL } from '../components/Navbar'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
-import { LANGUAGES } from '../i18n'
 
 // The look of wildintel-zooniverse's and wildintel-uploader's settings: a side menu, a card for each group of
 // settings, one Save for the whole page.
@@ -25,7 +24,7 @@ const SOURCES: { id: SourceId; used: (p: Preferences) => boolean }[] = [
 
 const LEVELS = ['ERROR', 'WARNING', 'INFO', 'DEBUG'] as const
 
-type SectionId = 'general' | 'sources'
+type SectionId = 'general' | 'sources' | 'config'
 type SourceId = 'trapper' | 'local' | 'agouti'
 
 interface Props {
@@ -51,12 +50,18 @@ const GlobeIcon = () => (
     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
   </Icon>
 )
+const FileIcon = () => <Icon><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /></Icon>
+const DownloadIcon = () => <Icon><path d="M12 4v12M7 11l5 5 5-5M4 20h16" /></Icon>
 const BackIcon = () => <Icon><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></Icon>
 
 const SECTIONS: { id: SectionId; icon: () => ReactNode }[] = [
   { id: 'general', icon: SlidersIcon },
   { id: 'sources', icon: GlobeIcon },
+  { id: 'config', icon: FileIcon },
 ]
+
+/** What only Expert mode shows. */
+const EXPERT_ONLY: SectionId[] = ['config']
 
 // ── Pieces ───────────────────────────────────────────────────────────────
 
@@ -279,10 +284,101 @@ function LogFile({ info, onCleared }: { info: LogInfo; onCleared: () => void }) 
   )
 }
 
+const iconBtn = 'w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors'
+
+/** The configs: the active one is what the app reads and saves; "New config" makes another from the default values. */
+function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onError: (message: string) => void }) {
+  const { t } = useTranslation()
+  const [configs, setConfigs] = useState<ConfigInfo[] | null>(null)
+  const [adding, setAdding] = useState<{ name: string; error?: string } | null>(null)
+  const fail = (e: unknown, fallback: string) => onError(e instanceof Error ? e.message : fallback)
+
+  useEffect(() => {
+    api.configs().then(setConfigs).catch((e) => onError(e instanceof Error ? e.message : t('settings.config_load_error')))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function create() {
+    if (!adding?.name.trim()) return
+    try {
+      setConfigs(await api.addConfig(adding.name))
+      setAdding(null)
+    } catch (e) {
+      setAdding({ ...adding, error: e instanceof Error ? e.message : t('settings.config_create_error') })
+    }
+  }
+
+  async function activate(id: string) {
+    try {
+      setConfigs(await api.activateConfig(id))
+      onSwitched()
+    } catch (e) {
+      fail(e, t('settings.config_switch_error'))
+    }
+  }
+
+  return (
+    <div className="space-y-5 pt-3">
+      <p className={`${hintClass} leading-relaxed max-w-prose`}>{t('settings.config_intro')}</p>
+      <div className="flex items-center justify-between gap-4">
+        <h5 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          {t('settings.config_yours')} <span className="ml-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">{configs?.length ?? 0}</span>
+        </h5>
+        <button type="button" className={`${btnPrimary} inline-flex items-center gap-2`} onClick={() => setAdding({ name: '' })}>
+          <span aria-hidden="true" className="text-lg leading-none">+</span> {t('settings.config_new')}
+        </button>
+      </div>
+      <ul className="space-y-3 list-none p-0 m-0">
+        {configs?.map((c, i) => (
+          <li key={c.id} className={`flex items-center gap-4 px-5 py-4 rounded-2xl border ${c.active ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30' : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60'}`}>
+            <span className={`w-10 h-10 flex items-center justify-center rounded-full text-sm font-semibold shrink-0 ${c.active ? 'bg-blue-600 text-white' : 'bg-zinc-200 dark:bg-zinc-700'}`} aria-hidden="true">#{i + 1}</span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-base font-semibold truncate">{c.name}</p>
+                {c.active && <span className="text-xs px-2 py-0.5 rounded-md font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">{t('settings.config_in_use')}</span>}
+              </div>
+              <p className={`${hintClass} font-mono break-all`} aria-label={t('settings.config_location', { name: c.name })}>{c.path}</p>
+            </div>
+            {!c.active && (
+              <button type="button" className={outlineBtn} aria-label={t('settings.config_use_named', { name: c.name })} onClick={() => void activate(c.id)}>{t('settings.config_use')}</button>
+            )}
+            <a href={`/api/preferences/configs/${encodeURIComponent(c.id)}/download`} download className={`${iconBtn} no-underline`}
+               aria-label={t('settings.config_download_named', { name: c.name })} title={t('settings.config_download')}>
+              <DownloadIcon />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className={hintClass}>{t('settings.config_hint')}</p>
+      {adding && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setAdding(null)}>
+          <div role="dialog" aria-modal="true" aria-label={t('settings.config_new')}
+               className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 p-6 space-y-4"
+               onClick={(e) => e.stopPropagation()}>
+            <h5 className="text-lg font-semibold">{t('settings.config_new')}</h5>
+            <div>
+              <BoxField label={t('settings.config_name')}>
+                <input className={boxInput} aria-label={t('settings.config_name')} autoFocus value={adding.name}
+                       onChange={(e) => setAdding({ name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void create() }} />
+              </BoxField>
+              {adding.error && <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1 px-1">{adding.error}</p>}
+            </div>
+            <p className={hintClass}>{t('settings.config_name_hint')}</p>
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-200 dark:border-zinc-800">
+              <button type="button" className={outlineBtn} onClick={() => setAdding(null)}>{t('settings.config_cancel')}</button>
+              <button type="button" className={btnPrimary} disabled={!adding.name.trim()} onClick={() => void create()}>{t('settings.config_create')}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── The page ─────────────────────────────────────────────────────────────
 
 export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   usePageTrail({ title: t('navbar.settings'), icon: TRAIL_ICONS.settings })
   const [section, setSection] = useState<SectionId>('general')
@@ -295,12 +391,15 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
 
   const loadLog = () => api.getLogInfo().then(setLogInfo).catch(() => {})
 
-  useEffect(() => {
+  // Also after switching config, which discards whatever was not saved.
+  function reload() {
     api.getPreferences()
-      .then((p) => { setSaved(p); setDraft(p) })
+      .then((p) => { setSaved(p); setDraft(p); setStatus({ kind: 'idle' }); onWelcomeHiddenChange(p.show_welcome === false) })
       .catch((e) => setStatus({ kind: 'error', message: e instanceof Error ? e.message : String(e) }))
     void loadLog()
-  }, [])
+  }
+
+  useEffect(reload, [])
 
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
     setDraft((d) => (d ? { ...d, [key]: value } : d))
@@ -324,7 +423,9 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
     }
   }
 
-  const code = LANGUAGES.find((l) => l.code === i18n.resolvedLanguage)?.code ?? LANGUAGES[0].code
+  // What the saved mode shows (it applies once saved); a config in Normal mode has no Config section to stay on.
+  const shown = SECTIONS.filter((s) => !EXPERT_ONLY.includes(s.id) || saved?.expert)
+  const current: SectionId = shown.some((s) => s.id === section) ? section : 'general'
   const levels = LEVELS.map((value) => ({ value, label: t(`settings.level_${value}`), hint: t(`settings.level_${value}_hint`) }))
 
   return (
@@ -336,11 +437,11 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
           <BackIcon />{t('settings.back')}
         </button>
         <ul className="flex md:flex-col gap-2 overflow-x-auto">
-          {SECTIONS.map(({ id, icon: SectionIcon }) => (
+          {shown.map(({ id, icon: SectionIcon }) => (
             <li key={id} className="shrink-0">
-              <button type="button" onClick={() => setSection(id)} aria-current={section === id ? 'page' : undefined}
+              <button type="button" onClick={() => setSection(id)} aria-current={current === id ? 'page' : undefined}
                       className={['w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base transition-colors',
-                        section === id ? 'bg-blue-600 text-white' : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'].join(' ')}>
+                        current === id ? 'bg-blue-600 text-white' : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'].join(' ')}>
                 <SectionIcon /><span>{t(`settings.section_${id}`)}</span>
               </button>
             </li>
@@ -350,20 +451,19 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
 
       {/* Section */}
       <div className="flex-1 min-w-0">
-        <h4 className="text-2xl font-semibold mb-2">{t(`settings.section_${section}`)}</h4>
+        <h4 className="text-2xl font-semibold mb-2">{t(`settings.section_${current}`)}</h4>
 
         {!draft && status.kind !== 'error' && <p className="text-sm text-zinc-500 dark:text-zinc-400 py-5">{t('settings.loading')}</p>}
         {!draft && status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 py-5">{status.message}</p>}
 
-        {draft && saved && section === 'general' && (
+        {draft && saved && current === 'general' && (
           <div className="space-y-5 pt-5">
             <AboutBlock version={version} />
-            <GroupCard title={t('settings.language')} description={t('settings.language_hint')}>
-              <BoxField label={t('settings.language')}>
-                <select className={boxInput} aria-label={t('settings.language')} value={code} onChange={(e) => void i18n.changeLanguage(e.target.value)}>
-                  {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-                </select>
-              </BoxField>
+            <GroupCard title={t('settings.mode_title')} description={t('settings.mode_desc')}>
+              <RadioCards label={t('settings.mode_title')} value={draft.expert ? 'expert' : 'normal'}
+                          options={[{ value: 'normal', label: t('settings.mode_normal'), hint: t('settings.mode_normal_hint') },
+                                    { value: 'expert', label: t('settings.mode_expert'), hint: t('settings.mode_expert_hint') }]}
+                          onChange={(v) => set('expert', v === 'expert')} />
             </GroupCard>
             <GroupCard title={t('settings.output_dir')} description={t('settings.output_dir_hint')}>
               <div className="flex gap-2 items-stretch">
@@ -377,7 +477,7 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
             <GroupCard title={t('settings.welcome_title')} description={t('settings.welcome_desc')}>
               <CheckOption label={t('settings.show_welcome')} checked={draft.show_welcome} onChange={(v) => set('show_welcome', v)} />
             </GroupCard>
-            <GroupCard title={t('settings.log_title')} description={t('settings.log_desc')}>
+            {saved.expert && <GroupCard title={t('settings.log_title')} description={t('settings.log_desc')}>
               <RadioCards label={t('settings.log_level')} value={draft.log_level} options={levels} onChange={(v) => set('log_level', v)} />
               {logInfo?.level_override && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">
@@ -385,11 +485,11 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
                 </p>
               )}
               {logInfo && <LogFile info={logInfo} onCleared={() => void loadLog()} />}
-            </GroupCard>
+            </GroupCard>}
           </div>
         )}
 
-        {draft && saved && section === 'sources' && (
+        {draft && saved && current === 'sources' && (
           <div className="space-y-5 pt-5">
             <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('settings.sources_intro')}</p>
             <div role="tablist" aria-label={t('settings.section_sources')} className="flex flex-wrap gap-2">
@@ -444,7 +544,12 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
           </div>
         )}
 
-        {draft && (
+        {current === 'config' && (
+          <ConfigsEditor onSwitched={reload} onError={(message) => setStatus({ kind: 'error', message })} />
+        )}
+        {current === 'config' && status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 pt-3">{status.message}</p>}
+
+        {draft && current !== 'config' && (
           <div className="flex items-center justify-end gap-4 pt-5 mt-2 border-t border-zinc-200 dark:border-zinc-800">
             {status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 mr-auto">{status.message}</p>}
             {status.kind === 'saved' && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400 mr-auto">{t('settings.saved')}</p>}

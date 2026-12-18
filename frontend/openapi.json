@@ -132,6 +132,35 @@
         "title": "ClearedLogAnswer",
         "type": "object"
       },
+      "ConfigAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path",
+          "active"
+        ],
+        "title": "ConfigAnswer",
+        "type": "object"
+      },
       "CrossAddedAnswer": {
         "additionalProperties": true,
         "properties": {
@@ -1259,6 +1288,19 @@
         "title": "LogInfoAnswer",
         "type": "object"
       },
+      "NewConfigRequest": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NewConfigRequest",
+        "type": "object"
+      },
       "OccupancyFit": {
         "additionalProperties": true,
         "properties": {
@@ -1584,6 +1626,10 @@
             "title": "Data Dir",
             "type": "string"
           },
+          "expert": {
+            "title": "Expert",
+            "type": "boolean"
+          },
           "log_level": {
             "title": "Log Level",
             "type": "string"
@@ -1611,6 +1657,7 @@
         },
         "required": [
           "show_welcome",
+          "expert",
           "data_dir",
           "output_dir",
           "trapper_url",
@@ -1634,6 +1681,17 @@
               }
             ],
             "title": "Data Dir"
+          },
+          "expert": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expert"
           },
           "log_level": {
             "anyOf": [
@@ -4137,6 +4195,164 @@
           }
         },
         "summary": "Update Preferences",
+        "tags": [
+          "preferences"
+        ]
+      }
+    },
+    "/api/preferences/configs": {
+      "get": {
+        "description": "Every config the user can switch to, the one in use flagged.",
+        "operationId": "get_configs_api_preferences_configs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigAnswer"
+                  },
+                  "title": "Response Get Configs Api Preferences Configs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Configs",
+        "tags": [
+          "preferences"
+        ]
+      },
+      "post": {
+        "description": "Writes a new config with the default values; it does not become the active one.",
+        "operationId": "add_config_api_preferences_configs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigAnswer"
+                  },
+                  "title": "Response Add Config Api Preferences Configs Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Config",
+        "tags": [
+          "preferences"
+        ]
+      }
+    },
+    "/api/preferences/configs/{config_id}/activate": {
+      "post": {
+        "description": "Makes it the config the whole app reads and saves; the log level it holds applies at once.",
+        "operationId": "activate_config_api_preferences_configs__config_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "config_id",
+            "required": true,
+            "schema": {
+              "title": "Config Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigAnswer"
+                  },
+                  "title": "Response Activate Config Api Preferences Configs  Config Id  Activate Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate Config",
+        "tags": [
+          "preferences"
+        ]
+      }
+    },
+    "/api/preferences/configs/{config_id}/download": {
+      "get": {
+        "description": "The file of the config, as saved.",
+        "operationId": "download_config_api_preferences_configs__config_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "config_id",
+            "required": true,
+            "schema": {
+              "title": "Config Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Config",
         "tags": [
           "preferences"
         ]

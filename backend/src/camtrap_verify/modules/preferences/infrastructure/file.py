@@ -1,9 +1,12 @@
-"""The preferences kept in a JSON file of the app's own folder."""
+"""The preferences kept in JSON files of the app's own folder: the default config is ``preferences.json``; the others
+are ``configs/<id>.json``. The one in use is named in ``active_config.txt``."""
 import json
 from pathlib import Path
 from typing import Callable
 
 from camtrap_verify.modules.preferences.domain.ports import PreferencesStore
+
+DEFAULT = "default"
 
 
 class PreferencesFile(PreferencesStore):
@@ -12,16 +15,44 @@ class PreferencesFile(PreferencesStore):
     def __init__(self, app_dir: Callable[[], Path]) -> None:
         self._app_dir = app_dir
 
-    def _file(self) -> Path:
-        return self._app_dir() / "preferences.json"
+    def _configs(self) -> Path:
+        return self._app_dir() / "configs"
 
-    def read(self) -> dict:
+    def path_of(self, config_id: str) -> Path:
+        return self._app_dir() / "preferences.json" if config_id == DEFAULT else self._configs() / f"{config_id}.json"
+
+    def ids(self) -> list[str]:
+        others = sorted(p.stem for p in self._configs().glob("*.json")) if self._configs().is_dir() else []
+        return [DEFAULT, *(i for i in others if i != DEFAULT)]
+
+    def active(self) -> str:
         try:
-            saved = json.loads(self._file().read_text(encoding="utf-8"))
+            chosen = (self._app_dir() / "active_config.txt").read_text(encoding="utf-8").strip()
+        except OSError:
+            return DEFAULT
+        return chosen if chosen in self.ids() else DEFAULT
+
+    def set_active(self, config_id: str) -> None:
+        self._app_dir().mkdir(parents=True, exist_ok=True)
+        (self._app_dir() / "active_config.txt").write_text(config_id, encoding="utf-8")
+
+    def _read(self, config_id: str) -> dict:
+        try:
+            saved = json.loads(self.path_of(config_id).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
         return saved if isinstance(saved, dict) else {}
 
+    def _write(self, config_id: str, preferences: dict) -> None:
+        path = self.path_of(config_id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(preferences, indent=2), encoding="utf-8")
+
+    def read(self) -> dict:
+        return self._read(self.active())
+
     def write(self, preferences: dict) -> None:
-        self._app_dir().mkdir(parents=True, exist_ok=True)
-        self._file().write_text(json.dumps(preferences, indent=2), encoding="utf-8")
+        self._write(self.active(), preferences)
+
+    def create(self, config_id: str, preferences: dict) -> None:
+        self._write(config_id, preferences)

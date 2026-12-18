@@ -439,6 +439,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/preferences/configs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Configs
+         * @description Every config the user can switch to, the one in use flagged.
+         */
+        get: operations["get_configs_api_preferences_configs_get"];
+        put?: never;
+        /**
+         * Add Config
+         * @description Writes a new config with the default values; it does not become the active one.
+         */
+        post: operations["add_config_api_preferences_configs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/preferences/configs/{config_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate Config
+         * @description Makes it the config the whole app reads and saves; the log level it holds applies at once.
+         */
+        post: operations["activate_config_api_preferences_configs__config_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/preferences/configs/{config_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Config
+         * @description The file of the config, as saved.
+         */
+        get: operations["download_config_api_preferences_configs__config_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/preferences/show-welcome": {
         parameters: {
             query?: never;
@@ -1129,6 +1193,19 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ConfigAnswer */
+        ConfigAnswer: {
+            /** Active */
+            active: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** CrossAddedAnswer */
         CrossAddedAnswer: {
             /** Added */
@@ -1530,6 +1607,11 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** NewConfigRequest */
+        NewConfigRequest: {
+            /** Name */
+            name: string;
+        };
         /** OccupancyFit */
         OccupancyFit: {
             /** Degenerate Naive */
@@ -1624,6 +1706,8 @@ export interface components {
         PreferencesAnswer: {
             /** Data Dir */
             data_dir: string;
+            /** Expert */
+            expert: boolean;
             /** Log Level */
             log_level: string;
             /** Output Dir */
@@ -1646,6 +1730,8 @@ export interface components {
         PreferencesRequest: {
             /** Data Dir */
             data_dir?: string | null;
+            /** Expert */
+            expert?: boolean | null;
             /** Log Level */
             log_level?: string | null;
             /** Output Dir */
@@ -3007,6 +3093,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreferencesAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_configs_api_preferences_configs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigAnswer"][];
+                };
+            };
+        };
+    };
+    add_config_api_preferences_configs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigAnswer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_config_api_preferences_configs__config_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigAnswer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_config_api_preferences_configs__config_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
