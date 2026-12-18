@@ -1,4 +1,12 @@
-FROM ubuntu:22.04
+# The frontend is built apart (as in release.yml) and bundled in the executable.
+FROM node:24 AS frontend
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM ubuntu:22.04 AS build
 
 ARG APP_VERSION=0.0.0-dev
 ENV DEBIAN_FRONTEND=noninteractive
@@ -30,8 +38,11 @@ RUN Xvfb :0 -screen 0 1024x768x16 & \
         python-multipart pydantic-settings dishka
 
 # ── Backend sources ───────────────────────────────────────────────────────────
+# Build context is the repo root, as for Dockerfile.build.
 WORKDIR /build
-COPY . .
+COPY backend/ ./
+COPY --from=frontend /frontend/dist ./frontend_dist
+RUN echo "__version__ = \"${APP_VERSION}\"" > src/_version.py
 
 # ── Build .exe ────────────────────────────────────────────────────────────────
 RUN Xvfb :0 -screen 0 1024x768x16 & \
@@ -39,6 +50,7 @@ RUN Xvfb :0 -screen 0 1024x768x16 & \
         --paths src \
         --onefile \
         --name camtrap-verify \
+        --add-data "frontend_dist:static" \
         --hidden-import uvicorn.logging \
         --hidden-import uvicorn.loops \
         --hidden-import uvicorn.loops.auto \
@@ -66,4 +78,4 @@ RUN mkdir -p /out \
           "/out/camtrap-verify-${V}-windows-x64.exe"
 
 FROM scratch
-COPY --from=0 /out/ /
+COPY --from=build /out/ /

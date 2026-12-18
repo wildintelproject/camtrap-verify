@@ -523,30 +523,13 @@ def _build_windows_package(version: str) -> None:
 
 
 def _build_windows_native(version: str) -> None:
+    """El .exe portable, como el job build-windows de release.yml (el instalador de Inno Setup solo lo hace el CI)."""
     console.print("[green]Construyendo .exe nativo para Windows...[/green]")
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    _run(
-        sys.executable, "-m", "PyInstaller", "src/camtrap_verify/web/app_entry.py",
-        "--paths", "src",
-        "--onefile",
-        "--name", "camtrap-verify",
-        "--hidden-import", "uvicorn.logging",
-        "--hidden-import", "uvicorn.loops.auto",
-        "--hidden-import", "uvicorn.protocols.http.auto",
-        "--hidden-import", "uvicorn.protocols.websockets.auto",
-        "--hidden-import", "uvicorn.lifespan.on",
-        "--hidden-import", "anyio._backends._asyncio",
-        "--hidden-import", "pandas",
-        "--hidden-import", "pydantic_settings",
-        "--collect-submodules", "fastapi",
-        "--collect-submodules", "starlette",
-        cwd=BACKEND_DIR,
-    )
-    src_exe = BACKEND_DIR / "dist" / "camtrap-verify.exe"
+    built = _pyinstaller_onefile(version)
     dst = DIST_DIR / f"camtrap-verify-{version}-windows-x64.exe"
-    dst.write_bytes(src_exe.read_bytes())
-    size = dst.stat().st_size // (1024 * 1024)
-    console.print(f"[green]✔  {dst}  ({size} MB)[/green]")
+    shutil.copy(built, dst)
+    console.print(f"[green]✔  {dst}  ({dst.stat().st_size // (1024 * 1024)} MB)[/green]")
 
 
 def _build_windows_docker(version: str) -> None:
@@ -559,7 +542,7 @@ def _build_windows_docker(version: str) -> None:
         "--build-arg", f"APP_VERSION={version}",
         "-f", str(BACKEND_DIR / "Dockerfile.build.windows"),
         "--output", f"type=local,dest={DIST_DIR}",
-        str(BACKEND_DIR),
+        str(ROOT_DIR),
     )
     exes = list(DIST_DIR.glob("*.exe"))
     if not exes:
@@ -570,15 +553,9 @@ def _build_windows_docker(version: str) -> None:
         console.print(f"[green]✔  {exe}  ({size} MB)[/green]")
 
 
-def _build_macos(version: str) -> None:
-    """Como el job build-macos de release.yml: el frontend, el ejecutable con PyInstaller y el .dmg."""
-    if sys.platform != "darwin":
-        console.print(f"[red]✘  macos no se puede construir en este sistema ({sys.platform}).[/red]  "
-                      "PyInstaller no hace compilación cruzada: constrúyelo en un Mac — o en GitHub, con release.yml.")
-        raise typer.Exit(1)
-    _require("hdiutil", "hdiutil viene con macOS.")
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
-    console.print("[green]Construyendo el paquete de macOS...[/green]")
+def _pyinstaller_onefile(version: str) -> Path:
+    """The frontend and the one-file executable, with the arguments of the Windows and macOS jobs of release.yml.
+    Returns the executable (backend/dist/camtrap-verify[.exe])."""
     _npm("run", "build")
     version_file = SRC_DIR / "_version.py"          # no se versiona (.gitignore)
     version_file.write_text(f'__version__ = "{version}"\n', encoding="utf-8")
@@ -606,12 +583,25 @@ def _build_macos(version: str) -> None:
         )
     finally:
         version_file.unlink(missing_ok=True)
+    return BACKEND_DIR / "dist" / ("camtrap-verify.exe" if sys.platform == "win32" else "camtrap-verify")
+
+
+def _build_macos(version: str) -> None:
+    """Como el job build-macos de release.yml: el frontend, el ejecutable con PyInstaller y el .dmg."""
+    if sys.platform != "darwin":
+        console.print(f"[red]✘  macos no se puede construir en este sistema ({sys.platform}).[/red]  "
+                      "PyInstaller no hace compilación cruzada: constrúyelo en un Mac — o en GitHub, con release.yml.")
+        raise typer.Exit(1)
+    _require("hdiutil", "hdiutil viene con macOS.")
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    console.print("[green]Construyendo el paquete de macOS...[/green]")
+    built = _pyinstaller_onefile(version)
     import platform
     import tempfile
     arch = "arm64" if platform.machine() in ("arm64", "aarch64") else "x86_64"     # as the names of the release
     out = DIST_DIR / f"camtrap-verify-{version}-macos-{arch}.dmg"
     with tempfile.TemporaryDirectory() as tmp:
-        shutil.copy(BACKEND_DIR / "dist" / "camtrap-verify", Path(tmp) / "camtrap-verify")
+        shutil.copy(built, Path(tmp) / "camtrap-verify")
         _run("hdiutil", "create", "-volname", f"CamTrap Verify {version}", "-srcfolder", tmp,
              "-ov", "-format", "UDZO", str(out))
     console.print(f"[green]✔  {out}  ({out.stat().st_size // (1024 * 1024)} MB)[/green]")

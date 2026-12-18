@@ -116,3 +116,19 @@ def test_frontend_types_makes_the_openapi_and_then_the_types(monkeypatch, tmp_pa
     assert result.exit_code == 0, result.output
     assert (tmp_path / "openapi.json").read_text(encoding="utf-8").startswith("{")
     assert calls == [("run", "api:types")]
+
+
+def test_the_native_builds_use_the_arguments_of_the_release(monkeypatch, tmp_path):
+    import manage
+    ran, npm = [], []
+    monkeypatch.setattr(manage, "_npm", lambda *a: npm.append(a))
+    monkeypatch.setattr(manage, "_run", lambda *a, **k: ran.append((a, k)))
+    monkeypatch.setattr(manage, "BACKEND_DIR", tmp_path)
+    monkeypatch.setattr(manage, "SRC_DIR", tmp_path)
+    built = manage._pyinstaller_onefile("1.2.3")
+    (args, kwargs), = ran
+    assert npm == [("run", "build")] and kwargs["cwd"] == tmp_path
+    for needed in ("--onefile", "--copy-metadata", "--add-data", "../frontend/dist:static", "httpx", "platformdirs"):
+        assert needed in args
+    assert built.name in ("camtrap-verify", "camtrap-verify.exe")
+    assert not (tmp_path / "_version.py").exists()          # written for the build, not left behind
