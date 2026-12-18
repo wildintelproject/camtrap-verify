@@ -9,4 +9,4 @@ RUN uv sync --frozen --no-dev
 
 COPY backend/src/ ./src/
 
-CMD ["uv", "run", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--app-dir", "src"]
+CMD ["uv", "run", "uvicorn", "camtrap_verify.web.main:app", "--host", "0.0.0.0", "--port", "8000", "--app-dir", "src"]

@@ -1,0 +1,54 @@
+"""The contract of the review module."""
+from abc import ABC, abstractmethod
+from typing import Optional
+
+from camtrap_verify.shared.documents import Document
+
+
+class ReviewService(ABC):
+    """What the reviewer sees and records, without touching the derived results (see the workflow module)."""
+
+    @abstractmethod
+    def species_list(self) -> list[Document]:
+        """Progress and thumbnails of each species."""
+
+    @abstractmethod
+    def events(self, species_safe: str, iteration: int) -> list[Document]:
+        """Cards of a round."""
+
+    @abstractmethod
+    def review_events(self, species_safe: str) -> list[Document]:
+        """Every cell of a finished species with its status."""
+
+    @abstractmethod
+    def pending_events(self, species_safe: str) -> list[Document]:
+        """Cells pending expert review."""
+
+    @abstractmethod
+    def decisions(self, species: str, iteration: int) -> Document:
+        """What was decided in a round."""
+
+    @abstractmethod
+    def taxa(self) -> Document:
+        """Taxa of the dataset, for the "actual species" suggestions."""
+
+    @abstractmethod
+    def rejected(self) -> list[str]:
+        """Photos removed by hand."""
+
+    @abstractmethod
+    def reject_burst(self, media_id: str) -> list[str]:
+        """Remove every photo of the detection event of this one."""
+
+    @abstractmethod
+    def unreject(self, media_ids: list[str]) -> None:
+        """Put photos back."""
+
+    @abstractmethod
+    def progress(self, species_safe: str, mode: Optional[str], iteration: Optional[int]) -> Optional[Document]:
+        """Saved progress of an unfinished round or of the pending view."""
+
+    @abstractmethod
+    def save_progress(self, species_safe: str, mode: str, iteration: int, decisions: Document, chosen_rep: Document,
+                      corrections: Document, decision_times: Document) -> str:
+        """Keep the decisions made so far; returns when."""

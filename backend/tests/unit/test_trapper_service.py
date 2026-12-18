@@ -1,7 +1,7 @@
-"""Unit tests for services.trapper_service — the wildintel-trapper-sdk wrapper.
+"""Unit tests for the Trapper module over wildintel-trapper-sdk.
 
 TrapperClient itself is mocked throughout; these tests only verify that
-trapper_service builds the right calls and shapes the results correctly.
+the adapter builds the right calls and shapes the results correctly.
 
 No async test runner (pytest-asyncio/anyio) is configured in this project,
 so every async call is driven with plain asyncio.run() from ordinary
@@ -18,18 +18,22 @@ from unittest.mock import MagicMock, patch
 import pytest
 from trapper_client import err
 
+from camtrap_verify.modules.trapper.application.use_cases import TrapperUseCases
+from camtrap_verify.modules.trapper.infrastructure.client import SdkTrapper
+from camtrap_verify.shared.errors import AppError
 
-@pytest.fixture(autouse=True)
-def reset_state():
-    """Every test starts with no active connection and no background tasks."""
-    import services.trapper_service as trapper_service
-    trapper_service._client = None
-    trapper_service._base_url = None
-    trapper_service._tasks = {}
-    yield
-    trapper_service._client = None
-    trapper_service._base_url = None
-    trapper_service._tasks = {}
+
+class _Trapper:
+    """A connection of its own, and the downloads made with it."""
+
+    def __init__(self):
+        self.gateway = SdkTrapper()
+        self.service = TrapperUseCases(self.gateway, session=None)
+
+
+@pytest.fixture
+def trapper():
+    return _Trapper()
 
 
 def _project(pk, name, **extra):
@@ -50,17 +54,15 @@ def _make_zip_bytes(filename: str, content: bytes) -> bytes:
 
 # ─── login ──────────────────────────────────────────────────────────────────
 
-def test_login_success_stores_client_and_returns_count():
-    import services.trapper_service as trapper_service
-
+def test_login_success_stores_client_and_returns_count(trapper):
     page = MagicMock()
     page.pagination.count = 7
     fake_client = MagicMock()
     fake_client.research_projects.get.return_value = page
 
-    with patch("services.trapper_service.TrapperClient", return_value=fake_client) as ctor:
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client) as ctor:
         result = asyncio.run(
-            trapper_service.login("https://trapper.example", "user@example.com", "pw")
+            trapper.gateway.login("https://trapper.example", "user@example.com", "pw")
         )
 
     ctor.assert_called_once_with(
@@ -68,57 +70,50 @@ def test_login_success_stores_client_and_returns_count():
     )
     fake_client.research_projects.get.assert_called_once_with(page=1, page_size=1)
     assert result == {"ok": True, "base_url": "https://trapper.example", "research_projects_count": 7}
-    assert trapper_service._client is fake_client
+    assert trapper.gateway._client is fake_client
 
 
-def test_login_strips_trailing_slash_from_base_url():
-    import services.trapper_service as trapper_service
-
+def test_login_strips_trailing_slash_from_base_url(trapper):
     page = MagicMock()
     page.pagination.count = 0
     fake_client = MagicMock()
     fake_client.research_projects.get.return_value = page
 
-    with patch("services.trapper_service.TrapperClient", return_value=fake_client) as ctor:
-        asyncio.run(trapper_service.login("https://trapper.example/", "user", "pw"))
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client) as ctor:
+        asyncio.run(trapper.gateway.login("https://trapper.example/", "user", "pw"))
 
     assert ctor.call_args.kwargs["base_url"] == "https://trapper.example"
 
 
-def test_login_raises_value_error_on_unauthorized():
-    import services.trapper_service as trapper_service
-
+def test_login_refuses_wrong_credentials(trapper):
     fake_client = MagicMock()
     fake_client.research_projects.get.side_effect = err.UnauthorizedError("bad credentials")
 
-    with patch("services.trapper_service.TrapperClient", return_value=fake_client):
-        with pytest.raises(ValueError, match="Credenciales incorrectas"):
-            asyncio.run(trapper_service.login("https://trapper.example", "user", "wrongpw"))
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
+        with pytest.raises(AppError, match="Credenciales incorrectas"):
+            asyncio.run(trapper.gateway.login("https://trapper.example", "user", "wrongpw"))
 
     # The failed candidate must not become the active connection.
-    assert trapper_service._client is None
+    assert trapper.gateway._client is None
 
 
 # ─── get_research_projects ───────────────────────────────────────────────────
 
-def test_get_research_projects_requires_login():
-    import services.trapper_service as trapper_service
+def test_get_research_projects_requires_login(trapper):
+    with pytest.raises(AppError, match="No hay conexión activa") as error:
+        asyncio.run(trapper.gateway.research_projects())
+    assert error.value.status_code == 401
 
-    with pytest.raises(RuntimeError, match="No hay conexión activa"):
-        asyncio.run(trapper_service.get_research_projects())
 
-
-def test_get_research_projects_shapes_results():
-    import services.trapper_service as trapper_service
-
+def test_get_research_projects_shapes_results(trapper):
     fake_client = MagicMock()
     fake_client.research_projects.where.return_value = [
         _project(1, "Project One", acronym="P1"),
         _project(2, "Project Two", acronym="P2"),
     ]
-    trapper_service._client = fake_client
+    trapper.gateway._client = fake_client
 
-    result = asyncio.run(trapper_service.get_research_projects())
+    result = asyncio.run(trapper.gateway.research_projects())
 
     fake_client.research_projects.where.assert_called_once_with(page_size=500)
     assert result == [
@@ -129,9 +124,7 @@ def test_get_research_projects_shapes_results():
 
 # ─── get_classification_projects ─────────────────────────────────────────────
 
-def test_get_classification_projects_filters_by_exact_name_match():
-    import services.trapper_service as trapper_service
-
+def test_get_classification_projects_filters_by_exact_name_match(trapper):
     fake_client = MagicMock()
     fake_client.research_projects.find.return_value = _project(5, "Donana")
     fake_client.classification_projects.where.return_value = [
@@ -141,9 +134,9 @@ def test_get_classification_projects_filters_by_exact_name_match():
         _project(11, "CS2", is_active=False, research_project="Donana Norte"),
         _project(12, "CS3", is_active=True, research_project="Donana"),
     ]
-    trapper_service._client = fake_client
+    trapper.gateway._client = fake_client
 
-    result = asyncio.run(trapper_service.get_classification_projects(5))
+    result = asyncio.run(trapper.gateway.classification_projects(5))
 
     fake_client.research_projects.find.assert_called_once_with(pk=5)
     fake_client.classification_projects.where.assert_called_once_with(search="Donana", page_size=500)
@@ -155,9 +148,7 @@ def test_get_classification_projects_filters_by_exact_name_match():
 
 # ─── generate_and_download ────────────────────────────────────────────────────
 
-def test_generate_and_download_extracts_and_decompresses(tmp_path):
-    import services.trapper_service as trapper_service
-
+def test_generate_and_download_extracts_and_decompresses(tmp_path, trapper):
     csv_bytes = gzip.compress(b"deploymentID,locationID\nDEP1,SITE_A\n")
     zip_bytes = _make_zip_bytes("deployments.csv.gz", csv_bytes)
 
@@ -172,10 +163,10 @@ def test_generate_and_download_extracts_and_decompresses(tmp_path):
     fake_client = MagicMock()
     fake_client.classification_package.get_project_package.return_value = package_response
     fake_client.make_request.return_value = dl_response
-    trapper_service._client = fake_client
+    trapper.gateway._client = fake_client
 
     result_dir = asyncio.run(
-        trapper_service.generate_and_download(42, tmp_path, clear_cache=True)
+        trapper.gateway.download_package(42, tmp_path, True)
     )
 
     fake_client.classification_package.get_project_package.assert_called_once_with(
@@ -191,9 +182,7 @@ def test_generate_and_download_extracts_and_decompresses(tmp_path):
     assert extracted_csv.read_bytes() == b"deploymentID,locationID\nDEP1,SITE_A\n"
 
 
-def test_generate_and_download_passes_clear_cache_false_as_string(tmp_path):
-    import services.trapper_service as trapper_service
-
+def test_generate_and_download_passes_clear_cache_false_as_string(tmp_path, trapper):
     zip_bytes = _make_zip_bytes("empty.csv", b"a,b\n")
     package_response = MagicMock()
     package_response.data.package = "https://trapper.example/download/xyz"
@@ -201,16 +190,14 @@ def test_generate_and_download_passes_clear_cache_false_as_string(tmp_path):
     fake_client = MagicMock()
     fake_client.classification_package.get_project_package.return_value = package_response
     fake_client.make_request.return_value = MagicMock(content=zip_bytes)
-    trapper_service._client = fake_client
+    trapper.gateway._client = fake_client
 
-    asyncio.run(trapper_service.generate_and_download(1, tmp_path, clear_cache=False))
+    asyncio.run(trapper.gateway.download_package(1, tmp_path, False))
 
     assert fake_client.classification_package.get_project_package.call_args.kwargs["clear_cache"] == "false"
 
 
-def test_generate_and_download_raises_when_no_package_url(tmp_path):
-    import services.trapper_service as trapper_service
-
+def test_generate_and_download_raises_when_no_package_url(tmp_path, trapper):
     package_response = MagicMock()
     package_response.data.package = None
     package_response.data.message = "Could not generate package"
@@ -218,19 +205,17 @@ def test_generate_and_download_raises_when_no_package_url(tmp_path):
 
     fake_client = MagicMock()
     fake_client.classification_package.get_project_package.return_value = package_response
-    trapper_service._client = fake_client
+    trapper.gateway._client = fake_client
 
     with pytest.raises(RuntimeError, match="no devolvió URL de descarga"):
-        asyncio.run(trapper_service.generate_and_download(1, tmp_path))
+        asyncio.run(trapper.gateway.download_package(1, tmp_path, False))
 
     fake_client.make_request.assert_not_called()
 
 
 # ─── background task helpers ─────────────────────────────────────────────────
 
-def test_start_generation_task_marks_done_on_success(tmp_path):
-    import services.trapper_service as trapper_service
-
+def test_start_generation_task_marks_done_on_success(tmp_path, trapper):
     zip_bytes = _make_zip_bytes("empty.csv", b"a,b\n")
     package_response = MagicMock()
     package_response.data.package = "https://trapper.example/download/1"
@@ -238,27 +223,25 @@ def test_start_generation_task_marks_done_on_success(tmp_path):
     fake_client = MagicMock()
     fake_client.classification_package.get_project_package.return_value = package_response
     fake_client.make_request.return_value = MagicMock(content=zip_bytes)
-    trapper_service._client = fake_client
+    trapper.gateway._client = fake_client
 
     async def _drive():
-        task_id = await trapper_service.start_generation_task(1, tmp_path)
+        task_id = await trapper.service.generate(1, str(tmp_path), False)
         for _ in range(50):
-            if trapper_service.get_task_status(task_id)["status"] != "running":
+            if trapper.service.task(task_id)["status"] != "running":
                 break
             await asyncio.sleep(0.01)
         return task_id
 
     task_id = asyncio.run(_drive())
 
-    status = trapper_service.get_task_status(task_id)
+    status = trapper.service.task(task_id)
     assert status["status"] == "done"
     assert status["path"] == str(tmp_path / "camtrap_dp")
     assert status["error"] is None
 
 
-def test_start_generation_task_marks_error_on_failure(tmp_path):
-    import services.trapper_service as trapper_service
-
+def test_start_generation_task_marks_error_on_failure(tmp_path, trapper):
     package_response = MagicMock()
     package_response.data.package = None
     package_response.data.message = "boom"
@@ -266,23 +249,24 @@ def test_start_generation_task_marks_error_on_failure(tmp_path):
 
     fake_client = MagicMock()
     fake_client.classification_package.get_project_package.return_value = package_response
-    trapper_service._client = fake_client
+    trapper.gateway._client = fake_client
 
     async def _drive():
-        task_id = await trapper_service.start_generation_task(1, tmp_path)
+        task_id = await trapper.service.generate(1, str(tmp_path), False)
         for _ in range(50):
-            if trapper_service.get_task_status(task_id)["status"] != "running":
+            if trapper.service.task(task_id)["status"] != "running":
                 break
             await asyncio.sleep(0.01)
         return task_id
 
     task_id = asyncio.run(_drive())
 
-    status = trapper_service.get_task_status(task_id)
+    status = trapper.service.task(task_id)
     assert status["status"] == "error"
     assert "no devolvió URL de descarga" in status["error"]
 
 
-def test_get_task_status_unknown_returns_none():
-    import services.trapper_service as trapper_service
-    assert trapper_service.get_task_status("nonexistent") is None
+def test_unknown_task_is_not_found(trapper):
+    with pytest.raises(AppError) as error:
+        trapper.service.task("nonexistent")
+    assert error.value.status_code == 404

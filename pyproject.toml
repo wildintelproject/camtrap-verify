@@ -20,6 +20,7 @@ description = "CamTrap Verify — FastAPI backend for iterative camera trap veri
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "dishka>=1.5",
     "fastapi>=0.138.0",
     "frictionless>=5.19.0",
     "httpx>=0.28.1",

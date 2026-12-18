@@ -1,4 +1,4 @@
-"""Unit tests for camtrap_workflow.py."""
+"""Unit tests for the rules of the review, its derived files and the Camtrap DP folders."""
 import json
 from datetime import date
 from pathlib import Path
@@ -6,33 +6,21 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from camtrap_workflow import (
-    DEEPFAUNE_LABEL_MAP,
-    _occasion_windows,
-    build_candidates,
-    build_occupancy_inputs,
-    build_review_effort,
-    clear_media_caches,
-    confirmed_keys_set,
-    deepfaune_to_camtrapdp,
-    detect_site_col,
-    export_verified_camtrapdp,
-    find_datapackage,
-    find_flat_search_ambiguities,
-    generic_csv_to_camtrapdp,
-    get_events,
-    get_review_events,
-    load_all_decisions,
-    load_camtrapdp,
-    normalise_ts,
-    resolve_camtrapdp_resource,
-    resolve_media_path,
-    sanitize,
-    generate_default_datapackage,
-    save_decisions,
-    species_stats,
-    validate_camtrapdp_datapackage,
-)
+from camtrap_verify.modules.camtrapdp.domain.datapackage import generate_default_datapackage
+from camtrap_verify.modules.camtrapdp.domain.records import DEEPFAUNE_LABEL_MAP, detect_site_col
+from camtrap_verify.modules.camtrapdp.infrastructure.conversions import deepfaune_to_camtrapdp, generic_csv_to_camtrapdp
+from camtrap_verify.modules.camtrapdp.infrastructure.files import find_datapackage, load_camtrapdp, resolve_camtrapdp_resource, validate_camtrapdp_datapackage
+from camtrap_verify.modules.media.infrastructure.resolver import clear_media_caches, find_flat_search_ambiguities, resolve_media_path
+from camtrap_verify.modules.results.domain.effort import build_review_effort
+from camtrap_verify.modules.results.domain.histories import _occasion_windows, build_occupancy_inputs
+from camtrap_verify.modules.results.infrastructure.export import export_verified_camtrapdp
+from camtrap_verify.modules.review.domain.candidates import build_candidates
+from camtrap_verify.modules.review.domain.decisions import confirmed_keys_set, load_all_decisions, save_decisions
+from camtrap_verify.modules.review.domain.events import get_events, get_review_events, species_stats
+from camtrap_verify.shared.text import sanitize
+from camtrap_verify.shared.timestamps import normalise_ts
+from tests.support import CAMTRAP_FOLDERS, archive_stats, deployments_of
+from camtrap_verify.shared.infrastructure.file_tables import FileTables
 
 
 # ─── sanitize ─────────────────────────────────────────────────────────────────
@@ -626,43 +614,43 @@ def test_occasion_windows_exact_multiple():
 # ─── load_all_decisions ───────────────────────────────────────────────────────
 
 def test_load_all_decisions_empty_dir(tmp_path):
-    df = load_all_decisions(tmp_path)
+    df = load_all_decisions(FileTables(tmp_path))
     assert df.empty
     assert "observationID" in df.columns
 
 def test_load_all_decisions_concatenates(tmp_path, candidates):
     d = tmp_path / "decisions"
     d.mkdir()
-    save_decisions(d, candidates, "Vulpes_vulpes", 1, ["o001"])
-    save_decisions(d, candidates, "Vulpes_vulpes", 2, ["o003"])
-    df = load_all_decisions(d)
+    save_decisions(FileTables(d), candidates, "Vulpes_vulpes", 1, ["o001"])
+    save_decisions(FileTables(d), candidates, "Vulpes_vulpes", 2, ["o003"])
+    df = load_all_decisions(FileTables(d))
     assert set(df["observationID"]) == {"o001", "o003"}
 
 
 # ─── confirmed_keys_set ───────────────────────────────────────────────────────
 
 def test_confirmed_keys_set_empty(tmp_path):
-    assert confirmed_keys_set(tmp_path) == set()
+    assert confirmed_keys_set(FileTables(tmp_path)) == set()
 
 def test_confirmed_keys_set_returns_correct_keys(tmp_path, candidates):
-    save_decisions(tmp_path, candidates, "Vulpes_vulpes", 1, ["o001"])
-    keys = confirmed_keys_set(tmp_path)
+    save_decisions(FileTables(tmp_path), candidates, "Vulpes_vulpes", 1, ["o001"])
+    keys = confirmed_keys_set(FileTables(tmp_path))
     assert "SITE_A_occ1_Vulpes_vulpes" in keys
 
 
 # ─── save_decisions ───────────────────────────────────────────────────────────
 
 def test_save_decisions_writes_file(tmp_path, candidates):
-    save_decisions(tmp_path, candidates, "Vulpes_vulpes", 1, ["o001"])
+    save_decisions(FileTables(tmp_path), candidates, "Vulpes_vulpes", 1, ["o001"])
     assert (tmp_path / "decisions_Vulpes_vulpes_iter1.csv").exists()
 
 def test_save_decisions_empty_writes_empty_file(tmp_path, candidates):
-    df = save_decisions(tmp_path, candidates, "Vulpes_vulpes", 1, [])
+    df = save_decisions(FileTables(tmp_path), candidates, "Vulpes_vulpes", 1, [])
     assert df.empty
     assert (tmp_path / "decisions_Vulpes_vulpes_iter1.csv").exists()
 
 def test_save_decisions_correct_row(tmp_path, candidates):
-    save_decisions(tmp_path, candidates, "Vulpes_vulpes", 1, ["o001"])
+    save_decisions(FileTables(tmp_path), candidates, "Vulpes_vulpes", 1, ["o001"])
     df = pd.read_csv(tmp_path / "decisions_Vulpes_vulpes_iter1.csv", dtype=str)
     assert "o001" in df["observationID"].values
     assert "site_occasion_key" in df.columns
@@ -673,7 +661,7 @@ def test_save_decisions_correct_row(tmp_path, candidates):
 def test_species_stats_no_decisions(tmp_path, candidates):
     d = tmp_path / "decisions"
     d.mkdir()
-    stats = species_stats(candidates, d, 100_000)
+    stats = species_stats(candidates, FileTables(d), 100_000)
     assert len(stats) == 1
     sp = stats[0]
     assert sp["species_safe"] == "Vulpes_vulpes"
@@ -682,7 +670,7 @@ def test_species_stats_no_decisions(tmp_path, candidates):
     assert sp["n_resolved"] == 0
 
 def test_species_stats_with_confirmed(decisions_dir, candidates):
-    stats = species_stats(candidates, decisions_dir, 100_000)
+    stats = species_stats(candidates, FileTables(decisions_dir), 100_000)
     sp = stats[0]
     assert sp["n_confirmed_combos"] == 1
     # After round 1: SITE_A/occ1 confirmed + SITE_A/occ2 and SITE_B/occ1 exhausted
@@ -691,9 +679,9 @@ def test_species_stats_with_confirmed(decisions_dir, candidates):
 
 def test_species_stats_resolved_includes_exhausted(tmp_path, candidates):
     # After 2 rounds, SITE_A/occ1 has max_rank=2 → resolved (exhausted)
-    save_decisions(tmp_path, candidates, "Vulpes_vulpes", 1, [])   # round 1, none confirmed
-    save_decisions(tmp_path, candidates, "Vulpes_vulpes", 2, [])   # round 2, none confirmed
-    stats = species_stats(candidates, tmp_path, 100_000)
+    save_decisions(FileTables(tmp_path), candidates, "Vulpes_vulpes", 1, [])   # round 1, none confirmed
+    save_decisions(FileTables(tmp_path), candidates, "Vulpes_vulpes", 2, [])   # round 2, none confirmed
+    stats = species_stats(candidates, FileTables(tmp_path), 100_000)
     sp = stats[0]
     # SITE_A/occ1 exhausted (max_rank=2, rounds=2), SITE_A/occ2 and SITE_B/occ1 exhausted (max_rank=1, rounds=2)
     assert sp["n_resolved"] == 3
@@ -704,19 +692,19 @@ def test_species_stats_resolved_includes_exhausted(tmp_path, candidates):
 def test_get_events_round1_returns_three_events(tmp_path, candidates):
     d = tmp_path / "decisions"
     d.mkdir()
-    events = get_events(candidates, d, set(), "Vulpes_vulpes", 1)
+    events = get_events(candidates, FileTables(d), set(), "Vulpes_vulpes", 1)
     assert len(events) == 3
 
 def test_get_events_keys_present(tmp_path, candidates):
     d = tmp_path / "decisions"
     d.mkdir()
-    events = get_events(candidates, d, set(), "Vulpes_vulpes", 1)
+    events = get_events(candidates, FileTables(d), set(), "Vulpes_vulpes", 1)
     keys = {e["key"] for e in events}
     assert "SITE_A_occ1_Vulpes_vulpes" in keys
     assert "SITE_B_occ1_Vulpes_vulpes" in keys
 
 def test_get_events_excludes_confirmed_key(decisions_dir, candidates):
-    events = get_events(candidates, decisions_dir, set(), "Vulpes_vulpes", 1)
+    events = get_events(candidates, FileTables(decisions_dir), set(), "Vulpes_vulpes", 1)
     keys = {e["key"] for e in events}
     assert "SITE_A_occ1_Vulpes_vulpes" not in keys
 
@@ -724,20 +712,20 @@ def test_get_events_excludes_rejected_media(tmp_path, candidates):
     d = tmp_path / "decisions"
     d.mkdir()
     rejected = {"m004"}   # SITE_B occ1
-    events = get_events(candidates, d, rejected, "Vulpes_vulpes", 1)
+    events = get_events(candidates, FileTables(d), rejected, "Vulpes_vulpes", 1)
     keys = {e["key"] for e in events}
     assert "SITE_B_occ1_Vulpes_vulpes" not in keys
 
 def test_get_events_round2_returns_only_rank2(decisions_dir, candidates):
     # After confirming SITE_A/occ1, round 2 should have nothing
     # (remaining cells only have rank 1)
-    events = get_events(candidates, decisions_dir, set(), "Vulpes_vulpes", 2)
+    events = get_events(candidates, FileTables(decisions_dir), set(), "Vulpes_vulpes", 2)
     assert len(events) == 0
 
 def test_get_events_event_structure(tmp_path, candidates):
     d = tmp_path / "decisions"
     d.mkdir()
-    events = get_events(candidates, d, set(), "Vulpes_vulpes", 1)
+    events = get_events(candidates, FileTables(d), set(), "Vulpes_vulpes", 1)
     ev = events[0]
     for field in ("key", "siteId", "occasion", "rank", "totalSeqs", "repObsId", "maxProb", "frames"):
         assert field in ev
@@ -750,7 +738,7 @@ def test_get_events_event_structure(tmp_path, candidates):
 def test_get_events_total_seqs_correct(tmp_path, candidates):
     d = tmp_path / "decisions"
     d.mkdir()
-    events = get_events(candidates, d, set(), "Vulpes_vulpes", 1)
+    events = get_events(candidates, FileTables(d), set(), "Vulpes_vulpes", 1)
     ev_a1 = next(e for e in events if e["key"] == "SITE_A_occ1_Vulpes_vulpes")
     assert ev_a1["totalSeqs"] == 2   # 2 bursts in this cell
 
@@ -759,24 +747,24 @@ def test_get_events_total_seqs_correct(tmp_path, candidates):
 
 def test_get_review_events_returns_all_cells(decisions_dir, candidates):
     sp_cands = candidates[candidates["species_safe"] == "Vulpes_vulpes"]
-    events = get_review_events(sp_cands, decisions_dir)
+    events = get_review_events(sp_cands, FileTables(decisions_dir))
     assert len(events) == 3
 
 def test_get_review_events_status_confirmed(decisions_dir, candidates):
     sp_cands = candidates[candidates["species_safe"] == "Vulpes_vulpes"]
-    events = get_review_events(sp_cands, decisions_dir)
+    events = get_review_events(sp_cands, FileTables(decisions_dir))
     ev = next(e for e in events if e["key"] == "SITE_A_occ1_Vulpes_vulpes")
     assert ev["status"] == "confirmed"
 
 def test_get_review_events_status_not_confirmed(decisions_dir, candidates):
     sp_cands = candidates[candidates["species_safe"] == "Vulpes_vulpes"]
-    events = get_review_events(sp_cands, decisions_dir)
+    events = get_review_events(sp_cands, FileTables(decisions_dir))
     ev = next(e for e in events if e["key"] == "SITE_B_occ1_Vulpes_vulpes")
     assert ev["status"] == "not_confirmed"
 
 def test_get_review_events_sorted_by_site_occasion(decisions_dir, candidates):
     sp_cands = candidates[candidates["species_safe"] == "Vulpes_vulpes"]
-    events = get_review_events(sp_cands, decisions_dir)
+    events = get_review_events(sp_cands, FileTables(decisions_dir))
     sites = [e["siteId"] for e in events]
     occasions = [e["occasion"] for e in events]
     assert sites == sorted(sites) or occasions == sorted(occasions)
@@ -864,7 +852,7 @@ def test_generate_default_datapackage_always_fabricates_project_metadata(camtrap
 
 def test_export_copies_deployments_and_media(camtrap_dir, tmp_path, decisions_dir):
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, decisions_dir, set())
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set())
     assert (out / "deployments.csv").exists()
     assert (out / "media.csv").exists()
     assert (out / "observations.csv").exists()
@@ -872,19 +860,19 @@ def test_export_copies_deployments_and_media(camtrap_dir, tmp_path, decisions_di
 def test_export_copies_datapackage_json_when_present(camtrap_dir, tmp_path, decisions_dir):
     (camtrap_dir / "datapackage.json").write_text('{"name": "test"}')
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, decisions_dir, set())
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set())
     assert (out / "datapackage.json").read_text() == '{"name": "test"}'
 
 def test_export_generates_default_datapackage_when_absent(camtrap_dir, tmp_path, decisions_dir):
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, decisions_dir, set())
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set())
     dp = json.loads((out / "datapackage.json").read_text())
     assert dp["wildintelGenerated"]["generated"] is True
     assert "Vulpes vulpes" in [t["scientificName"] for t in dp["taxonomic"]]
 
 def test_export_marks_confirmed_as_human(camtrap_dir, tmp_path, decisions_dir, candidates):
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, decisions_dir, set())
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set())
     obs = pd.read_csv(out / "observations.csv", dtype=str)
     # The confirmed observationID should have classificationMethod='human'
     conf_df = pd.read_csv(decisions_dir / "decisions_Vulpes_vulpes_iter1.csv", dtype=str)
@@ -895,7 +883,7 @@ def test_export_marks_confirmed_as_human(camtrap_dir, tmp_path, decisions_dir, c
 
 def test_export_unconfirmed_unchanged(camtrap_dir, tmp_path, decisions_dir):
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, decisions_dir, set())
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set())
     obs = pd.read_csv(out / "observations.csv", dtype=str)
     # o004 (SITE_B, never confirmed) should keep original method
     row = obs[obs["observationID"] == "o004"].iloc[0]
@@ -905,7 +893,7 @@ def test_export_no_decisions_all_unchanged(camtrap_dir, tmp_path):
     d = tmp_path / "empty_decisions"
     d.mkdir()
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, d, set())
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(d), set())
     obs_orig = pd.read_csv(camtrap_dir / "observations.csv", dtype=str)
     obs_new  = pd.read_csv(out / "observations.csv", dtype=str)
     assert obs_orig["classificationMethod"].tolist() == obs_new["classificationMethod"].tolist()
@@ -914,21 +902,21 @@ def test_export_no_decisions_all_unchanged(camtrap_dir, tmp_path):
 
 def test_export_default_classified_by_is_expert_review(camtrap_dir, tmp_path, decisions_dir):
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, decisions_dir, set())
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set())
     obs = pd.read_csv(out / "observations.csv", dtype=str)
     conf_id = pd.read_csv(decisions_dir / "decisions_Vulpes_vulpes_iter1.csv", dtype=str)["observationID"].iloc[0]
     assert obs[obs["observationID"] == conf_id].iloc[0]["classifiedBy"] == "expert_review"
 
 def test_export_custom_classified_by(camtrap_dir, tmp_path, decisions_dir):
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, decisions_dir, set(), classified_by_label="wildlife_expert")
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set(), classified_by_label="wildlife_expert")
     obs = pd.read_csv(out / "observations.csv", dtype=str)
     conf_id = pd.read_csv(decisions_dir / "decisions_Vulpes_vulpes_iter1.csv", dtype=str)["observationID"].iloc[0]
     assert obs[obs["observationID"] == conf_id].iloc[0]["classifiedBy"] == "wildlife_expert"
 
 def test_export_classified_by_does_not_affect_unconfirmed(camtrap_dir, tmp_path, decisions_dir):
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, decisions_dir, set(), classified_by_label="my_label")
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set(), classified_by_label="my_label")
     obs = pd.read_csv(out / "observations.csv", dtype=str)
     # o004 is SITE_B, never confirmed — classifiedBy must remain the original value
     row = obs[obs["observationID"] == "o004"].iloc[0]
@@ -940,7 +928,7 @@ def test_export_extended_false_marks_only_rep(camtrap_dir, tmp_path, decisions_d
     """Default (extended=False) marks only the representative observation."""
     out = tmp_path / "verified"
     export_verified_camtrapdp(
-        camtrap_dir, out, decisions_dir, set(),
+        CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set(),
         extended_confirmation=False, candidates=candidates,
     )
     obs = pd.read_csv(out / "observations.csv", dtype=str)
@@ -954,7 +942,7 @@ def test_export_extended_true_marks_all_burst_mates(camtrap_dir, tmp_path, decis
     """
     out = tmp_path / "verified"
     export_verified_camtrapdp(
-        camtrap_dir, out, decisions_dir, set(),
+        CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set(),
         extended_confirmation=True, candidates=candidates,
     )
     obs = pd.read_csv(out / "observations.csv", dtype=str)
@@ -966,7 +954,7 @@ def test_export_extended_true_does_not_mark_other_bursts(camtrap_dir, tmp_path, 
     """Extended confirmation must not spill into other bursts or sites."""
     out = tmp_path / "verified"
     export_verified_camtrapdp(
-        camtrap_dir, out, decisions_dir, set(),
+        CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set(),
         extended_confirmation=True, candidates=candidates,
     )
     obs = pd.read_csv(out / "observations.csv", dtype=str)
@@ -979,7 +967,7 @@ def test_export_extended_true_without_candidates_fallback(camtrap_dir, tmp_path,
     """extended=True with candidates=None gracefully falls back to rep-only behaviour."""
     out = tmp_path / "verified"
     export_verified_camtrapdp(
-        camtrap_dir, out, decisions_dir, set(),
+        CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set(),
         extended_confirmation=True, candidates=None,
     )
     obs = pd.read_csv(out / "observations.csv", dtype=str)
@@ -999,7 +987,7 @@ def test_export_confirms_duplicate_bounding_box_siblings(camtrap_dir, tmp_path, 
     )
 
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, decisions_dir, set())
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(decisions_dir), set())
 
     result = pd.read_csv(out / "observations.csv", dtype=str)
     sibling = result[result["observationID"] == "o001b"].iloc[0]
@@ -1010,7 +998,7 @@ def test_export_confirms_duplicate_bounding_box_siblings(camtrap_dir, tmp_path, 
 
 def test_build_occupancy_inputs_creates_files(candidates, decisions_dir, session_config, tmp_path):
     out = tmp_path / "occ"
-    build_occupancy_inputs(candidates, decisions_dir, session_config, out)
+    build_occupancy_inputs(candidates, FileTables(decisions_dir), session_config, deployments_of(session_config), FileTables(out))
     assert (out / "camera_operation.csv").exists()
     assert (out / "dethist_naive_Vulpes_vulpes.csv").exists()
     assert (out / "dethist_verified_Vulpes_vulpes.csv").exists()
@@ -1018,7 +1006,7 @@ def test_build_occupancy_inputs_creates_files(candidates, decisions_dir, session
 
 def test_build_occupancy_inputs_camera_operation_shape(candidates, decisions_dir, session_config, tmp_path):
     out = tmp_path / "occ"
-    build_occupancy_inputs(candidates, decisions_dir, session_config, out)
+    build_occupancy_inputs(candidates, FileTables(decisions_dir), session_config, deployments_of(session_config), FileTables(out))
     op = pd.read_csv(out / "camera_operation.csv")
     # 2 sites, 2 occasions → shape (2, 3) including siteID column
     assert op.shape == (2, 3)
@@ -1026,7 +1014,7 @@ def test_build_occupancy_inputs_camera_operation_shape(candidates, decisions_dir
 
 def test_build_occupancy_inputs_naive_has_detections(candidates, decisions_dir, session_config, tmp_path):
     out = tmp_path / "occ"
-    build_occupancy_inputs(candidates, decisions_dir, session_config, out)
+    build_occupancy_inputs(candidates, FileTables(decisions_dir), session_config, deployments_of(session_config), FileTables(out))
     naive = pd.read_csv(out / "dethist_naive_Vulpes_vulpes.csv")
     # All cells have naive detections
     occ_cols = [c for c in naive.columns if c.startswith("occ")]
@@ -1035,7 +1023,7 @@ def test_build_occupancy_inputs_naive_has_detections(candidates, decisions_dir, 
 
 def test_build_occupancy_inputs_verified_only_confirmed(candidates, decisions_dir, session_config, tmp_path):
     out = tmp_path / "occ"
-    build_occupancy_inputs(candidates, decisions_dir, session_config, out)
+    build_occupancy_inputs(candidates, FileTables(decisions_dir), session_config, deployments_of(session_config), FileTables(out))
     verified = pd.read_csv(out / "dethist_verified_Vulpes_vulpes.csv")
     # Only SITE_A occ1 is confirmed → exactly 1 cell with detection
     occ_cols = [c for c in verified.columns if c.startswith("occ")]
@@ -1059,7 +1047,7 @@ def test_build_occupancy_inputs_includes_classified_site_with_no_detections(
     dep.to_csv(camtrap_dir / "deployments.csv", index=False)
 
     out = tmp_path / "occ"
-    build_occupancy_inputs(candidates, decisions_dir, session_config, out)
+    build_occupancy_inputs(candidates, FileTables(decisions_dir), session_config, deployments_of(session_config), FileTables(out))
 
     op = pd.read_csv(out / "camera_operation.csv")
     assert "SITE_C" in set(op["siteID"])
@@ -1076,18 +1064,18 @@ def test_build_occupancy_inputs_includes_classified_site_with_no_detections(
 
 def test_build_review_effort_creates_file(candidates, decisions_dir, session_config, tmp_path):
     out = tmp_path / "occ"
-    build_review_effort(candidates, decisions_dir, session_config, out)
+    build_review_effort(candidates, FileTables(decisions_dir), session_config, archive_stats(session_config), FileTables(out))
     assert (out / "review_effort.csv").exists()
 
 def test_build_review_effort_confirmed_count(candidates, decisions_dir, session_config, tmp_path):
     out = tmp_path / "occ"
-    build_review_effort(candidates, decisions_dir, session_config, out)
+    build_review_effort(candidates, FileTables(decisions_dir), session_config, archive_stats(session_config), FileTables(out))
     df = pd.read_csv(out / "review_effort.csv")
     assert int(df["confirmed_cells"].iloc[0]) == 1
 
 def test_build_review_effort_total_cells(candidates, decisions_dir, session_config, tmp_path):
     out = tmp_path / "occ"
-    build_review_effort(candidates, decisions_dir, session_config, out)
+    build_review_effort(candidates, FileTables(decisions_dir), session_config, archive_stats(session_config), FileTables(out))
     df = pd.read_csv(out / "review_effort.csv")
     assert int(df["candidate_cells"].iloc[0]) == 3
 
@@ -1463,7 +1451,7 @@ def test_get_events_context_frame_is_context_true(camtrap_dir_with_context, tmp_
     )
     decisions = tmp_path / "dec"
     decisions.mkdir()
-    events = get_events(cands, decisions, set(), "Vulpes_vulpes", iteration=1)
+    events = get_events(cands, FileTables(decisions), set(), "Vulpes_vulpes", iteration=1)
     ctx_frames = [
         f for ev in events for f in ev["frames"] if f.get("isContext")
     ]
@@ -1483,7 +1471,7 @@ def test_get_events_context_frame_prob_none(camtrap_dir_with_context, tmp_path):
     )
     decisions = tmp_path / "dec"
     decisions.mkdir()
-    events = get_events(cands, decisions, set(), "Vulpes_vulpes", iteration=1)
+    events = get_events(cands, FileTables(decisions), set(), "Vulpes_vulpes", iteration=1)
     ctx_frames = [
         f for ev in events for f in ev["frames"] if f.get("isContext")
     ]
@@ -1503,7 +1491,7 @@ def test_get_events_rep_obs_id_not_context(camtrap_dir_with_context, tmp_path):
     )
     decisions = tmp_path / "dec"
     decisions.mkdir()
-    events = get_events(cands, decisions, set(), "Vulpes_vulpes", iteration=1)
+    events = get_events(cands, FileTables(decisions), set(), "Vulpes_vulpes", iteration=1)
     for ev in events:
         assert not str(ev["repObsId"]).startswith("ctx_")
 
@@ -1521,7 +1509,7 @@ def test_get_events_max_prob_from_non_context(camtrap_dir_with_context, tmp_path
     )
     decisions = tmp_path / "dec"
     decisions.mkdir()
-    events = get_events(cands, decisions, set(), "Vulpes_vulpes", iteration=1)
+    events = get_events(cands, FileTables(decisions), set(), "Vulpes_vulpes", iteration=1)
     for ev in events:
         assert ev["maxProb"] > 0
 
@@ -1591,9 +1579,9 @@ def test_burst_context_excludes_frames_beyond_gap_seconds(camtrap_dir: Path):
 # ─── build_species_effort ─────────────────────────────────────────────────────
 
 def test_build_species_effort_file_columns_and_total(candidates, decisions_dir, tmp_path):
-    from camtrap_workflow import build_species_effort
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
     out = tmp_path / "occ"
-    df = build_species_effort(candidates, decisions_dir, out)
+    df = build_species_effort(candidates, FileTables(decisions_dir), FileTables(out))
     assert (out / "effort_report.csv").exists()
     assert list(df["species"]) == ["Vulpes vulpes", "TOTAL"]
     for col in ("cells_detection", "cells_non_detection", "candidate_events", "events_inspected",
@@ -1601,39 +1589,40 @@ def test_build_species_effort_file_columns_and_total(candidates, decisions_dir, 
         assert col in df.columns
 
 def test_build_species_effort_matches_review_effort(candidates, decisions_dir, session_config, tmp_path):
-    from camtrap_workflow import build_species_effort
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
     out = tmp_path / "occ"
-    eff = build_species_effort(candidates, decisions_dir, out).iloc[0]
-    build_review_effort(candidates, decisions_dir, session_config, out)
+    eff = build_species_effort(candidates, FileTables(decisions_dir), FileTables(out)).iloc[0]
+    build_review_effort(candidates, FileTables(decisions_dir), session_config, archive_stats(session_config), FileTables(out))
     glob = pd.read_csv(out / "review_effort.csv").iloc[0]
     assert eff["cells_detection"] == glob["confirmed_cells"]
     assert eff["cells_non_detection"] == glob["rejected_cells"]
     assert eff["events_inspected"] == glob["images_inspected"]
 
 def test_build_species_effort_total_equals_sum(candidates, decisions_dir, tmp_path):
-    from camtrap_workflow import build_species_effort
-    df = build_species_effort(candidates, decisions_dir, tmp_path / "occ")
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
+    df = build_species_effort(candidates, FileTables(decisions_dir), FileTables(tmp_path / "occ"))
     sp, tot = df.iloc[:-1], df.iloc[-1]
     assert tot["events_inspected"] == sp["events_inspected"].sum()
     assert tot["candidate_cells"] == sp["candidate_cells"].sum()
 
 def test_build_species_effort_rejections_and_scores(candidates, tmp_path):
-    from camtrap_workflow import build_species_effort, save_decisions
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
+    from camtrap_verify.modules.review.domain.decisions import save_decisions
     # confirm the rank-2 event of the first cell with >=2 events
     cell = candidates.groupby("site_occasion_key")["rank"].max()
     key = cell[cell >= 2].index[0]
     sub = candidates[candidates["site_occasion_key"] == key]
     obs = sub[sub["rank"] == 2].iloc[0]["observationID"]
     d = tmp_path / "dec"
-    save_decisions(d, candidates, "Vulpes_vulpes", 2, [obs])
-    row = build_species_effort(candidates, d, tmp_path / "o").iloc[0]
+    save_decisions(FileTables(d), candidates, "Vulpes_vulpes", 2, [obs])
+    row = build_species_effort(candidates, FileTables(d), FileTables(tmp_path / "o")).iloc[0]
     assert row["rejections_before_confirm_max"] == 1
     top = pd.to_numeric(sub[sub["rank"] == 1]["classificationProbability"]).max()
     assert row["rejected_score_max"] == pytest.approx(round(float(top), 3))
 
 def test_build_species_effort_unfinished_cells_are_unverified(candidates, tmp_path):
-    from camtrap_workflow import build_species_effort
-    df = build_species_effort(candidates, tmp_path / "none", tmp_path / "occ",
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
+    df = build_species_effort(candidates, FileTables(tmp_path / "none"), FileTables(tmp_path / "occ"),
                               rounds_done={"Vulpes_vulpes": 0})
     row = df.iloc[0]
     assert row["cells_detection"] == 0 and row["cells_non_detection"] == 0
@@ -1641,8 +1630,8 @@ def test_build_species_effort_unfinished_cells_are_unverified(candidates, tmp_pa
     assert row["events_inspected"] == 0
 
 def test_build_species_effort_without_decisions_all_non_detection(candidates, tmp_path):
-    from camtrap_workflow import build_species_effort
-    df = build_species_effort(candidates, tmp_path / "none", tmp_path / "occ")
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
+    df = build_species_effort(candidates, FileTables(tmp_path / "none"), FileTables(tmp_path / "occ"))
     row = df.iloc[0]
     assert row["cells_non_detection"] == row["candidate_cells"]
     assert row["events_inspected"] == row["candidate_events"]
@@ -1653,7 +1642,7 @@ def test_build_species_effort_without_decisions_all_non_detection(candidates, tm
 # Fixture scores: m001=0.9 m002=0.8 (A occ1 ev0), m005=0.6 (A occ1 ev1), m003=0.7 (A occ2), m004=0.85 (B occ1)
 
 def _exclusions(camtrap_dir, min_score):
-    from camtrap_workflow import build_candidates, compute_min_score_exclusions
+    from camtrap_verify.modules.review.domain.candidates import build_candidates, compute_min_score_exclusions
     dep, med, obs = load_camtrapdp(camtrap_dir)
     kw = dict(target_species=["Vulpes vulpes"], study_start=date(2025, 11, 1),
               study_end=date(2025, 11, 10), occasion_days=5, total_iterations=100_000,
@@ -1684,12 +1673,12 @@ def test_exclusions_partial_cutoff_counts_cells(camtrap_dir):
     assert r["excluded_cells"] == 1
 
 def test_effort_report_includes_exclusion_columns(candidates, decisions_dir, tmp_path):
-    from camtrap_workflow import build_species_effort
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
     ex = pd.DataFrame({"species": ["Vulpes vulpes"], "excluded_photos": [4],
                        "excluded_events": [3], "excluded_cells": [2]})
-    df = build_species_effort(candidates, decisions_dir, tmp_path / "o", exclusions=ex)
+    df = build_species_effort(candidates, FileTables(decisions_dir), FileTables(tmp_path / "o"), exclusions=ex)
     assert df.iloc[0]["excluded_photos"] == 4 and df.iloc[-1]["excluded_cells"] == 2
-    df2 = build_species_effort(candidates, decisions_dir, tmp_path / "o2")
+    df2 = build_species_effort(candidates, FileTables(decisions_dir), FileTables(tmp_path / "o2"))
     assert df2["excluded_photos"].isna().all()
 
 
@@ -1697,31 +1686,31 @@ def test_effort_report_includes_exclusion_columns(candidates, decisions_dir, tmp
 # Fixture cells: A/occ1 (events rank1=o001, rank2=o005), A/occ2 (o003), B/occ1 (o004)
 
 def test_save_unsure_writes_and_overwrites(candidates, tmp_path):
-    from camtrap_workflow import load_all_unsure, save_unsure
+    from camtrap_verify.modules.review.domain.decisions import load_all_unsure, save_unsure
     d = tmp_path / "dec"
-    save_unsure(d, candidates, "Vulpes_vulpes", 1, ["o003"])
-    assert list(load_all_unsure(d)["observationID"]) == ["o003"]
-    save_unsure(d, candidates, "Vulpes_vulpes", 1, [])          # changed round: no stale flag
-    assert load_all_unsure(d).empty
+    save_unsure(FileTables(d), candidates, "Vulpes_vulpes", 1, ["o003"])
+    assert list(load_all_unsure(FileTables(d))["observationID"]) == ["o003"]
+    save_unsure(FileTables(d), candidates, "Vulpes_vulpes", 1, [])          # changed round: no stale flag
+    assert load_all_unsure(FileTables(d)).empty
 
 def test_unsure_never_confirms_a_cell(candidates, tmp_path):
-    from camtrap_workflow import save_unsure
+    from camtrap_verify.modules.review.domain.decisions import save_unsure
     d = tmp_path / "dec"
-    save_unsure(d, candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
-    assert confirmed_keys_set(d) == set()
-    assert load_all_decisions(d).empty
+    save_unsure(FileTables(d), candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
+    assert confirmed_keys_set(FileTables(d)) == set()
+    assert load_all_decisions(FileTables(d)).empty
 
 def _read(d, name):
     return pd.read_csv(d / name, dtype=str).fillna("").set_index("siteID")
 
 def test_unsure_cells_whose_events_ran_out_are_pending_not_zero(candidates, decisions_dir, session_config, tmp_path):
-    from camtrap_workflow import cell_states, save_unsure
-    save_unsure(decisions_dir, candidates, "Vulpes_vulpes", 1, ["o003", "o004"])     # SITE_A occ2 and SITE_B occ1
-    st = dict(zip(*[cell_states(candidates, decisions_dir)[c] for c in ("site_occasion_key", "status")]))
+    from camtrap_verify.modules.review.domain.decisions import cell_states, save_unsure
+    save_unsure(FileTables(decisions_dir), candidates, "Vulpes_vulpes", 1, ["o003", "o004"])     # SITE_A occ2 and SITE_B occ1
+    st = dict(zip(*[cell_states(candidates, FileTables(decisions_dir))[c] for c in ("site_occasion_key", "status")]))
     assert st["SITE_A_occ2_Vulpes_vulpes"] == "pending" and st["SITE_B_occ1_Vulpes_vulpes"] == "pending"
     assert st["SITE_A_occ1_Vulpes_vulpes"] == "confirmed"
     out = tmp_path / "o"
-    build_occupancy_inputs(candidates, decisions_dir, session_config, out)
+    build_occupancy_inputs(candidates, FileTables(decisions_dir), session_config, deployments_of(session_config), FileTables(out))
     v, status = _read(out, "dethist_verified_Vulpes_vulpes.csv"), _read(out, "cell_status_Vulpes_vulpes.csv")
     assert v.loc["SITE_A", "occ2"] == "" and v.loc["SITE_B", "occ1"] == ""          # NA, not a true zero
     assert status.loc["SITE_A", "occ2"] == "pending" and status.loc["SITE_B", "occ1"] == "pending"
@@ -1733,76 +1722,80 @@ def test_unsure_cells_whose_events_ran_out_are_pending_not_zero(candidates, deci
 
 def test_without_unsure_events_the_histories_are_as_before(candidates, decisions_dir, session_config, tmp_path):
     a = tmp_path / "a"
-    build_occupancy_inputs(candidates, decisions_dir, session_config, a)
+    build_occupancy_inputs(candidates, FileTables(decisions_dir), session_config, deployments_of(session_config), FileTables(a))
     v, status = _read(a, "dethist_verified_Vulpes_vulpes.csv"), _read(a, "cell_status_Vulpes_vulpes.csv")
     assert v.loc["SITE_A", "occ2"] == "0" and status.loc["SITE_A", "occ2"] == "0"
     assert pd.read_csv(a / "verification_summary.csv").iloc[0]["pending_cells"] == 0
 
 def test_an_unsure_event_with_rounds_left_is_not_pending_yet(candidates, tmp_path, session_config):
     """SITE_A occ1 has a second event: with only round 1 done the cell is unreviewed, written 0 as any open cell."""
-    from camtrap_workflow import cell_states, save_decisions, save_unsure
+    from camtrap_verify.modules.review.domain.decisions import cell_states, save_decisions, save_unsure
     d = tmp_path / "d"
-    save_decisions(d, candidates, "Vulpes_vulpes", 1, [])
-    save_unsure(d, candidates, "Vulpes_vulpes", 1, ["o001"])
-    st = dict(zip(*[cell_states(candidates, d)[c] for c in ("site_occasion_key", "status")]))
+    save_decisions(FileTables(d), candidates, "Vulpes_vulpes", 1, [])
+    save_unsure(FileTables(d), candidates, "Vulpes_vulpes", 1, ["o001"])
+    st = dict(zip(*[cell_states(candidates, FileTables(d))[c] for c in ("site_occasion_key", "status")]))
     assert st["SITE_A_occ1_Vulpes_vulpes"] == "unverified"
     out = tmp_path / "o"
-    build_occupancy_inputs(candidates, d, session_config, out)
+    build_occupancy_inputs(candidates, FileTables(d), session_config, deployments_of(session_config), FileTables(out))
     assert _read(out, "cell_status_Vulpes_vulpes.csv").loc["SITE_A", "occ1"] == "unreviewed"
     assert _read(out, "dethist_verified_Vulpes_vulpes.csv").loc["SITE_A", "occ1"] == "0"
 
 def test_an_expert_can_confirm_or_reject_pending_cells(candidates, decisions_dir, tmp_path):
-    from camtrap_workflow import cell_states, confirmed_keys_set, resolve_pending, save_unsure, species_stats
-    save_unsure(decisions_dir, candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
-    st = species_stats(candidates, decisions_dir, 100_000)[0]
+    from camtrap_verify.modules.review.domain.decisions import cell_states, confirmed_keys_set, resolve_pending, save_unsure
+    from camtrap_verify.modules.review.domain.events import species_stats
+    save_unsure(FileTables(decisions_dir), candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
+    st = species_stats(candidates, FileTables(decisions_dir), 100_000)[0]
     assert st["n_pending"] == 2 and st["phase"] == "pending" and st["n_resolved"] < st["n_total_combos"]
-    n_conf, n_rej = resolve_pending(decisions_dir, candidates, "Vulpes_vulpes", ["o003"], ["SITE_B_occ1_Vulpes_vulpes"])
+    n_conf, n_rej = resolve_pending(FileTables(decisions_dir), candidates, "Vulpes_vulpes", ["o003"], ["SITE_B_occ1_Vulpes_vulpes"])
     assert (n_conf, n_rej) == (1, 1)
-    assert "SITE_A_occ2_Vulpes_vulpes" in confirmed_keys_set(decisions_dir)
-    states = dict(zip(*[cell_states(candidates, decisions_dir)[c] for c in ("site_occasion_key", "status")]))
+    assert "SITE_A_occ2_Vulpes_vulpes" in confirmed_keys_set(FileTables(decisions_dir))
+    states = dict(zip(*[cell_states(candidates, FileTables(decisions_dir))[c] for c in ("site_occasion_key", "status")]))
     assert states["SITE_A_occ2_Vulpes_vulpes"] == "confirmed" and states["SITE_B_occ1_Vulpes_vulpes"] == "rejected"
-    st = species_stats(candidates, decisions_dir, 100_000)[0]
+    st = species_stats(candidates, FileTables(decisions_dir), 100_000)[0]
     assert st["n_pending"] == 0 and st["phase"] in ("rounds", "complete")
 
 def test_cells_left_unsure_again_stay_pending(candidates, decisions_dir):
-    from camtrap_workflow import cell_states, resolve_pending, save_unsure
-    save_unsure(decisions_dir, candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
-    resolve_pending(decisions_dir, candidates, "Vulpes_vulpes", [], [])
-    assert (cell_states(candidates, decisions_dir)["status"] == "pending").sum() == 2
+    from camtrap_verify.modules.review.domain.decisions import cell_states, resolve_pending, save_unsure
+    save_unsure(FileTables(decisions_dir), candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
+    resolve_pending(FileTables(decisions_dir), candidates, "Vulpes_vulpes", [], [])
+    assert (cell_states(candidates, FileTables(decisions_dir))["status"] == "pending").sum() == 2
 
 def test_only_pending_cells_can_be_settled(candidates, decisions_dir):
-    from camtrap_workflow import resolve_pending
+    from camtrap_verify.modules.review.domain.decisions import resolve_pending
     # o003 is not pending (nothing was marked unsure): nothing is recorded
-    assert resolve_pending(decisions_dir, candidates, "Vulpes_vulpes", ["o003"], ["SITE_B_occ1_Vulpes_vulpes"]) == (0, 0)
+    assert resolve_pending(FileTables(decisions_dir), candidates, "Vulpes_vulpes", ["o003"], ["SITE_B_occ1_Vulpes_vulpes"]) == (0, 0)
 
 def test_pending_events_show_every_unsure_event_of_the_cell(candidates, decisions_dir):
-    from camtrap_workflow import get_pending_events, save_unsure
-    save_unsure(decisions_dir, candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
-    ev = get_pending_events(candidates[candidates["species_safe"] == "Vulpes_vulpes"], decisions_dir)
+    from camtrap_verify.modules.review.domain.decisions import save_unsure
+    from camtrap_verify.modules.review.domain.events import get_pending_events
+    save_unsure(FileTables(decisions_dir), candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
+    ev = get_pending_events(candidates[candidates["species_safe"] == "Vulpes_vulpes"], FileTables(decisions_dir))
     assert [e["key"] for e in ev] == ["SITE_A_occ2_Vulpes_vulpes", "SITE_B_occ1_Vulpes_vulpes"]
     assert all(e["status"] == "pending" and all("burstRepObsId" in f for f in e["frames"]) for e in ev)
 
 def test_effort_report_counts_unsure(candidates, tmp_path):
-    from camtrap_workflow import build_species_effort, save_unsure
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
+    from camtrap_verify.modules.review.domain.decisions import save_unsure
     d = tmp_path / "dec"
-    save_unsure(d, candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
-    df = build_species_effort(candidates, d, tmp_path / "o", {"Vulpes_vulpes": 1})
+    save_unsure(FileTables(d), candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
+    df = build_species_effort(candidates, FileTables(d), FileTables(tmp_path / "o"), {"Vulpes_vulpes": 1})
     row, tot = df.iloc[0], df.iloc[-1]
     assert row["unsure_events"] == 2 and tot["unsure_events"] == 2
     assert row["cells_pending"] == 2 and row["cells_non_detection"] == 0       # pending: neither detection nor non-detection
     assert row["candidate_cells"] == row["cells_detection"] + row["cells_non_detection"] + row["cells_pending"] + row["cells_unverified"]
 
 def test_effort_report_unsure_later_confirmed_not_counted(candidates, tmp_path):
-    from camtrap_workflow import build_species_effort, save_decisions, save_unsure
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
+    from camtrap_verify.modules.review.domain.decisions import save_decisions, save_unsure
     d = tmp_path / "dec"
-    save_unsure(d, candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
-    save_decisions(d, candidates, "Vulpes_vulpes", 1, ["o003"])    # o003 confirmed after all
-    row = build_species_effort(candidates, d, tmp_path / "o").iloc[0]
+    save_unsure(FileTables(d), candidates, "Vulpes_vulpes", 1, ["o003", "o004"])
+    save_decisions(FileTables(d), candidates, "Vulpes_vulpes", 1, ["o003"])    # o003 confirmed after all
+    row = build_species_effort(candidates, FileTables(d), FileTables(tmp_path / "o")).iloc[0]
     assert row["unsure_events"] == 1
 
 def test_effort_report_zero_unsure_without_files(candidates, tmp_path):
-    from camtrap_workflow import build_species_effort
-    row = build_species_effort(candidates, tmp_path / "none", tmp_path / "o").iloc[0]
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
+    row = build_species_effort(candidates, FileTables(tmp_path / "none"), FileTables(tmp_path / "o")).iloc[0]
     assert row["unsure_events"] == 0 and row["cells_pending"] == 0
 
 
@@ -1810,49 +1803,51 @@ def test_effort_report_zero_unsure_without_files(candidates, tmp_path):
 # Fixture events: A/occ1 rank1=o001 rank2=o005, A/occ2=o003, B/occ1=o004. decisions_dir confirms o001.
 
 def test_save_rejection_corrections_replaces_round_and_ignores_noise(candidates, tmp_path):
-    from camtrap_workflow import load_rejection_corrections, save_rejection_corrections
+    from camtrap_verify.modules.review.domain.log import load_rejection_corrections, save_rejection_corrections
     f = tmp_path / "rejection_corrections.csv"
-    save_rejection_corrections(f, candidates, "Vulpes_vulpes", 1, {"o003": "Dama dama", "o004": "  ", "nope": "x"})
-    df = load_rejection_corrections(f)
+    save_rejection_corrections(FileTables((f).parent), candidates, "Vulpes_vulpes", 1, {"o003": "Dama dama", "o004": "  ", "nope": "x"})
+    df = load_rejection_corrections(FileTables((f).parent))
     assert list(df["observationID"]) == ["o003"] and list(df["actual_species"]) == ["Dama dama"]
-    save_rejection_corrections(f, candidates, "Vulpes_vulpes", 2, {"o005": "Homo sapiens"})
-    save_rejection_corrections(f, candidates, "Vulpes_vulpes", 1, {"o004": "Canis familiaris"})   # redo round 1
-    df = load_rejection_corrections(f)
+    save_rejection_corrections(FileTables((f).parent), candidates, "Vulpes_vulpes", 2, {"o005": "Homo sapiens"})
+    save_rejection_corrections(FileTables((f).parent), candidates, "Vulpes_vulpes", 1, {"o004": "Canis familiaris"})   # redo round 1
+    df = load_rejection_corrections(FileTables((f).parent))
     assert sorted(df["observationID"]) == ["o004", "o005"]
 
 def test_false_positive_sources_counts_and_coverage(candidates, decisions_dir, tmp_path):
-    from camtrap_workflow import build_false_positive_sources, build_species_effort, save_rejection_corrections
+    from camtrap_verify.modules.results.domain.effort import build_false_positive_sources, build_species_effort
+    from camtrap_verify.modules.review.domain.log import save_rejection_corrections
     f = tmp_path / "rejection_corrections.csv"
-    save_rejection_corrections(f, candidates, "Vulpes_vulpes", 1,
+    save_rejection_corrections(FileTables((f).parent), candidates, "Vulpes_vulpes", 1,
                                {"o003": "Dama dama", "o004": "Homo sapiens", "o001": "Dama dama"})  # o001 is confirmed
-    eff = build_species_effort(candidates, decisions_dir, tmp_path / "o")
-    fp = build_false_positive_sources(eff, decisions_dir, f, tmp_path / "o").set_index("actual_species")
+    eff = build_species_effort(candidates, FileTables(decisions_dir), FileTables(tmp_path / "o"))
+    fp = build_false_positive_sources(eff, FileTables(decisions_dir), FileTables((f).parent), FileTables(tmp_path / "o")).set_index("actual_species")
     assert (tmp_path / "o" / "false_positive_sources.csv").exists()
     assert fp.loc["Dama dama", "rejected_events"] == 1 and fp.loc["Dama dama", "pct_of_rejected_events"] == 50.0
     assert fp.loc["Homo sapiens", "rejected_events"] == 1
     assert fp.loc["(not recorded)", "rejected_events"] == 0           # o001 ignored: confirmed
 
 def test_false_positive_sources_reports_uncorrected_share(candidates, decisions_dir, tmp_path):
-    from camtrap_workflow import build_false_positive_sources, build_species_effort, save_rejection_corrections
+    from camtrap_verify.modules.results.domain.effort import build_false_positive_sources, build_species_effort
+    from camtrap_verify.modules.review.domain.log import save_rejection_corrections
     f = tmp_path / "rejection_corrections.csv"
-    save_rejection_corrections(f, candidates, "Vulpes_vulpes", 1, {"o003": "Dama dama"})
-    eff = build_species_effort(candidates, decisions_dir, tmp_path / "o")
-    fp = build_false_positive_sources(eff, decisions_dir, f, tmp_path / "o")
+    save_rejection_corrections(FileTables((f).parent), candidates, "Vulpes_vulpes", 1, {"o003": "Dama dama"})
+    eff = build_species_effort(candidates, FileTables(decisions_dir), FileTables(tmp_path / "o"))
+    fp = build_false_positive_sources(eff, FileTables(decisions_dir), FileTables((f).parent), FileTables(tmp_path / "o"))
     assert fp["pct_of_rejected_events"].sum() == 100.0
     assert fp[fp["actual_species"] == "(not recorded)"]["rejected_events"].iloc[0] == 1
 
 def test_false_positive_sources_none_when_feature_unused(candidates, decisions_dir, tmp_path):
-    from camtrap_workflow import build_false_positive_sources, build_species_effort
-    eff = build_species_effort(candidates, decisions_dir, tmp_path / "o")
-    assert build_false_positive_sources(eff, decisions_dir, tmp_path / "missing.csv", tmp_path / "o") is None
+    from camtrap_verify.modules.results.domain.effort import build_false_positive_sources, build_species_effort
+    eff = build_species_effort(candidates, FileTables(decisions_dir), FileTables(tmp_path / "o"))
+    assert build_false_positive_sources(eff, FileTables(decisions_dir), FileTables((tmp_path / "missing.csv").parent), FileTables(tmp_path / "o")) is None
 
 def test_corrections_do_not_change_histories(candidates, decisions_dir, session_config, tmp_path):
-    from camtrap_workflow import save_rejection_corrections
+    from camtrap_verify.modules.review.domain.log import save_rejection_corrections
     a, b = tmp_path / "a", tmp_path / "b"
-    build_occupancy_inputs(candidates, decisions_dir, session_config, a)
-    save_rejection_corrections(tmp_path / "rejection_corrections.csv", candidates, "Vulpes_vulpes", 1,
+    build_occupancy_inputs(candidates, FileTables(decisions_dir), session_config, deployments_of(session_config), FileTables(a))
+    save_rejection_corrections(FileTables((tmp_path / "rejection_corrections.csv").parent), candidates, "Vulpes_vulpes", 1,
                                {"o003": "Dama dama", "o004": "Homo sapiens"})
-    build_occupancy_inputs(candidates, decisions_dir, session_config, b)
+    build_occupancy_inputs(candidates, FileTables(decisions_dir), session_config, deployments_of(session_config), FileTables(b))
     names = sorted(f.name for f in a.glob("*.csv"))
     assert names == sorted(f.name for f in b.glob("*.csv"))
     for n in names:
@@ -1871,7 +1866,7 @@ def _log(rows):
     })
 
 def test_review_time_excludes_idle_gaps():
-    from camtrap_workflow import review_time_by_species
+    from camtrap_verify.modules.results.domain.effort import review_time_by_species
     log = _log([("Cervus elaphus", "10:00:00"), ("Cervus elaphus", "10:00:30"),
                 ("Dama dama", "10:01:00"), ("Dama dama", "10:10:00"),     # 9 min pause: idle
                 ("Cervus elaphus", "10:10:20")])
@@ -1881,39 +1876,39 @@ def test_review_time_excludes_idle_gaps():
     assert rt["by_species"]["Dama dama"] == {"seconds": 30.0, "credited": 1, "timed": 2}
 
 def test_review_time_threshold_is_inclusive_and_configurable():
-    from camtrap_workflow import review_time_by_species
+    from camtrap_verify.modules.results.domain.effort import review_time_by_species
     log = _log([("A a", "10:00:00"), ("A a", "10:02:00")])                # gap exactly 120 s
     assert review_time_by_species(log, 120)["seconds"] == 120
     assert review_time_by_species(log, 119)["seconds"] == 0
     assert review_time_by_species(_log([("A a", "10:00:00"), ("A a", "10:09:00")]), 600)["seconds"] == 540
 
 def test_review_time_orders_by_time_and_handles_no_log():
-    from camtrap_workflow import review_time_by_species
+    from camtrap_verify.modules.results.domain.effort import review_time_by_species
     shuffled = _log([("A a", "10:00:40"), ("A a", "10:00:00"), ("A a", "10:00:10")])
     assert review_time_by_species(shuffled)["seconds"] == 40
     empty = review_time_by_species(_log([]))
     assert empty["timed"] == 0 and empty["seconds"] == 0 and empty["by_species"] == {}
 
 def test_save_review_log_labels_replaces_round_and_keeps_old_times(candidates, tmp_path):
-    from camtrap_workflow import load_review_log, save_review_log
+    from camtrap_verify.modules.review.domain.log import load_review_log, save_review_log
     f = tmp_path / "review_log.csv"
     t0 = 1_767_261_600_000                                              # 2026-01-01T10:00:00Z
-    save_review_log(f, candidates, "Vulpes_vulpes", 1, ["o001"], ["o004"],
+    save_review_log(FileTables((f).parent), candidates, "Vulpes_vulpes", 1, ["o001"], ["o004"],
                     {"o001": t0, "o003": t0 + 30_000, "o004": t0 + 45_000})
-    df = load_review_log(f).set_index("observationID")
+    df = load_review_log(FileTables((f).parent)).set_index("observationID")
     assert df.loc["o001", "decision"] == "confirmed" and df.loc["o004", "decision"] == "unsure"
     assert df.loc["o003", "decision"] == "rejected" and df.loc["o001", "decided_at"] == "2026-01-01T10:00:00.000Z"
     # re-save the round touching only o003: o001/o004 are not in the new times, so keep what they had
-    save_review_log(f, candidates, "Vulpes_vulpes", 1, ["o001"], ["o004"], {"o003": t0 + 90_000})
-    df = load_review_log(f).set_index("observationID")
+    save_review_log(FileTables((f).parent), candidates, "Vulpes_vulpes", 1, ["o001"], ["o004"], {"o003": t0 + 90_000})
+    df = load_review_log(FileTables((f).parent)).set_index("observationID")
     assert df.loc["o001", "decided_at"] == "2026-01-01T10:00:00.000Z"
     assert df.loc["o003", "decided_at"] == "2026-01-01T10:01:30.000Z" and len(df) == 3
 
 def test_effort_report_review_time_columns(candidates, tmp_path):
-    from camtrap_workflow import build_species_effort
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
     log = _log([("Vulpes vulpes", "10:00:00"), ("Vulpes vulpes", "10:00:30"),
                 ("Vulpes vulpes", "10:01:00"), ("Vulpes vulpes", "11:00:00")])   # last one after a break
-    df = build_species_effort(candidates, tmp_path / "none", tmp_path / "o", review_log=log, idle_seconds=120)
+    df = build_species_effort(candidates, FileTables(tmp_path / "none"), FileTables(tmp_path / "o"), review_log=log, idle_seconds=120)
     tot = df.iloc[-1]
     assert tot["review_active_seconds"] == 60 and tot["review_decisions_timed"] == 4
     assert tot["review_seconds_per_decision"] == 30.0                   # 60 s over 2 credited decisions
@@ -1922,8 +1917,8 @@ def test_effort_report_review_time_columns(candidates, tmp_path):
     assert df.iloc[0]["review_active_seconds"] == 60
 
 def test_effort_report_review_time_none_for_old_sessions(candidates, tmp_path):
-    from camtrap_workflow import build_species_effort
-    df = build_species_effort(candidates, tmp_path / "none", tmp_path / "o")
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
+    df = build_species_effort(candidates, FileTables(tmp_path / "none"), FileTables(tmp_path / "o"))
     assert df["review_active_seconds"].isna().all() and df["review_est_saved_seconds"].isna().all()
 
 
@@ -1950,7 +1945,7 @@ def _tie_tables(scores, shuffle_seed=None):
 
 
 def _review_order(scores, shuffle_seed=None):
-    from camtrap_workflow import build_candidates
+    from camtrap_verify.modules.review.domain.candidates import build_candidates
     dep, med, obs = _tie_tables(scores, shuffle_seed)
     c = build_candidates(dep, med, obs, target_species=["Vulpes vulpes"], study_start=date(2025, 11, 1),
                          study_end=date(2025, 11, 5), occasion_days=5, total_iterations=1000,
@@ -1980,7 +1975,7 @@ def test_equal_scores_keep_chronological_order():
 # ─── occasions shorter than a day (occasion_hours) ────────────────────────────
 
 def test_occasion_length_hours_prefers_hours_and_falls_back_to_days():
-    from camtrap_workflow import config_occasion_hours, occasion_length_hours
+    from camtrap_verify.modules.review.domain.candidates import config_occasion_hours, occasion_length_hours
     assert occasion_length_hours(5) == 120 and occasion_length_hours(5, 0) == 120
     assert occasion_length_hours(5, 1) == 1 and occasion_length_hours(5, 6) == 6
     assert config_occasion_hours({"occasion_days": 5}) == 120                       # older session: no occasion_hours
@@ -1990,7 +1985,7 @@ def test_occasion_length_hours_prefers_hours_and_falls_back_to_days():
 
 def test_occasion_windows_dt_cover_the_study_and_clip_the_last_one():
     from datetime import datetime
-    from camtrap_workflow import occasion_windows_dt
+    from camtrap_verify.modules.review.domain.candidates import occasion_windows_dt
     w = occasion_windows_dt(date(2025, 11, 2), date(2025, 11, 3), 1)
     assert len(w) == 48 and w[0][0] == datetime(2025, 11, 2) and w[-1][1] == datetime(2025, 11, 4)
     w5 = occasion_windows_dt(date(2025, 11, 2), date(2025, 11, 2), 5)               # 24 h in windows of 5 h
@@ -2043,11 +2038,11 @@ def _hourly_config(camtrap_dir, **extra):
 
 def test_occupancy_inputs_with_one_hour_occasions(camtrap_dir, tmp_path):
     c = _fixture_candidates(camtrap_dir, date(2025, 11, 2), date(2025, 11, 3), occasion_days=1, occasion_hours=1)
-    from camtrap_workflow import save_decisions
+    from camtrap_verify.modules.review.domain.decisions import save_decisions
     d = tmp_path / "dec"
-    save_decisions(d, c, "Vulpes_vulpes", 1, ["o001"])                               # confirm SITE_A hour 10
+    save_decisions(FileTables(d), c, "Vulpes_vulpes", 1, ["o001"])                               # confirm SITE_A hour 10
     out = tmp_path / "occ"
-    build_occupancy_inputs(c, d, _hourly_config(camtrap_dir), out)
+    build_occupancy_inputs(c, FileTables(d), _hourly_config(camtrap_dir), deployments_of(_hourly_config(camtrap_dir)), FileTables(out))
     naive = pd.read_csv(out / "dethist_naive_Vulpes_vulpes.csv", dtype=str, keep_default_na=False).set_index("siteID")
     verified = pd.read_csv(out / "dethist_verified_Vulpes_vulpes.csv", dtype=str, keep_default_na=False).set_index("siteID")
     assert list(naive.columns) == [f"occ{i}" for i in range(1, 49)]                 # 48 one-hour occasions
@@ -2064,7 +2059,7 @@ def test_camera_operation_in_hours_gives_na_after_the_camera_stops(camtrap_dir, 
     dep.to_csv(camtrap_dir / "deployments.csv", index=False)
     c = _fixture_candidates(camtrap_dir, date(2025, 11, 2), date(2025, 11, 3), occasion_days=1, occasion_hours=1)
     out = tmp_path / "occ"
-    build_occupancy_inputs(c, tmp_path / "none", _hourly_config(camtrap_dir), out)
+    build_occupancy_inputs(c, FileTables(tmp_path / "none"), _hourly_config(camtrap_dir), deployments_of(_hourly_config(camtrap_dir)), FileTables(out))
     op = pd.read_csv(out / "camera_operation.csv").set_index("siteID")
     assert op.loc["SITE_A", "occ11"] == 1 and op.loc["SITE_A", "occ10"] == 1       # on until 10:30: hour 10 counts
     assert (op.loc["SITE_A", [f"occ{i}" for i in range(12, 49)]] == 0).all()       # off afterwards
@@ -2076,14 +2071,14 @@ def test_camera_operation_in_hours_gives_na_after_the_camera_stops(camtrap_dir, 
 def test_older_config_without_occasion_hours_still_builds_day_inputs(candidates, decisions_dir, session_config, tmp_path):
     assert "occasion_hours" not in session_config
     out = tmp_path / "occ"
-    build_occupancy_inputs(candidates, decisions_dir, session_config, out)
+    build_occupancy_inputs(candidates, FileTables(decisions_dir), session_config, deployments_of(session_config), FileTables(out))
     assert list(pd.read_csv(out / "camera_operation.csv").columns) == ["siteID", "occ1", "occ2"]
 
 
 # ─── frame order and the time shown (ported from the community fork) ─────────
 
 def test_capture_seq_prefers_file_name_and_falls_back_to_file_path():
-    from camtrap_workflow import capture_seq
+    from camtrap_verify.modules.media.domain.paths import capture_seq
     df = pd.DataFrame({
         "fileName": ["CAM__20251102_10.JPEG", "", None, "no_number.jpg", "file"],
         "filePath": ["https://x/media/1/file/", "img/a_7.jpg", "img/b_8.JPEG", "img/c_9.jpg", "https://x/media/5/file/"],
@@ -2095,13 +2090,13 @@ def test_capture_seq_prefers_file_name_and_falls_back_to_file_path():
 
 def test_capture_seq_works_when_file_name_is_not_a_column():
     """fileName is optional in CamtrapDP: only filePath may be there."""
-    from camtrap_workflow import capture_seq
+    from camtrap_verify.modules.media.domain.paths import capture_seq
     seq = capture_seq(pd.DataFrame({"filePath": ["a/x_12.jpg", "a/y.jpg", "https://t/media/3/file/"]}))
     assert seq.iloc[0] == 12 and seq.iloc[1:].isna().all()
 
 
 def test_sort_frames_is_stable_for_frames_without_a_number():
-    from camtrap_workflow import _sort_frames
+    from camtrap_verify.modules.review.domain.frames import _sort_frames
     df = pd.DataFrame({"k": [1, 1, 1], "ts": [5, 5, 5], "fileName": ["b", "a", "c"], "filePath": ["b", "a", "c"], "id": ["x", "y", "z"]})
     assert list(_sort_frames(df, ["k", "ts"])["id"]) == ["x", "y", "z"]
 
@@ -2139,22 +2134,22 @@ def test_url_file_path_without_file_name_loses_nothing():
 
 
 def test_gallery_events_keep_capture_order_and_show_seconds():
-    from camtrap_workflow import get_events
+    from camtrap_verify.modules.review.domain.events import get_events
     dep, med, obs = _same_second_tables(True)
     med["timestamp"] = ["2025-11-02 10:00:07", "2025-11-02 10:00:07", "2025-11-02 10:00:07"]
     c = build_candidates(dep, med, obs, target_species=["Vulpes vulpes"], study_start=date(2025, 11, 1),
                          study_end=date(2025, 11, 3), occasion_days=5, total_iterations=100, gap_seconds=60)
     c = c.sample(frac=1, random_state=0).reset_index(drop=True)        # a manifest whose rows are out of order
-    ev = get_events(c, Path("/nonexistent"), set(), "Vulpes_vulpes", 1, "", Path("."), False)
+    ev = get_events(c, FileTables(Path("/nonexistent")), set(), "Vulpes_vulpes", 1)
     assert [f["mediaId"] for f in ev[0]["frames"]] == ["m1", "m2", "m3"]
     assert ev[0]["frames"][0]["ts"] == "2025-11-02 10:00:07"            # to the second
 
 
 def test_gallery_shows_seconds_for_sessions_saved_with_minutes_only(candidates):
-    from camtrap_workflow import get_events
+    from camtrap_verify.modules.review.domain.events import get_events
     old = candidates.copy()
     old["timestamp_display"] = old["ts"].dt.strftime("%Y-%m-%d %H:%M")  # what older manifests stored
-    ev = get_events(old, Path("/nonexistent"), set(), "Vulpes_vulpes", 1, "", Path("."), False)
+    ev = get_events(old, FileTables(Path("/nonexistent")), set(), "Vulpes_vulpes", 1)
     assert all(len(f["ts"]) == 19 for e in ev for f in e["frames"])      # 'YYYY-MM-DD HH:MM:SS'
 
 
@@ -2183,7 +2178,7 @@ def _kept(scores_x, scores_y, min_score, by_species=None):
 
 
 def test_species_min_scores_uses_own_value_else_general():
-    from camtrap_workflow import species_min_scores
+    from camtrap_verify.modules.review.domain.candidates import species_min_scores
     assert species_min_scores(["A a", "B b"], 0.5, {"B b": 0.8}) == {"A a": 0.5, "B b": 0.8}
     assert species_min_scores(["A a"], 0.5, None) == {"A a": 0.5}
     assert species_min_scores(["A a"], 0.5, {"Other o": 0.9}) == {"A a": 0.5}
@@ -2232,7 +2227,7 @@ def test_a_frame_without_a_score_is_never_dropped_by_a_species_cutoff():
 
 
 def _exclusions_for(scores_x, scores_y, min_score, by_species=None):
-    from camtrap_workflow import compute_min_score_exclusions
+    from camtrap_verify.modules.review.domain.candidates import compute_min_score_exclusions
     dep, med, obs = _two_species(scores_x, scores_y)
     kw = dict(target_species=["Xa xa", "Yb yb"], study_start=date(2025, 11, 1), study_end=date(2025, 11, 5),
               occasion_days=5, total_iterations=100, gap_seconds=60)
@@ -2259,21 +2254,21 @@ def test_exclusions_without_any_cutoff_are_all_zero():
 
 
 def test_effort_report_shows_the_cutoff_of_each_species(candidates, decisions_dir, tmp_path):
-    from camtrap_workflow import build_species_effort
+    from camtrap_verify.modules.results.domain.effort import build_species_effort
     ex = pd.DataFrame({"species": ["Vulpes vulpes"], "min_score": [0.7], "excluded_photos": [1],
                        "excluded_events": [1], "excluded_cells": [0]})
-    df = build_species_effort(candidates, decisions_dir, tmp_path / "o", exclusions=ex)
+    df = build_species_effort(candidates, FileTables(decisions_dir), FileTables(tmp_path / "o"), exclusions=ex)
     assert df.iloc[0]["min_score"] == 0.7 and pd.isna(df.iloc[-1]["min_score"])  # the TOTAL row has no single cut-off
-    old = build_species_effort(candidates, decisions_dir, tmp_path / "o2", exclusions=ex.drop(columns="min_score"))
+    old = build_species_effort(candidates, FileTables(decisions_dir), FileTables(tmp_path / "o2"), exclusions=ex.drop(columns="min_score"))
     assert old["min_score"].isna().all() and old.iloc[0]["excluded_photos"] == 1  # sessions made before the column existed
 
 
 def test_validation_checks_only_the_first_rows(tmp_path, monkeypatch):
-    import camtrap_workflow
+    from camtrap_verify.modules.camtrapdp.infrastructure import files
     dp_path = _write_datapackage(tmp_path, deployments_required=True)
     (tmp_path / "deployments.csv").write_text("deploymentID,latitude\nDEP1,40.5\nDEP2,\nDEP3,\n")   # rows 3-4 are invalid
     assert validate_camtrapdp_datapackage(dp_path)                                     # all rows by default here
-    monkeypatch.setattr(camtrap_workflow, "VALIDATION_ROW_LIMIT", 1)
+    monkeypatch.setattr(files, "VALIDATION_ROW_LIMIT", 1)
     assert validate_camtrapdp_datapackage(dp_path) == []                               # beyond the limit: not looked at
 
 
@@ -2331,7 +2326,7 @@ _TS_SAMPLES = [
 @pytest.mark.parametrize("shuffle", [0, 1, 2, 3])
 def test_parse_timestamps_equals_the_row_by_row_version(shuffle):
     import random
-    from camtrap_workflow import normalise_ts, parse_timestamps
+    from camtrap_verify.shared.timestamps import normalise_ts, parse_timestamps
     values = _TS_SAMPLES[:]
     random.Random(shuffle).shuffle(values)
     s = pd.Series(values, dtype=object)
@@ -2341,7 +2336,7 @@ def test_parse_timestamps_equals_the_row_by_row_version(shuffle):
 
 
 def test_parse_timestamps_of_a_uniform_column():
-    from camtrap_workflow import parse_timestamps
+    from camtrap_verify.shared.timestamps import parse_timestamps
     s = pd.Series(["2025-11-02 10:00:00", "2025-11-02 10:00:30", None])
     out = parse_timestamps(s)
     assert out.iloc[0] == pd.Timestamp("2025-11-02 10:00:00") and pd.isna(out.iloc[2])
@@ -2350,20 +2345,20 @@ def test_parse_timestamps_of_a_uniform_column():
 # ─── Archive statistics ───────────────────────────────────────────────────────
 
 def test_review_effort_uses_the_stored_archive_stats_without_reading_the_data(candidates, decisions_dir, tmp_path):
-    from camtrap_workflow import build_review_effort
+    from camtrap_verify.modules.results.domain.effort import build_review_effort
     cfg = {"camtrap_dir": str(tmp_path / "not-there"), "target_species": ["Vulpes vulpes"],
            "archive_stats": {"total_observations": 1000, "target_assigned": 400}}
-    build_review_effort(candidates, decisions_dir, cfg, tmp_path / "o")
+    build_review_effort(candidates, FileTables(decisions_dir), cfg, archive_stats(cfg), FileTables(tmp_path / "o"))
     row = pd.read_csv(tmp_path / "o" / "review_effort.csv").iloc[0]
     assert row["total_classified_images"] == 1000 and row["target_assigned_images"] == 400
 
 
 def test_archive_stats_are_computed_from_the_data_for_older_sessions(camtrap_dir):
-    from camtrap_workflow import archive_stats
+    pass
     stats = archive_stats({"camtrap_dir": str(camtrap_dir), "target_species": ["Vulpes vulpes"]})
     assert stats == {"total_observations": 5, "target_assigned": 5}
 
 
 def test_archive_stats_are_empty_when_the_data_cannot_be_read(tmp_path):
-    from camtrap_workflow import archive_stats
+    pass
     assert archive_stats({"camtrap_dir": str(tmp_path / "gone"), "target_species": []}) == {}

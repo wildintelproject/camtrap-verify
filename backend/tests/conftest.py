@@ -9,6 +9,8 @@ import pytest
 # Make backend/src/ importable without installing the package
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from camtrap_verify.shared.infrastructure.file_tables import FileTables  # noqa: E402
+
 
 # ─── Minimal CamtrapDP dataset ────────────────────────────────────────────────
 
@@ -76,7 +78,8 @@ def camtrap_dir(tmp_path: Path) -> Path:
 @pytest.fixture
 def candidates(camtrap_dir: Path) -> pd.DataFrame:
     """Full candidate manifest built from the minimal camtrap_dir fixture."""
-    from camtrap_workflow import build_candidates, load_camtrapdp
+    from camtrap_verify.modules.camtrapdp.infrastructure.files import load_camtrapdp
+    from camtrap_verify.modules.review.domain.candidates import build_candidates
     dep, med, obs = load_camtrapdp(camtrap_dir)
     return build_candidates(
         dep, med, obs,
@@ -92,14 +95,14 @@ def candidates(camtrap_dir: Path) -> pd.DataFrame:
 @pytest.fixture
 def decisions_dir(tmp_path: Path, candidates: pd.DataFrame) -> Path:
     """Decisions directory with one confirmed key (SITE_A occ1)."""
-    from camtrap_workflow import save_decisions
+    from camtrap_verify.modules.review.domain.decisions import save_decisions
     d = tmp_path / "decisions"
     d.mkdir()
     # Confirm the rank-1 observation for SITE_A_occ1_Vulpes_vulpes
     rank1 = candidates[candidates["rank"] == 1]
     key_a1 = "SITE_A_occ1_Vulpes_vulpes"
     obs_id = rank1[rank1["site_occasion_key"] == key_a1].iloc[0]["observationID"]
-    save_decisions(d, candidates, "Vulpes_vulpes", 1, [obs_id])
+    save_decisions(FileTables(d), candidates, "Vulpes_vulpes", 1, [obs_id])
     return d
 
 

@@ -9,21 +9,23 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+from tests.support import fresh_session
+from camtrap_verify.modules.results.domain.ports import ResultsService
+from camtrap_verify.modules.sessions.infrastructure.transfer import extract_zip
+from camtrap_verify.shared.infrastructure.settings import settings
+from camtrap_verify.entrypoints.wiring.container import app_container
+from camtrap_verify.modules.sessions.domain.ports import SessionService
 
 
 @pytest.fixture(autouse=True)
 def reset_state(monkeypatch, tmp_path):
     """Clear in-memory state and redirect session persistence to a temp dir."""
-    import services.session_service as session_service
-    monkeypatch.setattr(session_service, "_state", {})
-    monkeypatch.setattr(session_service, "SESSION_FILE", tmp_path / "last_session.json")
-    monkeypatch.setattr(session_service, "RECENT_SESSIONS_FILE", tmp_path / "recent_sessions.json")
-    monkeypatch.setattr(session_service, "APP_DIR", tmp_path)
+    fresh_session(monkeypatch, tmp_path)
 
 
 @pytest.fixture
 def client():
-    from main import app
+    from camtrap_verify.web.main import app
     return TestClient(app, raise_server_exceptions=True)
 
 
@@ -913,7 +915,7 @@ def test_get_results_no_warning_when_source_has_datapackage(client, camtrap_dir,
 # ─── /api/version ─────────────────────────────────────────────────────────────
 
 def test_version_dev_skips_github(client):
-    with patch("api.routers.health._current_version", return_value="dev"):
+    with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="dev"):
         resp = client.get("/api/version")
     assert resp.status_code == 200
     data = resp.json()
@@ -933,8 +935,8 @@ def test_version_update_available(client):
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.get = AsyncMock(return_value=mock_response)
 
-    with patch("api.routers.health._current_version", return_value="0.1.0"), \
-         patch("api.routers.health.httpx.AsyncClient", return_value=mock_client):
+    with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="0.1.0"), \
+         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.AsyncClient", return_value=mock_client):
         resp = client.get("/api/version")
 
     assert resp.status_code == 200
@@ -955,8 +957,8 @@ def test_version_no_update(client):
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.get = AsyncMock(return_value=mock_response)
 
-    with patch("api.routers.health._current_version", return_value="0.1.0"), \
-         patch("api.routers.health.httpx.AsyncClient", return_value=mock_client):
+    with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="0.1.0"), \
+         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.AsyncClient", return_value=mock_client):
         resp = client.get("/api/version")
 
     assert resp.status_code == 200
@@ -968,8 +970,8 @@ def test_version_github_unreachable(client):
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.get = AsyncMock(side_effect=Exception("network error"))
 
-    with patch("api.routers.health._current_version", return_value="0.1.0"), \
-         patch("api.routers.health.httpx.AsyncClient", return_value=mock_client):
+    with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="0.1.0"), \
+         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.AsyncClient", return_value=mock_client):
         resp = client.get("/api/version")
 
     assert resp.status_code == 200
@@ -1092,9 +1094,9 @@ def test_open_folder_no_session(client):
     assert resp.status_code == 400
 
 def test_open_folder_uses_platform_command(client, setup_session):
-    import api.routers.results as results_router
-    with patch.object(results_router.sys, "platform", "darwin"), \
-         patch.object(results_router.subprocess, "Popen") as mock_popen:
+    from camtrap_verify.modules.results.infrastructure import file_manager
+    with patch.object(file_manager.sys, "platform", "darwin"), \
+         patch.object(file_manager.subprocess, "Popen") as mock_popen:
         resp = client.post("/api/open-folder")
     assert resp.status_code == 200
     assert resp.json()["ok"] is True
@@ -1102,8 +1104,8 @@ def test_open_folder_uses_platform_command(client, setup_session):
     assert args[0][0] == "open"
 
 def test_open_folder_missing_binary_returns_ok_false(client, setup_session):
-    import api.routers.results as results_router
-    with patch.object(results_router.subprocess, "Popen", side_effect=FileNotFoundError):
+    from camtrap_verify.modules.results.infrastructure import file_manager
+    with patch.object(file_manager.subprocess, "Popen", side_effect=FileNotFoundError):
         resp = client.post("/api/open-folder")
     assert resp.status_code == 200
     assert resp.json()["ok"] is False
@@ -1694,8 +1696,8 @@ def test_one_species_losing_all_its_photos_does_not_break_the_session(client, ca
 
 def test_sessions_saved_before_the_option_existed_still_report(client, setup_session):
     """A config.json without min_score_by_species (an older session) must not break Results."""
-    from services import session_service
-    cfg = session_service.get_config()
+    session_service = app_container().get(SessionService)
+    cfg = session_service.config()
     cfg.pop("min_score_by_species", None)
     assert client.get("/api/results").json()["min_score_by_species"] == {}
 
@@ -1789,10 +1791,9 @@ def test_sessions_saved_before_names_existed_still_list(client, setup_session):
 
 @pytest.fixture
 def import_root(monkeypatch, tmp_path):
-    import services.session_service as ss
     root = tmp_path / "imports"
     root.mkdir()
-    monkeypatch.setattr(ss, "DEFAULT_OUTPUT_DIR", root)
+    monkeypatch.setattr(settings, "default_output_dir", root)
     return root
 
 
@@ -1859,8 +1860,7 @@ def test_import_ignores_unsafe_members(client, tmp_path, import_root):
         zf.writestr("decisions/../../up.csv", "x")
         zf.writestr("C:/win.json", "x")
         zf.writestr("other.txt", "x")
-    from services import session_transfer
-    dest = session_transfer.import_zip(str(zp))
+    dest = extract_zip(str(zp), import_root)
     assert sorted(p.name for p in dest.rglob("*") if p.is_file()) == ["candidate_manifest.csv", "config.json"]
     assert not (import_root.parent / "escape.csv").exists()
 
@@ -2343,8 +2343,7 @@ def test_tags_are_not_repeated_by_a_second_export(client, camtrap_dir, tmp_path)
     client.get("/api/results")
     first = _verified_observations(sd)["observationTags"].tolist()
     client.put("/api/species/Vulpes_vulpes/progress", json={"mode": "rounds", "iteration": 2, "decisions": {}})      # any other save
-    from services import workflow_service
-    workflow_service.write_verified_export() if hasattr(workflow_service, "write_verified_export") else workflow_service.rebuild_outputs()
+    app_container().get(ResultsService).rebuild()
     assert _verified_observations(sd)["observationTags"].tolist() == first
 
 
@@ -2388,7 +2387,7 @@ def test_image_lookup_uses_the_index_and_still_404s_unknown_media(client, setup_
 
 
 def test_media_index_is_rebuilt_for_a_new_session(client, camtrap_dir, tmp_path):
-    from services import session_service
+    session_service = app_container().get(SessionService)
     for n in ("a", "b"):
         client.post("/api/setup", json={
             "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / n), "target_species": ["Vulpes vulpes"],
@@ -2396,14 +2395,14 @@ def test_media_index_is_rebuilt_for_a_new_session(client, camtrap_dir, tmp_path)
             "gap_seconds": 60, "min_score": 0.5,
         })
         assert session_service.media_lookup("m001")["filePath"].endswith("frame0.jpg")
-        first = session_service._state["_media_index"][0]
-        assert first is session_service.get_candidates()
+        first = session_service.state["_media_index"][0]
+        assert first is session_service.candidates()
 
 
 def test_image_token_changes_when_the_photos_are_relinked(client, setup_session, camtrap_dir):
-    from services import session_service
+    session_service = app_container().get(SessionService)
     before = session_service.image_token()
-    session_service.update_paths(str(camtrap_dir), "/somewhere/else", False)
+    session_service._update_paths(str(camtrap_dir), "/somewhere/else", False)
     assert session_service.image_token() != before
 
 
@@ -2742,16 +2741,16 @@ def test_verifying_a_package_that_already_has_review_tags_does_not_duplicate_the
 
 
 def test_importing_a_zip_with_an_unreadable_manifest_is_refused_and_leaves_nothing(client, setup_session, tmp_path):
+    session_service = app_container().get(SessionService)
     import zipfile
-    from services import session_service
     bad = tmp_path / "broken.zip"
     with zipfile.ZipFile(bad, "w") as zf:
         zf.writestr("config.json", "{}")
         zf.writestr("candidate_manifest.csv", "a\n1\n")              # none of the columns the review needs
-    before = set(session_service.DEFAULT_OUTPUT_DIR.glob("broken_imported_*"))
+    before = set(session_service.default_output_dir().glob("broken_imported_*"))
     r = client.post("/api/session/import", json={"zip_path": str(bad)})
     assert r.status_code == 400
-    assert set(session_service.DEFAULT_OUTPUT_DIR.glob("broken_imported_*")) == before     # no half-imported folder
+    assert set(session_service.default_output_dir().glob("broken_imported_*")) == before     # no half-imported folder
     assert client.get("/api/state").json()["ready"]                    # the session that was open stays open
 def test_a_cell_confirmed_in_the_pending_review_reaches_the_verified_camtrapdp(client, camtrap_dir, tmp_path):
     import pandas as pd

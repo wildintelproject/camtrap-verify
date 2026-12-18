@@ -62,7 +62,10 @@ def main() -> None:
     os.environ["HOME"] = str(work / "home")                       # keeps the app's settings out of your own
     sys.path.insert(0, args.src)
     from fastapi.testclient import TestClient
-    from main import app
+    try:
+        from camtrap_verify.web.main import app
+    except ImportError:          # a checkout from before the modules (``--src``)
+        from main import app
 
     n = generate(work / "data", args.scale)
     client = TestClient(app)

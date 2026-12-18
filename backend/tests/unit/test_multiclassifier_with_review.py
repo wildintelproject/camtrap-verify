@@ -5,7 +5,9 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from multiclassifier import run
+from camtrap_verify.modules.multiclassifier.infrastructure.pipeline import run
+
+from tests.support import fresh_session
 
 from .test_multiclassifier import _cfg, archive  # noqa: F401  (the synthetic archive fixture)
 
@@ -14,12 +16,8 @@ SPECIES = ["Cervus elaphus", "Dama dama", "Sus scrofa"]
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    import services.session_service as ss
-    from main import app
-    monkeypatch.setattr(ss, "_state", {})
-    monkeypatch.setattr(ss, "SESSION_FILE", tmp_path / "last.json")
-    monkeypatch.setattr(ss, "RECENT_SESSIONS_FILE", tmp_path / "recent.json")
-    monkeypatch.setattr(ss, "APP_DIR", tmp_path)
+    fresh_session(monkeypatch, tmp_path)
+    from camtrap_verify.web.main import app
     return TestClient(app)
 
 

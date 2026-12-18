@@ -1,7 +1,7 @@
 """Occupancy CI: from the observed Hessian, not BFGS's approximation."""
 import numpy as np
 
-from occupancy_model import fit_occu
+from camtrap_verify.modules.results.domain.occupancy import fit_occu
 
 # Naive wild-boar histories of the Doñana worked example (58 sites x 6
 # occasions; '.' = camera not operating). BFGS's hess_inv gave a 95 % CI of

@@ -9,10 +9,14 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from camtrap_workflow import (
-    ORIG_OBSERVATION_ID, build_candidates, confirmed_keys_set, dedupe_observation_ids,
-    export_verified_camtrapdp, load_camtrapdp, save_decisions, save_unsure,
-)
+from camtrap_verify.modules.camtrapdp.domain.records import ORIG_OBSERVATION_ID, dedupe_observation_ids
+from camtrap_verify.modules.camtrapdp.infrastructure.files import load_camtrapdp
+from camtrap_verify.modules.results.infrastructure.export import export_verified_camtrapdp
+from camtrap_verify.modules.review.domain.candidates import build_candidates
+from camtrap_verify.modules.review.domain.decisions import confirmed_keys_set, save_decisions, save_unsure
+from tests.support import CAMTRAP_FOLDERS
+from camtrap_verify.shared.infrastructure.file_tables import FileTables
+from tests.support import fresh_session
 
 
 def _reuse_id(camtrap_dir):
@@ -47,8 +51,8 @@ def test_a_decision_only_confirms_its_own_cell(camtrap_dir, tmp_path):
     fox_rep = cands.loc[cands["mediaID"] == "m001", "observationID"].iloc[0]
     assert fox_rep == "o001#m001"
     dec = tmp_path / "decisions"
-    save_decisions(dec, cands, "Vulpes_vulpes", 1, [fox_rep])
-    keys = confirmed_keys_set(dec)
+    save_decisions(FileTables(dec), cands, "Vulpes_vulpes", 1, [fox_rep])
+    keys = confirmed_keys_set(FileTables(dec))
     assert "SITE_A_occ1_Vulpes_vulpes" in keys
     assert not any(k.endswith("Sus_scrofa") for k in keys)             # the boar cell stays unreviewed
 
@@ -56,7 +60,7 @@ def test_a_decision_only_confirms_its_own_cell(camtrap_dir, tmp_path):
 def test_unsure_flags_only_land_on_their_own_species(camtrap_dir, tmp_path):
     _reuse_id(camtrap_dir)
     cands = _candidates(camtrap_dir)
-    df = save_unsure(tmp_path / "decisions", cands, "Vulpes_vulpes", 1, ["o001#m001"])
+    df = save_unsure(FileTables(tmp_path / "decisions"), cands, "Vulpes_vulpes", 1, ["o001#m001"])
     assert set(df["scientificName"]) == {"Vulpes vulpes"}
 
 
@@ -64,9 +68,9 @@ def test_verified_camtrapdp_keeps_the_original_ids_and_marks_only_the_fox(camtra
     _reuse_id(camtrap_dir)
     cands = _candidates(camtrap_dir)
     dec = tmp_path / "decisions"
-    save_decisions(dec, cands, "Vulpes_vulpes", 1, ["o001#m001"])
+    save_decisions(FileTables(dec), cands, "Vulpes_vulpes", 1, ["o001#m001"])
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, dec, set(), candidates=cands)
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(dec), set(), candidates=cands)
     v = pd.read_csv(out / "observations.csv", dtype=str)
     assert ORIG_OBSERVATION_ID not in v.columns
     assert sorted(v["observationID"]) == sorted(pd.read_csv(camtrap_dir / "observations.csv", dtype=str)["observationID"])
@@ -79,21 +83,17 @@ def test_tags_follow_photo_and_species(camtrap_dir, tmp_path):
     _reuse_id(camtrap_dir)
     cands = _candidates(camtrap_dir)
     dec = tmp_path / "decisions"
-    save_decisions(dec, cands, "Vulpes_vulpes", 1, [])                  # round 1: every fox event rejected
+    save_decisions(FileTables(dec), cands, "Vulpes_vulpes", 1, [])                  # round 1: every fox event rejected
     out = tmp_path / "verified"
-    export_verified_camtrapdp(camtrap_dir, out, dec, set(), candidates=cands)
+    export_verified_camtrapdp(CAMTRAP_FOLDERS, camtrap_dir, out, FileTables(dec), set(), candidates=cands)
     v = pd.read_csv(out / "observations.csv", dtype=str).fillna("")
     assert v.loc[v["mediaID"] == "m004", "observationTags"].eq("").all()           # the boar was never reviewed
     assert v.loc[v["mediaID"] == "m001", "observationTags"].str.contains("camtrapverify:rejected").all()
 
 
 def test_end_to_end_through_the_api(camtrap_dir, tmp_path, monkeypatch):
-    import services.session_service as ss
-    from main import app
-    monkeypatch.setattr(ss, "_state", {})
-    monkeypatch.setattr(ss, "SESSION_FILE", tmp_path / "last.json")
-    monkeypatch.setattr(ss, "RECENT_SESSIONS_FILE", tmp_path / "recent.json")
-    monkeypatch.setattr(ss, "APP_DIR", tmp_path)
+    fresh_session(monkeypatch, tmp_path)
+    from camtrap_verify.web.main import app
     _reuse_id(camtrap_dir)
     c = TestClient(app)
     r = c.post("/api/setup", json={

@@ -10,11 +10,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from multiclassifier import ClassifierSource, PipelineConfig, run
-from multiclassifier.evaluate import thresholds_cells
-from multiclassifier.ingest import ingest, label_inventory, propose_groups
-from multiclassifier.model import all_rows, fit, fit_logit, predict
-from multiclassifier.prepare import count_window, match_boxes, prepare
+from camtrap_verify.modules.multiclassifier.domain.config import ClassifierSource, PipelineConfig
+from camtrap_verify.modules.multiclassifier.infrastructure.pipeline import run
+from camtrap_verify.modules.multiclassifier.domain.evaluate import thresholds_cells
+from camtrap_verify.modules.multiclassifier.infrastructure.ingest import ingest, label_inventory, propose_groups
+from camtrap_verify.modules.multiclassifier.domain.model import all_rows, fit, fit_logit, predict
+from camtrap_verify.modules.multiclassifier.domain.prepare import count_window, match_boxes, prepare
 
 GROUPS = {"Cervidae": ["Cervus elaphus", "Dama dama"], "Sus scrofa": ["Sus scrofa"]}
 
@@ -178,7 +179,8 @@ def test_label_inventory(archive):
 
 def test_run_writes_a_camtrapdp_the_app_can_load(archive, tmp_path):
     from datetime import date
-    from camtrap_workflow import build_candidates, load_camtrapdp
+    from camtrap_verify.modules.camtrapdp.infrastructure.files import load_camtrapdp
+    from camtrap_verify.modules.review.domain.candidates import build_candidates
 
     res = run(_cfg(archive), tmp_path / "out")
     out = Path(res["camtrap_dir"])
@@ -232,7 +234,7 @@ def test_media_source_gives_local_photo_paths(archive, tmp_path):
 
 
 def test_relative_file_paths():
-    from multiclassifier.ingest import relative_file_paths
+    from camtrap_verify.modules.multiclassifier.infrastructure.ingest import relative_file_paths
     s = pd.Series(["/Volumes/T7 Shield/x/2023/R0025/dep1/a.jpg", "/Volumes/T7 Shield/x/2023/R0026/dep2/b.jpg",
                    "https://trap/1/file/", None])
     out, prefix = relative_file_paths(s)
@@ -246,7 +248,7 @@ def test_relative_file_paths():
 
 def test_combined_dataset_photos_are_found_under_the_images_folder(archive, tmp_path):
     """Absolute paths from another computer become relative, and the review finds them."""
-    from camtrap_workflow import resolve_media_path
+    from camtrap_verify.modules.media.infrastructure.resolver import resolve_media_path
     src = tmp_path / "local"
     src.mkdir()
     imgs = tmp_path / "images"
@@ -297,11 +299,11 @@ def test_run_without_reference_combines_by_agreement(archive, tmp_path):
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
-    from api.routers import multiclassifier as router
-    from main import app
-    import services.session_service as session_service
-    monkeypatch.setattr(router, "CONVERSIONS_DIR", tmp_path / "conversions")
-    monkeypatch.setattr(session_service, "APP_DIR", tmp_path / "app")
+    from camtrap_verify.modules.multiclassifier.infrastructure import combiner
+    from camtrap_verify.shared.infrastructure.settings import settings
+    from camtrap_verify.web.main import app
+    monkeypatch.setattr(combiner, "CONVERSIONS_DIR", tmp_path / "conversions")
+    monkeypatch.setattr(settings, "app_dir", tmp_path / "app")
     return TestClient(app, raise_server_exceptions=True)
 
 

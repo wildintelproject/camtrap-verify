@@ -1,0 +1,76 @@
+import logging
+
+from fastapi import APIRouter
+from fastapi.responses import Response
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+
+from camtrap_verify.modules.sessions.domain.ports import SessionService
+from camtrap_verify.modules.sessions.infrastructure.api_schemas import (
+    ClassifiedByRequest, ImportSessionRequest, LoadSessionRequest, RelinkRequest, RenameSessionRequest,
+)
+from camtrap_verify.modules.workflow.domain.ports import SetupParams, WorkflowService
+from camtrap_verify.modules.workflow.infrastructure.api_schemas import SetupRequest
+
+
+router = APIRouter(prefix="/api", tags=["session"], route_class=DishkaSyncRoute)
+logger = logging.getLogger(__name__)
+
+
+@router.get("/state")
+def get_state(sessions: FromDishka[SessionService]) -> dict:
+    """Return the current session state."""
+    return sessions.state_summary()
+
+
+@router.put("/session/name")
+def rename_session(req: RenameSessionRequest, sessions: FromDishka[SessionService]) -> dict:
+    """Name (or rename) a session; an empty name clears it."""
+    return sessions.rename(req.session_dir, req.name)
+
+
+@router.put("/session/classified-by")
+def set_classified_by(req: ClassifiedByRequest, workflow: FromDishka[WorkflowService]) -> dict:
+    """Change the classifiedBy value of the active session; the verified CamtrapDP is rebuilt."""
+    return {"classified_by": workflow.set_classified_by(req.classified_by)}
+
+
+@router.get("/session/recent")
+def recent_sessions(sessions: FromDishka[SessionService]) -> list[dict]:
+    """List recently opened sessions still present on disk, most recent first."""
+    return sessions.recent()
+
+
+@router.post("/session/load")
+def load_session(req: LoadSessionRequest, workflow: FromDishka[WorkflowService]) -> dict:
+    """Load an existing session directory into memory."""
+    return workflow.load_session(req.session_dir)
+
+
+@router.get("/session/export")
+def export_session(sessions: FromDishka[SessionService]) -> Response:
+    """Download the active session as a ZIP (review state only, no photos)."""
+    name, content = sessions.export_zip()
+    return Response(
+        content,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
+
+
+@router.post("/session/import")
+def import_session(req: ImportSessionRequest, workflow: FromDishka[WorkflowService]) -> dict:
+    """Import a session ZIP exported on another computer and open it."""
+    return workflow.import_session(req.zip_path)
+
+
+@router.post("/session/relink")
+def relink_session(req: RelinkRequest, workflow: FromDishka[WorkflowService]) -> dict:
+    """Point the active session at its data/image folders on this computer."""
+    return workflow.relink_session(req.camtrap_dir, req.image_base_dir, req.flat_search)
+
+
+@router.post("/setup")
+def setup(req: SetupRequest, workflow: FromDishka[WorkflowService]) -> dict:
+    """Create a new verification session."""
+    logger.info("Setup requested: camtrap_dir=%s", req.camtrap_dir)
+    return workflow.setup(SetupParams(req.model_dump()))

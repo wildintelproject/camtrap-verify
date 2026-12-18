@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+from tests.support import fresh_session
 
 SP = "Vulpes_vulpes"
 A1 = "SITE_A_occ1_Vulpes_vulpes"   # two detection events (ranks 1 and 2)
@@ -18,17 +19,12 @@ B1 = "SITE_B_occ1_Vulpes_vulpes"   # one event
 
 @pytest.fixture(autouse=True)
 def reset_state(monkeypatch, tmp_path):
-    import services.session_service as session_service
-    monkeypatch.setattr(session_service, "_state", {})
-    monkeypatch.setattr(session_service, "SESSION_FILE", tmp_path / "last_session.json")
-    monkeypatch.setattr(session_service, "RECENT_SESSIONS_FILE", tmp_path / "recent_sessions.json")
-    monkeypatch.setattr(session_service, "APP_DIR", tmp_path)
-    monkeypatch.setattr(session_service, "DEFAULT_OUTPUT_DIR", tmp_path / "default_out")
+    fresh_session(monkeypatch, tmp_path)
 
 
 @pytest.fixture
 def client():
-    from main import app
+    from camtrap_verify.web.main import app
     return TestClient(app, raise_server_exceptions=True)
 
 
@@ -380,7 +376,9 @@ def test_partial_last_occasion_is_kept(camtrap_dir):
     """A study period that isn't a multiple of occasion_days ends with a
     shorter occasion, as in the occupancy matrices -- its detections used to be
     dropped (or merged into the previous occasion)."""
-    from camtrap_workflow import _occasion_windows, build_candidates, load_camtrapdp
+    from camtrap_verify.modules.camtrapdp.infrastructure.files import load_camtrapdp
+    from camtrap_verify.modules.results.domain.histories import _occasion_windows
+    from camtrap_verify.modules.review.domain.candidates import build_candidates
 
     dep, med, obs = load_camtrapdp(camtrap_dir)
     cands = build_candidates(
@@ -393,7 +391,7 @@ def test_partial_last_occasion_is_kept(camtrap_dir):
 
 def test_media_resolver_matches_exists_semantics(tmp_path, monkeypatch):
     import os
-    from camtrap_workflow import MediaResolver
+    from camtrap_verify.modules.media.infrastructure.resolver import MediaResolver
 
     (tmp_path / "DEP1").mkdir()
     (tmp_path / "DEP1" / "a.jpg").write_bytes(b"x")
@@ -419,7 +417,7 @@ def test_filepath_from_another_computer_is_found_by_its_suffix(tmp_path):
     """A media.csv exported on a Mac (absolute /Volumes/... paths) still finds
     the photos on Windows when the images folder holds the same sub-tree, with
     no flat search (which would walk the whole archive)."""
-    from camtrap_workflow import MediaResolver, resolve_media_path
+    from camtrap_verify.modules.media.infrastructure.resolver import MediaResolver, resolve_media_path
 
     photo = tmp_path / "R0025" / "r0025-dona_0011" / "R0025-DONA_0011__20230509_8232.jpg"
     photo.parent.mkdir(parents=True)
@@ -432,7 +430,7 @@ def test_filepath_from_another_computer_is_found_by_its_suffix(tmp_path):
 
 
 def test_suffix_match_never_matches_a_bare_file_name_at_the_root(tmp_path):
-    from camtrap_workflow import resolve_media_path
+    from camtrap_verify.modules.media.infrastructure.resolver import resolve_media_path
 
     (tmp_path / "a.jpg").write_bytes(b"x")
     got = resolve_media_path("/elsewhere/dep/a.jpg", "dep", "a.jpg", str(tmp_path), tmp_path)
@@ -441,7 +439,7 @@ def test_suffix_match_never_matches_a_bare_file_name_at_the_root(tmp_path):
 
 def test_ambiguity_check_does_not_walk_when_everything_resolves(tmp_path, monkeypatch):
     import os
-    from camtrap_workflow import clear_media_caches, find_flat_search_ambiguities
+    from camtrap_verify.modules.media.infrastructure.resolver import clear_media_caches, find_flat_search_ambiguities
 
     clear_media_caches()
     photo = tmp_path / "R0025" / "dep1" / "a.jpg"
@@ -462,7 +460,7 @@ def test_ambiguity_check_does_not_walk_when_everything_resolves(tmp_path, monkey
 def test_photos_below_the_data_folder_are_found_without_images_folder(tmp_path):
     """No images folder configured, absolute filePaths from another computer,
     photos stored below the CamtrapDP folder: found via the filePath suffix."""
-    from camtrap_workflow import MediaResolver, resolve_media_path
+    from camtrap_verify.modules.media.infrastructure.resolver import MediaResolver, resolve_media_path
 
     data = tmp_path / "2023_optimized"
     photo = data / "R0025" / "dep1" / "a.jpg"
@@ -474,7 +472,7 @@ def test_photos_below_the_data_folder_are_found_without_images_folder(tmp_path):
 
 
 def test_cached_suffix_lookup_matches_uncached(tmp_path):
-    from camtrap_workflow import MediaResolver, _is_file, _suffix_match
+    from camtrap_verify.modules.media.infrastructure.resolver import MediaResolver, _is_file, _suffix_match
 
     for rel in ("A/R1/d1/x.jpg", "R1/d1/y.jpg", "R1/d2/x.jpg", "d3/z.jpg"):
         p = tmp_path / rel
@@ -489,8 +487,8 @@ def test_cached_suffix_lookup_matches_uncached(tmp_path):
 def test_images_folder_set_one_level_too_deep_still_finds_photos(tmp_path):
     """The CamtrapDP folder picked as images folder by mistake: the photos,
     next to it, are found through the data folder / the folder's parent."""
-    from camtrap_workflow import MediaResolver
-    from services.session_service import media_extra_bases
+    from camtrap_verify.modules.media.infrastructure.resolver import MediaResolver
+    from camtrap_verify.modules.media.infrastructure.resolver import media_extra_bases
 
     root = tmp_path / "2023_optimized"
     photo = root / "R0025" / "dep1" / "a.jpg"
@@ -504,7 +502,7 @@ def test_images_folder_set_one_level_too_deep_still_finds_photos(tmp_path):
 
 
 def test_existing_filepath_wins_over_extra_folders(tmp_path):
-    from camtrap_workflow import MediaResolver
+    from camtrap_verify.modules.media.infrastructure.resolver import MediaResolver
 
     real = tmp_path / "real" / "dep1" / "a.jpg"
     real.parent.mkdir(parents=True)

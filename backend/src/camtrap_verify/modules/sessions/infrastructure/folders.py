@@ -1,0 +1,120 @@
+"""Sessions kept as folders on disk, and the app's own list of them."""
+import json
+import os
+import shutil
+from datetime import datetime
+from pathlib import Path
+from typing import Callable, Optional
+
+import pandas as pd
+
+from camtrap_verify.modules.sessions.domain.ports import SessionStore
+from camtrap_verify.modules.sessions.infrastructure.transfer import export_zip, extract_zip
+from camtrap_verify.shared.infrastructure.file_tables import FileTables
+from camtrap_verify.shared.tables import Tables
+
+
+class SessionFolders(SessionStore):
+    """``app_dir`` and ``output_dir`` are asked each time, so a change is seen at once."""
+
+    def __init__(self, app_dir: Callable[[], Path], output_dir: Callable[[], Path]) -> None:
+        self._app_dir = app_dir
+        self._output_dir = output_dir
+
+    def _pointer(self) -> Path:
+        return self._app_dir() / "last_session.json"
+
+    def _recent(self) -> Path:
+        return self._app_dir() / "recent_sessions.json"
+
+    def read_config(self, session_dir: Path) -> dict:
+        return json.loads((session_dir / "config.json").read_text())
+
+    def write_config(self, session_dir: Path, config: dict) -> None:
+        cfg_file = session_dir / "config.json"
+        tmp = cfg_file.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(config, indent=2))
+        tmp.replace(cfg_file)
+
+    def has_config(self, session_dir: Path) -> bool:
+        return (session_dir / "config.json").exists()
+
+    def has_manifest(self, session_dir: Path) -> bool:
+        return (session_dir / "candidate_manifest.csv").exists()
+
+    def read_manifest(self, session_dir: Path) -> pd.DataFrame:
+        return pd.read_csv(session_dir / "candidate_manifest.csv", dtype={"mediaID": str, "observationID": str},
+                           parse_dates=["ts"])
+
+    def read_rejected(self, session_dir: Path) -> set[str]:
+        f = session_dir / "rejected_media.json"
+        return set(json.loads(f.read_text())) if f.exists() else set()
+
+    def write_rejected(self, session_dir: Path, media_ids: set[str]) -> None:
+        (session_dir / "rejected_media.json").write_text(json.dumps(list(media_ids)))
+
+    def create_folder(self, base_out: Path) -> Path:
+        sd = base_out / datetime.now().strftime("%Y-%m-%d_%H%M%S")
+        sd.mkdir(parents=True, exist_ok=True)
+        return sd
+
+    def write_manifest(self, session_dir: Path, candidates: pd.DataFrame, exclusions: pd.DataFrame) -> None:
+        candidates.to_csv(session_dir / "candidate_manifest.csv", index=False)
+        exclusions.to_csv(session_dir / "min_score_exclusions.csv", index=False)
+
+    def read_recent(self) -> list[dict]:
+        if not self._recent().exists():
+            return []
+        try:
+            return json.loads(self._recent().read_text())
+        except (OSError, json.JSONDecodeError):
+            return []
+
+    def write_recent(self, entries: list[dict]) -> None:
+        self._app_dir().mkdir(parents=True, exist_ok=True)
+        self._recent().write_text(json.dumps(entries))
+
+    def read_pointer(self) -> Optional[Path]:
+        if not self._pointer().exists():
+            return None
+        return Path(json.loads(self._pointer().read_text())["session_dir"])
+
+    def write_pointer(self, session_dir: Path) -> None:
+        self._app_dir().mkdir(parents=True, exist_ok=True)
+        self._pointer().write_text(json.dumps({"session_dir": str(session_dir)}))
+
+    def export_zip(self, session_dir: Path) -> bytes:
+        return export_zip(session_dir)
+
+    def extract_zip(self, zip_path: str, output_dir: Path) -> Path:
+        return extract_zip(zip_path, output_dir)
+
+    def remove_folder(self, folder: Path) -> None:
+        shutil.rmtree(folder, ignore_errors=True)
+
+    def tables(self, folder: Path) -> Tables:
+        return FileTables(folder)
+
+    def mark(self, session_dir: Path, marker: str, text: str) -> None:
+        (session_dir / marker).write_text(text)
+
+    def unmark(self, session_dir: Path, marker: str) -> None:
+        (session_dir / marker).unlink(missing_ok=True)
+
+    def marked(self, session_dir: Path, marker: str) -> bool:
+        return (session_dir / marker).exists()
+
+    def is_dir(self, folder: Path) -> bool:
+        return folder.is_dir()
+
+    def is_file(self, path: Path) -> bool:
+        return path.is_file()
+
+    def stat(self, path: Path) -> os.stat_result:
+        return path.stat()
+
+    def has_contents(self, folder: Path) -> bool:
+        return folder.is_dir() and any(folder.iterdir())
+
+    def default_output_dir(self) -> Path:
+        return self._output_dir()

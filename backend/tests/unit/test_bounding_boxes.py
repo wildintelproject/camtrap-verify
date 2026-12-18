@@ -7,10 +7,11 @@ import pandas as pd
 import pytest
 from PIL import Image
 
-from camtrap_workflow import (
-    BOX_COLS, build_candidates, collect_boxes, count_boxes, generic_csv_to_camtrapdp,
-)
-from image_boxes import _PRIMARY, draw_boxes, render_with_boxes
+from camtrap_verify.modules.camtrapdp.domain.records import BOX_COLS
+from camtrap_verify.modules.camtrapdp.infrastructure.conversions import generic_csv_to_camtrapdp
+from camtrap_verify.modules.media.domain.paths import count_boxes
+from camtrap_verify.modules.review.domain.candidates import build_candidates, collect_boxes
+from camtrap_verify.modules.media.infrastructure.boxes import _PRIMARY, draw_boxes, render_with_boxes
 
 
 def _obs(rows):
