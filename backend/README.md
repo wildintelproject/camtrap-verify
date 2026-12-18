@@ -22,7 +22,8 @@ REST API of the **CamTrap Verify** backend, built with [FastAPI](https://fastapi
 ## 📋 Requirements
 
 - Python 3.13+ with [uv](https://github.com/astral-sh/uv)
-- Docker (only required for package builds)
+- git (the Trapper SDK is installed from its repository)
+- Docker (only required for the Linux package builds)
 
 ## 📚 Documentation
 
@@ -51,7 +52,7 @@ uv run cli serve prod
 uv run cli serve debug
 ```
 
-`setup.sh` (`setup.ps1` on Windows) verifies that Docker and [uv](https://github.com/astral-sh/uv) are available, installs uv automatically if missing, and runs `uv sync` to install all Python dependencies. All server management is handled by `cli`.
+`setup.sh` (`setup.ps1` on Windows) verifies that git and [uv](https://github.com/astral-sh/uv) are available (Docker is optional), installs uv automatically if missing, and runs `uv sync` and `npm install` to install the Python and frontend dependencies. It can be run from any folder. All server management is handled by `cli`.
 
 The API will be available at `http://localhost:8765`. Interactive Swagger UI at `http://localhost:8765/docs`.
 

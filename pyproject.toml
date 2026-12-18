@@ -50,8 +50,11 @@ dev = [
 ]
 
 [tool.uv.sources]
-# wildintel-trapper-sdk aún no está publicado en PyPI, solo como release de GitHub.
-wildintel-trapper-sdk = { git = "https://github.com/wildintelproject/wildintelproject-trapper-sdk", tag = "v0.1.0" }
+# wildintel-trapper-sdk aún no está publicado en PyPI, solo en GitHub. Hasta que salga una release con lo que
+# necesita esta app (Trapper v1 y v2), se usa su rama de desarrollo; uv.lock fija el commit
+# (`uv lock --upgrade-package wildintel-trapper-sdk` lo mueve). Con la release, volver a la etiqueta:
+#   wildintel-trapper-sdk = { git = "https://github.com/wildintelproject/wildintelproject-trapper-sdk", tag = "vX.Y.Z" }
+wildintel-trapper-sdk = { git = "https://github.com/wildintelproject/wildintelproject-trapper-sdk", branch = "development" }
 
 [project.scripts]
 cli = "manage:app"
