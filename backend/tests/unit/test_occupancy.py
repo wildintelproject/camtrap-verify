@@ -8,7 +8,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from occupancy_model import _sigmoid, fit_occu, fit_naive_vs_verified
+from camtrap_verify.modules.results.domain.occupancy import _sigmoid, fit_occu, fit_naive_vs_verified
+from camtrap_verify.shared.infrastructure.file_tables import FileTables
 
 
 # ─── _sigmoid ─────────────────────────────────────────────────────────────────
@@ -148,14 +149,14 @@ def test_fit_naive_vs_verified_returns_one_row_per_species(tmp_path):
     y = np.array([[1, 0, 1], [0, 0, 0], [1, 1, 0]], dtype=float)
     _write_dethist(tmp_path / "dethist_naive_Vulpes_vulpes.csv", y)
     _write_dethist(tmp_path / "dethist_verified_Vulpes_vulpes.csv", y)
-    results = fit_naive_vs_verified(tmp_path, ["Vulpes vulpes"])
+    results = fit_naive_vs_verified(FileTables(tmp_path), ["Vulpes vulpes"])
     assert len(results) == 1
 
 def test_fit_naive_vs_verified_result_keys(tmp_path):
     y = np.array([[1, 0, 1], [0, 0, 0], [1, 1, 0]], dtype=float)
     _write_dethist(tmp_path / "dethist_naive_Vulpes_vulpes.csv", y)
     _write_dethist(tmp_path / "dethist_verified_Vulpes_vulpes.csv", y)
-    row = fit_naive_vs_verified(tmp_path, ["Vulpes vulpes"])[0]
+    row = fit_naive_vs_verified(FileTables(tmp_path), ["Vulpes vulpes"])[0]
     assert "species" in row
     assert "psi_naive" in row
     assert "psi_verified" in row
@@ -166,33 +167,33 @@ def test_fit_naive_vs_verified_species_name_preserved(tmp_path):
     y = np.array([[1, 0, 1], [0, 0, 0], [1, 1, 0]], dtype=float)
     _write_dethist(tmp_path / "dethist_naive_Vulpes_vulpes.csv", y)
     _write_dethist(tmp_path / "dethist_verified_Vulpes_vulpes.csv", y)
-    row = fit_naive_vs_verified(tmp_path, ["Vulpes vulpes"])[0]
+    row = fit_naive_vs_verified(FileTables(tmp_path), ["Vulpes vulpes"])[0]
     assert row["species"] == "Vulpes vulpes"
 
 def test_fit_naive_vs_verified_writes_csv(tmp_path):
     y = np.array([[1, 0, 1], [0, 0, 0], [1, 1, 0]], dtype=float)
     _write_dethist(tmp_path / "dethist_naive_Vulpes_vulpes.csv", y)
     _write_dethist(tmp_path / "dethist_verified_Vulpes_vulpes.csv", y)
-    fit_naive_vs_verified(tmp_path, ["Vulpes vulpes"])
+    fit_naive_vs_verified(FileTables(tmp_path), ["Vulpes vulpes"])
     assert (tmp_path / "occupancy_fit.csv").exists()
 
 def test_fit_naive_vs_verified_csv_has_species_column(tmp_path):
     y = np.array([[1, 0, 1], [0, 0, 0], [1, 1, 0]], dtype=float)
     _write_dethist(tmp_path / "dethist_naive_Vulpes_vulpes.csv", y)
     _write_dethist(tmp_path / "dethist_verified_Vulpes_vulpes.csv", y)
-    fit_naive_vs_verified(tmp_path, ["Vulpes vulpes"])
+    fit_naive_vs_verified(FileTables(tmp_path), ["Vulpes vulpes"])
     df = pd.read_csv(tmp_path / "occupancy_fit.csv")
     assert "species" in df.columns
     assert df.iloc[0]["species"] == "Vulpes vulpes"
 
 def test_fit_naive_vs_verified_missing_files_skipped(tmp_path):
-    results = fit_naive_vs_verified(tmp_path, ["Vulpes vulpes"])
+    results = fit_naive_vs_verified(FileTables(tmp_path), ["Vulpes vulpes"])
     assert results == []
 
 def test_fit_naive_vs_verified_only_naive_missing_skips(tmp_path):
     y = np.array([[1, 0, 1], [0, 0, 0]], dtype=float)
     _write_dethist(tmp_path / "dethist_verified_Vulpes_vulpes.csv", y)
-    results = fit_naive_vs_verified(tmp_path, ["Vulpes vulpes"])
+    results = fit_naive_vs_verified(FileTables(tmp_path), ["Vulpes vulpes"])
     assert results == []
 
 def test_fit_naive_vs_verified_multiple_species(tmp_path):
@@ -202,7 +203,7 @@ def test_fit_naive_vs_verified_multiple_species(tmp_path):
     _write_dethist(tmp_path / "dethist_verified_Vulpes_vulpes.csv", y1)
     _write_dethist(tmp_path / "dethist_naive_Cervus_elaphus.csv", y2)
     _write_dethist(tmp_path / "dethist_verified_Cervus_elaphus.csv", y2)
-    results = fit_naive_vs_verified(tmp_path, ["Vulpes vulpes", "Cervus elaphus"])
+    results = fit_naive_vs_verified(FileTables(tmp_path), ["Vulpes vulpes", "Cervus elaphus"])
     assert len(results) == 2
     species = {r["species"] for r in results}
     assert species == {"Vulpes vulpes", "Cervus elaphus"}
@@ -211,7 +212,7 @@ def test_fit_naive_vs_verified_all_zeros_degenerate(tmp_path):
     y = np.zeros((5, 3))
     _write_dethist(tmp_path / "dethist_naive_Vulpes_vulpes.csv", y)
     _write_dethist(tmp_path / "dethist_verified_Vulpes_vulpes.csv", y)
-    row = fit_naive_vs_verified(tmp_path, ["Vulpes vulpes"])[0]
+    row = fit_naive_vs_verified(FileTables(tmp_path), ["Vulpes vulpes"])[0]
     assert row["degenerate_naive"] is True
     assert row["degenerate_verified"] is True
 
@@ -224,14 +225,14 @@ def _simulate(rng, n_sites, k, psi, p):
 
 
 def test_hessian_is_exact_for_a_quadratic():
-    from occupancy_model import _hessian
+    from camtrap_verify.modules.results.domain.occupancy import _hessian
     A = np.array([[4.0, 1.0], [1.0, 3.0]])
     H = _hessian(lambda t: 0.5 * t @ A @ t, np.array([0.3, -1.2]))
     assert H == pytest.approx(A, abs=1e-5)
 
 
 def test_wald_interval_is_symmetric_on_the_logit_scale():
-    from occupancy_model import _logit_wald_ci, _sigmoid
+    from camtrap_verify.modules.results.domain.occupancy import _logit_wald_ci, _sigmoid
     lo, hi = _logit_wald_ci(0.4, 0.5)
     logit = lambda q: np.log(q / (1 - q))
     assert logit(hi) - 0.4 == pytest.approx(0.4 - logit(lo))
@@ -241,7 +242,7 @@ def test_wald_interval_is_symmetric_on_the_logit_scale():
 
 def test_fit_occu_intervals_match_an_independent_hessian():
     """SEs come from the inverse observed information: recompute it with a different step."""
-    from occupancy_model import _hessian, _logit_wald_ci, _nll
+    from camtrap_verify.modules.results.domain.occupancy import _hessian, _logit_wald_ci, _nll
     y = _simulate(np.random.default_rng(4), 60, 5, 0.5, 0.4)
     r = fit_occu(y)
     theta = np.array([np.log(r["psi"] / (1 - r["psi"])), np.log(r["p"] / (1 - r["p"]))])
@@ -277,7 +278,7 @@ def test_fit_naive_vs_verified_exports_all_four_estimates_with_intervals(tmp_pat
         df = pd.DataFrame(y, columns=[f"occ{i + 1}" for i in range(5)]).astype(int)
         df.insert(0, "siteID", [f"S{i}" for i in range(len(df))])
         df.to_csv(tmp_path / f"dethist_{kind}_Vulpes_vulpes.csv", index=False)
-    row = fit_naive_vs_verified(tmp_path, ["Vulpes vulpes"])[0]
+    row = fit_naive_vs_verified(FileTables(tmp_path), ["Vulpes vulpes"])[0]
     out = pd.read_csv(tmp_path / "occupancy_fit.csv").iloc[0]
     for est in ("psi_naive", "psi_verified", "p_naive", "p_verified"):
         for suffix in ("", "_lo", "_hi"):

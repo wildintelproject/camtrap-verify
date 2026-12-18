@@ -62,7 +62,7 @@ The combination `site × occasion × species` is a **cell** in the occupancy mat
 
 ## Backend modules
 
-### `build_candidates` (`camtrap_workflow.py`)
+### `build_candidates` (`modules/review/domain/candidates.py`)
 
 The central function that builds the candidate manifest:
 

@@ -32,13 +32,13 @@ class _ServerThread(threading.Thread):
 
     def run(self) -> None:
         import tempfile
-        import main  # noqa: PLC0415
-        import services.session_service as _session
+        from camtrap_verify.entrypoints.wiring.container import app_container  # noqa: PLC0415
+        from camtrap_verify.modules.sessions.domain.ports import SessionService  # noqa: PLC0415
+        from camtrap_verify.shared.infrastructure.settings import settings  # noqa: PLC0415
+        from camtrap_verify.web import main  # noqa: PLC0415
         _tmp = Path(tempfile.mkdtemp())
-        _session._state.clear()
-        _session.SESSION_FILE = _tmp / "last_session.json"
-        _session.RECENT_SESSIONS_FILE = _tmp / "recent_sessions.json"
-        _session.APP_DIR = _tmp
+        app_container().get(SessionService).state.clear()
+        settings.app_dir = _tmp
 
         cfg = uvicorn.Config(
             main.app,

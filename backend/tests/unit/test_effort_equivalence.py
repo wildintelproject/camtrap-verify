@@ -3,7 +3,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from camtrap_workflow import _effort_accumulate
+from camtrap_verify.modules.results.domain.effort import _effort_accumulate
+from tests.support import archive_stats
+from camtrap_verify.shared.infrastructure.file_tables import FileTables
 
 
 def _reference(sp_df, conf_ids, unc_ids, done, cleared=frozenset()):
@@ -107,7 +109,7 @@ def _burst_reference(joined: pd.DataFrame, gap_seconds: int) -> pd.DataFrame:
 @pytest.mark.parametrize("seed", range(6))
 @pytest.mark.parametrize("gap", [0, 30, 60, 600])
 def test_vectorised_burst_ids_match_the_cell_walk(seed, gap):
-    from camtrap_workflow import _assign_burst_ids
+    from camtrap_verify.modules.review.domain.candidates import _assign_burst_ids
     rng = np.random.default_rng(seed)
     rows = []
     for c in range(15):
@@ -120,7 +122,7 @@ def test_vectorised_burst_ids_match_the_cell_walk(seed, gap):
 
 
 def test_burst_ids_of_an_empty_frame():
-    from camtrap_workflow import _assign_burst_ids
+    from camtrap_verify.modules.review.domain.candidates import _assign_burst_ids
     assert _assign_burst_ids(pd.DataFrame(), 60).empty
 
 
@@ -145,7 +147,7 @@ def _review_effort_reference(candidates, dec):
 
 @pytest.mark.parametrize("seed", range(6))
 def test_review_effort_matches_the_cell_walk(seed, tmp_path):
-    from camtrap_workflow import build_review_effort
+    from camtrap_verify.modules.results.domain.effort import build_review_effort
     df = _random_species(seed, 30)
     df = df.assign(species_safe="Vulpes_vulpes", scientificName="Vulpes vulpes", siteID="S1", occasion=1)
     rng = np.random.default_rng(seed + 7)
@@ -162,7 +164,7 @@ def test_review_effort_matches_the_cell_walk(seed, tmp_path):
     dec = pd.DataFrame(conf_rows)
     dec.to_csv(dec_dir / "decisions_x_iter1.csv", index=False)
     out = tmp_path / "out"
-    build_review_effort(df, dec_dir, {"camtrap_dir": str(tmp_path / "none"), "target_species": []}, out)
+    build_review_effort(df, FileTables(dec_dir), {"camtrap_dir": str(tmp_path / "none"), "target_species": []}, archive_stats({"camtrap_dir": str(tmp_path / "none"), "target_species": []}), FileTables(out))
     row = pd.read_csv(out / "review_effort.csv").iloc[0]
     n_conf, n_rej, ins_conf, ins_rej = _review_effort_reference(df, dec)
     assert (row["confirmed_cells"], row["rejected_cells"], row["inspected_in_confirmed"], row["inspected_in_rejected"]) == (n_conf, n_rej, ins_conf, ins_rej)

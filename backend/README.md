@@ -100,7 +100,7 @@ uv run pytest                       # all
 tests/
 ├── conftest.py             ← shared fixtures
 ├── unit/
-│   ├── test_workflow.py    ← 59 tests for camtrap_workflow.py
+│   ├── test_workflow.py    ← rules of the review and its derived files
 │   └── test_api.py         ← 41 endpoint tests with TestClient
 └── integration/
     └── test_integration.py ← 25 tests with real uvicorn + httpx
@@ -111,10 +111,7 @@ tests/
 ```
 backend/
 ├── src/                        ← application source code
-│   ├── main.py                 ← REST endpoints (FastAPI)
-│   ├── camtrap_workflow.py     ← period, sequence, ranking and export logic
-│   ├── settings.py             ← pydantic-settings config (reads .env)
-│   └── app_entry.py            ← PyInstaller entry point
+│   └── camtrap_verify/         ← modules/, entrypoints/, shared/, web/ (see the developer manual)
 ├── manage.py                   ← management CLI (uv run cli)
 ├── tests/
 │   ├── conftest.py

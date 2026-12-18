@@ -1,0 +1,67 @@
+"""
+CamTrap Verify — FastAPI backend entry point.
+
+Creates the app, registers middleware and routers, mounts static files.
+"""
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from dishka import Container
+from dishka.integrations.fastapi import setup_dishka
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from camtrap_verify.entrypoints.api import (
+    convert, cross, decisions, fs, health, media, multiclassifier, results, session, species, trapper,
+)
+from camtrap_verify.entrypoints.wiring.container import app_container
+from camtrap_verify.modules.sessions.domain.ports import SessionService
+from camtrap_verify.shared.errors import AppError
+from camtrap_verify.shared.infrastructure.settings import configure_logging, settings
+
+_BACKEND_DIR = Path(__file__).resolve().parents[3]
+
+
+def _static_dir() -> Path | None:
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS) / "static"  # type: ignore[attr-defined]
+    candidate = _BACKEND_DIR / "frontend" / "dist"
+    return candidate if candidate.exists() else None
+
+
+async def _app_error(_request: Request, exc: AppError) -> JSONResponse:
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+
+def create_app(container: Container) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        container.get(SessionService).reload()     # the last session, as it was left
+        yield
+
+    app = FastAPI(title="Camera Trap Verification API", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.add_exception_handler(AppError, _app_error)
+    for module in (health, fs, session, species, decisions, media, results, trapper, convert, multiclassifier, cross):
+        app.include_router(module.router)
+    setup_dishka(container, app)
+
+    docs_dir = _BACKEND_DIR / "site"
+    if docs_dir.exists():
+        app.mount("/docs", StaticFiles(directory=str(docs_dir), html=True), name="docs")
+    static_dir = _static_dir()
+    if static_dir is not None:
+        app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
+    return app
+
+
+configure_logging()
+app = create_app(app_container())

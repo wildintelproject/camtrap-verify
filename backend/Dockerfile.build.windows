@@ -27,7 +27,7 @@ RUN Xvfb :0 -screen 0 1024x768x16 & \
     DISPLAY=:0 wine64 python -m pip install --upgrade pip pyinstaller \
     && DISPLAY=:0 wine64 python -m pip install \
         fastapi uvicorn[standard] pandas httpx platformdirs \
-        python-multipart pydantic-settings
+        python-multipart pydantic-settings dishka
 
 # ── Backend sources ───────────────────────────────────────────────────────────
 WORKDIR /build
@@ -35,11 +35,10 @@ COPY . .
 
 # ── Build .exe ────────────────────────────────────────────────────────────────
 RUN Xvfb :0 -screen 0 1024x768x16 & \
-    DISPLAY=:0 wine64 python -m PyInstaller src/app_entry.py \
+    DISPLAY=:0 wine64 python -m PyInstaller src/camtrap_verify/web/app_entry.py \
+        --paths src \
         --onefile \
         --name camtrap-verify \
-        --add-data "src/camtrap_workflow.py;." \
-        --add-data "src/settings.py;." \
         --hidden-import uvicorn.logging \
         --hidden-import uvicorn.loops \
         --hidden-import uvicorn.loops.auto \

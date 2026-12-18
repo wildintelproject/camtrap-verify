@@ -44,6 +44,12 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
+      - name: The generated types are those of openapi.json
+        working-directory: frontend
+        run: |
+          npm run api:types
+          git diff --exit-code -- src/api.generated.ts
+
       - name: Run tests
         working-directory: frontend
         run: npm test

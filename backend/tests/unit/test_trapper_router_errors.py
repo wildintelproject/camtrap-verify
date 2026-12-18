@@ -1,4 +1,4 @@
-"""Unit tests for api.routers.trapper._http_exc's mapping of
+"""Unit tests for the Trapper gateway's mapping of
 wildintel-trapper-sdk's typed err.APIError subclasses to HTTP status codes."""
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from trapper_client import err
     (err.ServerError, 500),
 ])
 def test_maps_each_api_error_subclass_to_its_status_code(exc_cls, expected_status):
-    from api.routers.trapper import _http_exc
+    from camtrap_verify.modules.trapper.infrastructure.client import _app_error as _http_exc
 
     result = _http_exc(exc_cls("something went wrong"))
 
@@ -26,7 +26,7 @@ def test_maps_each_api_error_subclass_to_its_status_code(exc_cls, expected_statu
 
 
 def test_unknown_api_error_subclass_defaults_to_400():
-    from api.routers.trapper import _http_exc
+    from camtrap_verify.modules.trapper.infrastructure.client import _app_error as _http_exc
 
     class SomeNewApiError(err.APIError):
         pass
@@ -37,7 +37,7 @@ def test_unknown_api_error_subclass_defaults_to_400():
 
 
 def test_httpx_status_error_still_mapped_by_response_status(monkeypatch):
-    from api.routers.trapper import _http_exc
+    from camtrap_verify.modules.trapper.infrastructure.client import _app_error as _http_exc
 
     request = httpx.Request("GET", "https://example.com")
     response = httpx.Response(503, request=request)
@@ -49,7 +49,7 @@ def test_httpx_status_error_still_mapped_by_response_status(monkeypatch):
 
 
 def test_runtime_error_maps_to_401():
-    from api.routers.trapper import _http_exc
+    from camtrap_verify.modules.trapper.infrastructure.client import _app_error as _http_exc
 
     result = _http_exc(RuntimeError("No hay conexión activa."))
 
@@ -57,7 +57,7 @@ def test_runtime_error_maps_to_401():
 
 
 def test_unrecognized_exception_defaults_to_400():
-    from api.routers.trapper import _http_exc
+    from camtrap_verify.modules.trapper.infrastructure.client import _app_error as _http_exc
 
     result = _http_exc(ValueError("weird input"))
 

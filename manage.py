@@ -33,7 +33,7 @@ from rich.console import Console
 from rich.panel import Panel
 
 sys.path.insert(0, str(Path(__file__).parent / "backend" / "src"))
-from settings import settings  # noqa: E402
+from camtrap_verify.shared.infrastructure.settings import settings  # noqa: E402
 
 # ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -159,13 +159,13 @@ def backend_serve(
     if mode == ServeMode.dev:
         console.print(f"  API:     http://localhost:{effective_port}")
         console.print(f"  Swagger: http://localhost:{effective_port}/docs\n")
-        _run("uvicorn", "main:app", "--reload", "--port", str(effective_port),
+        _run("uvicorn", "camtrap_verify.web.main:app", "--reload", "--port", str(effective_port),
              "--log-level", settings.log_level.lower(), "--app-dir", "src",
              cwd=BACKEND_DIR)
 
     elif mode == ServeMode.prod:
         console.print(f"  API:     http://localhost:{effective_port}\n")
-        _run("uvicorn", "main:app", "--port", str(effective_port),
+        _run("uvicorn", "camtrap_verify.web.main:app", "--port", str(effective_port),
              "--log-level", "warning", "--workers", "2", "--app-dir", "src",
              cwd=BACKEND_DIR)
 
@@ -176,7 +176,7 @@ def backend_serve(
         console.print("  Debugger: localhost:5678\n")
         _run(
             sys.executable, "-m", "debugpy", "--listen", "5678",
-            "-m", "uvicorn", "main:app", "--port", str(effective_port),
+            "-m", "uvicorn", "camtrap_verify.web.main:app", "--port", str(effective_port),
             "--log-level", "debug", "--app-dir", "src",
             cwd=BACKEND_DIR,
         )
@@ -343,7 +343,7 @@ def dev(
     ))
 
     backend_proc = subprocess.Popen(
-        [_exe("uvicorn"), "main:app", "--reload", "--port", str(effective_port),
+        [_exe("uvicorn"), "camtrap_verify.web.main:app", "--reload", "--port", str(effective_port),
          "--log-level", settings.log_level.lower(), "--app-dir", "src"],
         cwd=BACKEND_DIR,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -477,11 +477,10 @@ def _build_windows_native(version: str) -> None:
     console.print("[green]Construyendo .exe nativo para Windows...[/green]")
     DIST_DIR.mkdir(parents=True, exist_ok=True)
     _run(
-        sys.executable, "-m", "PyInstaller", "src/app_entry.py",
+        sys.executable, "-m", "PyInstaller", "src/camtrap_verify/web/app_entry.py",
+        "--paths", "src",
         "--onefile",
         "--name", "camtrap-verify",
-        "--add-data", "src/camtrap_workflow.py;.",
-        "--add-data", "src/settings.py;.",
         "--hidden-import", "uvicorn.logging",
         "--hidden-import", "uvicorn.loops.auto",
         "--hidden-import", "uvicorn.protocols.http.auto",
@@ -559,7 +558,8 @@ def simulate_random(
 ) -> None:
     """Compara la verificación dirigida con submuestras aleatorias del mismo tamaño."""
     import pandas as pd
-    from random_subsample import load_session, simulate_random_subsample
+    from camtrap_verify.modules.results.domain.random_subsample import simulate_random_subsample
+    from camtrap_verify.modules.results.infrastructure.session_folder import load_session
     from rich.table import Table
 
     try:

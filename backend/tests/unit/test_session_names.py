@@ -4,21 +4,18 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.support import fresh_session
 
 
 
 @pytest.fixture(autouse=True)
 def reset_state(monkeypatch, tmp_path):
-    import services.session_service as session_service
-    monkeypatch.setattr(session_service, "_state", {})
-    monkeypatch.setattr(session_service, "SESSION_FILE", tmp_path / "last_session.json")
-    monkeypatch.setattr(session_service, "RECENT_SESSIONS_FILE", tmp_path / "recent_sessions.json")
-    monkeypatch.setattr(session_service, "APP_DIR", tmp_path)
+    fresh_session(monkeypatch, tmp_path)
 
 
 @pytest.fixture
 def client():
-    from main import app
+    from camtrap_verify.web.main import app
     return TestClient(app, raise_server_exceptions=True)
 
 

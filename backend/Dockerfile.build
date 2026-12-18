@@ -35,12 +35,11 @@ COPY backend/ ./
 
 # ── Build PyInstaller binary ──────────────────────────────────────────────────
 RUN uv sync --frozen --group dev --no-install-project \
-    && uv run pyinstaller src/app_entry.py \
+    && uv run pyinstaller src/camtrap_verify/web/app_entry.py \
+        --paths src \
         --onedir \
         --name camtrap-verify \
         --copy-metadata camtrap-verify \
-        --add-data "src/camtrap_workflow.py:." \
-        --add-data "src/settings.py:." \
         --add-data "/frontend/dist:static" \
         --hidden-import uvicorn.logging \
         --hidden-import uvicorn.loops \

@@ -643,7 +643,7 @@ The table has four estimates per species, each with its 95 % confidence interval
 
 When the data do not allow a standard error to be computed (the curvature of the likelihood is flat or ill-defined, typical when ψ is estimated at the edge of 0–1), the table shows the estimate **without** an interval rather than inventing one; in `occupancy_fit.csv` the `_lo` and `_hi` cells are then empty.
 
-**"Degenerate" estimates.** When the data cannot support the model, the table shows *Degenerate* instead of a ψ value: when there are no detections at all or only detections, when the fit does not converge, when ψ is essentially 0 or 1, or when the interval for ψ is wider than 0.9. In those cases report the result at the level of detections (confirmed detection events or cells) rather than as an occupancy estimate. The implementation is in `backend/src/occupancy_model.py`.
+**"Degenerate" estimates.** When the data cannot support the model, the table shows *Degenerate* instead of a ψ value: when there are no detections at all or only detections, when the fit does not converge, when ψ is essentially 0 or 1, or when the interval for ψ is wider than 0.9. In those cases report the result at the level of detections (confirmed detection events or cells) rather than as an occupancy estimate. The implementation is in `backend/src/camtrap_verify/modules/results/domain/occupancy.py`.
 
 ### Time to detection
 

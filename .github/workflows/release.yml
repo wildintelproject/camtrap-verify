@@ -142,12 +142,11 @@ jobs:
         working-directory: backend
         shell: bash
         run: |
-          uv run pyinstaller src/app_entry.py \
+          uv run pyinstaller src/camtrap_verify/web/app_entry.py \
+            --paths src \
             --onefile \
             --name camtrap-verify \
             --copy-metadata camtrap-verify \
-            --add-data "src/camtrap_workflow.py;." \
-            --add-data "src/settings.py;." \
             --add-data "../frontend/dist:static" \
             --hidden-import uvicorn.logging \
             --hidden-import uvicorn.loops.auto \
@@ -235,12 +234,11 @@ jobs:
       - name: Build macOS executable
         working-directory: backend
         run: |
-          uv run pyinstaller src/app_entry.py \
+          uv run pyinstaller src/camtrap_verify/web/app_entry.py \
+            --paths src \
             --onefile \
             --name camtrap-verify \
             --copy-metadata camtrap-verify \
-            --add-data "src/camtrap_workflow.py:." \
-            --add-data "src/settings.py:." \
             --add-data "../frontend/dist:static" \
             --hidden-import uvicorn.logging \
             --hidden-import uvicorn.loops.auto \

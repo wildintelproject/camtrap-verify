@@ -4,16 +4,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from camtrap_workflow import (
-    MediaResolver,
-    _norm_name,
-    _path_parts,
-    _suffix_match,
-    clear_media_caches,
-    gallery_frame_img_url,
-    media_extra_bases,
-    resolve_media_path,
-)
+from camtrap_verify.modules.media.domain.paths import norm_name, path_parts
+from camtrap_verify.modules.media.domain.urls import gallery_frame_img_url
+from camtrap_verify.modules.media.infrastructure.resolver import MediaResolver, _suffix_match, clear_media_caches, media_extra_bases, resolve_media_path
 
 
 @pytest.fixture(autouse=True)
@@ -40,14 +33,14 @@ def resolve(file_path, dep, name, images, fallback=None, flat=False, extra=()):
 # ─── small helpers ────────────────────────────────────────────────────────────
 
 def test_norm_name_folds_case_and_equivalent_extensions():
-    assert _norm_name("IMG_1.JPEG") == _norm_name("img_1.jpg") == "img_1.jpg"
-    assert _norm_name("a.TIFF") == "a.tif" and _norm_name("a.png") == "a.png"
+    assert norm_name("IMG_1.JPEG") == norm_name("img_1.jpg") == "img_1.jpg"
+    assert norm_name("a.TIFF") == "a.tif" and norm_name("a.png") == "a.png"
 
 
 def test_path_parts_reads_any_operating_system_and_drops_the_drive():
-    assert _path_parts("/Volumes/Disk/2023/R0025/x.jpg") == ["Volumes", "Disk", "2023", "R0025", "x.jpg"]
-    assert _path_parts("D:\\fotos\\R0025\\x.jpg") == ["fotos", "R0025", "x.jpg"]
-    assert _path_parts("./a/../b//c.jpg") == ["a", "b", "c.jpg"]
+    assert path_parts("/Volumes/Disk/2023/R0025/x.jpg") == ["Volumes", "Disk", "2023", "R0025", "x.jpg"]
+    assert path_parts("D:\\fotos\\R0025\\x.jpg") == ["fotos", "R0025", "x.jpg"]
+    assert path_parts("./a/../b//c.jpg") == ["a", "b", "c.jpg"]
 
 
 # ─── end of filePath ──────────────────────────────────────────────────────────
@@ -172,12 +165,12 @@ def test_a_resolver_keeps_its_folder_listings_and_a_new_one_sees_the_changes(tmp
 def test_remote_file_path_is_served_locally_when_found_by_deployment_folder(tmp_path):
     touch(tmp_path / "images" / "R0025" / "dep_0011" / "x.jpg")
     url = gallery_frame_img_url("https://t/media/1/file/", "m1", "dep_0011", "x.jpg",
-                                str(tmp_path / "images"), tmp_path / "images")
+                                str(tmp_path / "images"), resolver_for(tmp_path / "images"))
     assert url == "/api/image/m1"
 
 
 def test_remote_file_path_still_uses_the_proxy_when_nothing_is_found(tmp_path):
     (tmp_path / "images").mkdir()
     url = gallery_frame_img_url("https://t/media/1/file/", "m1", "dep_0011", "x.jpg",
-                                str(tmp_path / "images"), tmp_path / "images")
+                                str(tmp_path / "images"), resolver_for(tmp_path / "images"))
     assert url.startswith("/api/proxy-image?url=")
