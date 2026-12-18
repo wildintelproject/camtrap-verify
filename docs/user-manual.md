@@ -269,10 +269,12 @@ Once you have mapped the columns and the species, click **Convert and import →
 
 Connect to a [Trapper](https://trapper-project.readthedocs.io/) installation to download a CamtrapDP package directly from the platform.
 
-![Setup — Step 1: Trapper](./img/user_manual/setup-step1-trapper.png)
+![Setup — Step 1: Trapper](./img/screenshots/setup-step1-trapper.png)
 *Trapper connection form.*
 
 1. Enter the **Trapper URL**, **username** and **password**, then click **Test connection**.
+
+    If your Trapper server uses a self-signed certificate (typical of a test instance of your own), the connection fails with a message about the certificate. Turn on **This server uses a self-signed certificate** and test again: the identity of the server is then not checked, so use it only for a server you trust. Changing this switch discards the connection, and you have to test it again.
 2. Once connected, select the **Research project** and the **Classification project**.
 3. Click **Generate CamtrapDP** — the package is downloaded and loaded automatically.
 

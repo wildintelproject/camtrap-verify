@@ -18,9 +18,9 @@ class TrapperUseCases(TrapperService):
         self._tasks: dict[str, dict] = {}
         self._running: set[asyncio.Task] = set()
 
-    async def login(self, url: str, username: str, password: str) -> dict:
-        logger.info("Trapper login attempt: url=%s user=%s", url, username)
-        return await self._gateway.login(url, username, password)
+    async def login(self, url: str, username: str, password: str, verify_ssl: bool = True) -> dict:
+        logger.info("Trapper login attempt: user=%s", username)
+        return await self._gateway.login(url, username, password, verify_ssl)
 
     async def research_projects(self) -> list[dict]:
         return await self._gateway.research_projects()

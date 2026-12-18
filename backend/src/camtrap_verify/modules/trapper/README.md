@@ -1,6 +1,6 @@
 # trapper
 
-Camtrap DP packages downloaded from a Trapper server. Credentials are only kept in memory.
+Camtrap DP packages downloaded from a Trapper server. Credentials are only kept in memory. The certificate of the server is verified unless the login says it is self-signed (`verify_ssl=False`, a server the user trusts); a login that fails leaves no connection.
 
 ## Its contract
 

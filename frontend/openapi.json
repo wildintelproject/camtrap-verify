@@ -2775,6 +2775,11 @@
           "username": {
             "title": "Username",
             "type": "string"
+          },
+          "verify_ssl": {
+            "default": true,
+            "title": "Verify Ssl",
+            "type": "boolean"
           }
         },
         "required": [

@@ -1,12 +1,30 @@
 import type { CrossSpecies, McClassifier, McJob, McLabels, McRunRequest, DetectionEvent, OccupancyRow, RecentSession, RelinkStatus, SavedProgress, SpeciesStats, WorkflowConfig } from './types'
 
+/** An error answered by the backend: ``status`` is its HTTP status, ``message`` what it said and ``code``, when
+ *  it has one, which case it is (``ssl_certificate``: the certificate of a Trapper server cannot be verified). */
+export class ApiError extends Error {
+  status: number
+  code?: string
+  constructor(message: string, status: number, code?: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
+}
+
 async function req<T>(url: string, options?: RequestInit): Promise<T> {
   const r = await fetch(url, options)
   if (!r.ok) {
     const text = await r.text().catch(() => r.statusText)
     let message = text
-    try { message = JSON.parse(text).detail ?? text } catch { /* not JSON */ }
-    throw new Error(message)
+    let code: string | undefined
+    try {
+      const body = JSON.parse(text)
+      message = body.detail ?? text
+      code = typeof body.code === 'string' ? body.code : undefined
+    } catch { /* not JSON */ }
+    throw new ApiError(message, r.status, code)
   }
   return r.json() as Promise<T>
 }
@@ -178,9 +196,9 @@ export const api = {
   getRecentSessions: () =>
     req<RecentSession[]>('/api/session/recent'),
 
-  trapperLogin: (url: string, username: string, password: string) =>
+  trapperLogin: (url: string, username: string, password: string, verifySsl = true) =>
     post<{ ok: boolean; base_url: string; research_projects_count: number }>(
-      '/api/trapper/login', { url, username, password },
+      '/api/trapper/login', { url, username, password, verify_ssl: verifySsl },
     ),
 
   trapperResearchProjects: () =>

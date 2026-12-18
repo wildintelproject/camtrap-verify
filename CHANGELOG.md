@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## Upcoming release
 
 #### Changed
+- **A Trapper login that fails no longer leaves the previous connection in use**, and the Trapper form discards its connection and projects when the certificate switch changes.
 - **The backend is organised in modules with ports and adapters** (`backend/src/camtrap_verify/`), like wildintel-uploader and wildintel-zooniverse. The API and the files of a session are the same. To run it from source: `uvicorn camtrap_verify.web.main:app --app-dir src`.
 - **Node 24 (LTS)** builds and tests the frontend, in the workflows and Docker images (Node 20 is no longer supported).
 - **Nothing runs on `development` by itself**: tests, documentation and the `dev` pre-release are run by hand from GitHub Actions. CI and documentation still run on `main`.
@@ -21,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **`setup.sh` and `setup.ps1`** work from any folder, check `git` (needed for the SDK) instead of Docker, and list the commands for tests, documentation and packages, as in the other WildINTEL apps.
 
 #### Added
+- **Trapper servers with a self-signed certificate**: the Trapper form has a switch, off by default, to accept a certificate that cannot be verified. Without it, an unverifiable certificate is explained (and the form says what to do) instead of showing a raw SSL error.
 - **Management CLI** (`uv run cli`): `dump-source` (the backend's source in text files), `docs screenshots` (the manual's pictures, from the sample data), `frontend types` (the OpenAPI and the frontend's types) and `package build --format macos|auto`.
 
 #### Removed

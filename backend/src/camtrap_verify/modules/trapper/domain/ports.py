@@ -10,8 +10,9 @@ class TrapperService(ABC):
     """Packages downloaded from a Trapper server."""
 
     @abstractmethod
-    async def login(self, url: str, username: str, password: str) -> Document:
-        """Check the credentials and keep the connection."""
+    async def login(self, url: str, username: str, password: str, verify_ssl: bool = True) -> Document:
+        """Check the credentials and keep the connection. ``verify_ssl=False`` accepts a server whose certificate
+        is self-signed or from an unknown authority (the identity of the server is then not checked)."""
 
     @abstractmethod
     async def research_projects(self) -> list[Document]:
@@ -34,8 +35,10 @@ class TrapperGateway(ABC):
     """A connection to Trapper; its errors are ``AppError`` with the status they stand for."""
 
     @abstractmethod
-    async def login(self, url: str, username: str, password: str) -> Document:
-        """Check the credentials and keep the connection."""
+    async def login(self, url: str, username: str, password: str, verify_ssl: bool = True) -> Document:
+        """Check the credentials and keep the connection; a certificate that cannot be verified is an ``AppError``
+        with status 502 (unless ``verify_ssl`` is False), here and in the calls that follow. A login that fails
+        leaves no connection."""
 
     @abstractmethod
     async def research_projects(self) -> list[Document]:

@@ -103,12 +103,26 @@ def button(page: Page, name: str) -> Locator:
     return page.get_by_role("button", name=re.compile(name))
 
 
+def trapper_form(page: Page, shots: Shots) -> None:
+    """The Trapper form, filled with made-up values and the self-signed switch on; then back to the sources.
+    Nothing is sent: the picture is taken before Test connection."""
+    page.get_by_text("Trapper instance").click()
+    page.get_by_placeholder("https://trapper.example.com").fill("https://trapper.example.org")
+    page.get_by_placeholder("username").fill("volunteer")
+    page.locator('input[type="password"]').fill("not-a-real-password")
+    page.get_by_role("switch", name=re.compile("self-signed")).click()
+    shots.save("setup-step1-trapper")
+    button(page, "Back").click()
+    expect(page.get_by_text("Local filesystem")).to_be_visible()
+
+
 def walk(page: Page, shots: Shots, data: Path) -> None:
     """From the welcome screen to a verified session."""
     expect(button(page, "Start verifying")).to_be_visible()
     shots.save("welcome")
     button(page, "Start verifying").click()
     shots.save("setup-step1-source")
+    trapper_form(page, shots)
     page.get_by_text("Local filesystem").click()
     shots.save("setup-step1-format")
     page.get_by_text("CamtrapDP directory").click()

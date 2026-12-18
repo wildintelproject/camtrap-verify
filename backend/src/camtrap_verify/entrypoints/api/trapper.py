@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/trapper", tags=["trapper"])
             response_model_exclude_unset=True)
 async def login(req: TrapperLoginRequest, trapper: injected(TrapperService)) -> dict:
     """Verify credentials against a Trapper instance and open a session."""
-    return await trapper.login(req.url, req.username, req.password)
+    return await trapper.login(req.url, req.username, req.password, req.verify_ssl)
 
 
 @router.get("/research-projects", response_model=TrapperProjectsAnswer,

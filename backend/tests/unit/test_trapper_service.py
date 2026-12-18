@@ -66,7 +66,7 @@ def test_login_success_stores_client_and_returns_count(trapper):
         )
 
     ctor.assert_called_once_with(
-        base_url="https://trapper.example", user_name="user@example.com", user_password="pw",
+        base_url="https://trapper.example", user_name="user@example.com", user_password="pw", verify_ssl=True,
     )
     fake_client.research_projects.get.assert_called_once_with(page=1, page_size=1)
     assert result == {"ok": True, "base_url": "https://trapper.example", "research_projects_count": 7}
@@ -95,6 +95,132 @@ def test_login_refuses_wrong_credentials(trapper):
 
     # The failed candidate must not become the active connection.
     assert trapper.gateway._client is None
+
+
+def test_login_can_accept_a_self_signed_certificate(trapper):
+    page = MagicMock()
+    page.pagination.count = 1
+    fake_client = MagicMock()
+    fake_client.research_projects.get.return_value = page
+
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client) as ctor:
+        asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw", verify_ssl=False))
+
+    assert ctor.call_args.kwargs["verify_ssl"] is False
+
+
+def test_an_unverifiable_certificate_is_a_clear_error_that_the_user_can_act_on(trapper):
+    import httpx, ssl
+    inner = ssl.SSLCertVerificationError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate")
+    outer = httpx.ConnectError(str(inner))
+    outer.__cause__ = inner
+    fake_client = MagicMock()
+    fake_client.research_projects.get.side_effect = outer
+
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
+        with pytest.raises(AppError) as caught:
+            asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw"))
+
+    assert caught.value.status_code == 502 and "autofirmado" in caught.value.detail
+    assert caught.value.code == "ssl_certificate"
+    assert trapper.gateway._client is None
+
+
+def test_another_connection_error_keeps_its_own_answer(trapper):
+    fake_client = MagicMock()
+    fake_client.research_projects.get.side_effect = RuntimeError("boom")
+
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
+        with pytest.raises(AppError) as caught:
+            asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw"))
+
+    assert caught.value.status_code == 401        # a RuntimeError of the SDK keeps meaning that
+
+
+def test_a_failed_login_drops_the_previous_connection_even_one_without_verification(trapper):
+    page = MagicMock()
+    page.pagination.count = 1
+    first = MagicMock()
+    first.research_projects.get.return_value = page
+    second = MagicMock()
+    second.research_projects.get.side_effect = err.UnauthorizedError("no")
+
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", side_effect=[first, second]):
+        asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw", verify_ssl=False))
+        assert trapper.gateway._client is first
+        with pytest.raises(AppError):
+            asyncio.run(trapper.gateway.login("https://trapper.example", "user", "bad"))
+
+    assert trapper.gateway._client is None
+    with pytest.raises(AppError, match="No hay conexión activa"):
+        asyncio.run(trapper.gateway.research_projects())
+
+
+def test_an_empty_password_is_refused_as_a_login_error_and_drops_the_connection(trapper):
+    old = MagicMock()
+    trapper.gateway._client = old
+
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient",
+               side_effect=ValueError("user_password is empty")):
+        with pytest.raises(AppError) as caught:
+            asyncio.run(trapper.gateway.login("https://trapper.example", "user", ""))
+
+    assert caught.value.status_code == 401
+    assert trapper.gateway._client is None
+    old.close.assert_called_once()
+
+
+def test_the_connection_of_the_login_without_verification_is_the_one_the_next_calls_use(trapper):
+    page = MagicMock()
+    page.pagination.count = 1
+    fake_client = MagicMock()
+    fake_client.research_projects.get.return_value = page
+    fake_client.research_projects.where.return_value = [_project(1, "RP", acronym="R")]
+
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
+        asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw", verify_ssl=False))
+    result = asyncio.run(trapper.gateway.research_projects())
+
+    assert result == [{"pk": 1, "name": "RP", "acronym": "R"}]
+
+
+def test_a_certificate_error_that_is_a_value_error_is_still_a_502(trapper):
+    import ssl
+    fake_client = MagicMock()
+    fake_client.research_projects.get.side_effect = ssl.SSLCertVerificationError("CERTIFICATE_VERIFY_FAILED")
+
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
+        with pytest.raises(AppError) as caught:
+            asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw"))
+
+    assert caught.value.status_code == 502 and "autofirmado" in caught.value.detail
+
+
+def test_a_certificate_that_stops_validating_after_the_login_is_a_502_too(trapper):
+    import httpx, ssl
+    inner = ssl.SSLCertVerificationError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate has expired")
+    outer = httpx.ConnectError(str(inner))
+    outer.__cause__ = inner
+    fake_client = MagicMock()
+    fake_client.research_projects.where.side_effect = outer
+    trapper.gateway._client = fake_client
+
+    with pytest.raises(AppError) as caught:
+        asyncio.run(trapper.gateway.research_projects())
+
+    assert caught.value.status_code == 502 and "autofirmado" in caught.value.detail
+
+
+def test_the_url_of_the_login_is_logged_without_its_credentials(trapper, caplog):
+    fake_client = MagicMock()
+    fake_client.research_projects.get.side_effect = RuntimeError("boom")
+
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
+        with caplog.at_level("INFO"):
+            with pytest.raises(AppError):
+                asyncio.run(trapper.gateway.login("https://me:secret@trapper.example/x", "user", "pw"))
+
+    assert "secret" not in caplog.text and "trapper.example" in caplog.text
 
 
 # ─── get_research_projects ───────────────────────────────────────────────────
@@ -211,6 +337,38 @@ def test_generate_and_download_raises_when_no_package_url(tmp_path, trapper):
         asyncio.run(trapper.gateway.download_package(1, tmp_path, False))
 
     fake_client.make_request.assert_not_called()
+
+
+def test_a_certificate_error_while_downloading_the_package_is_a_502(tmp_path, trapper):
+    import httpx, ssl
+    inner = ssl.SSLCertVerificationError("[SSL: CERTIFICATE_VERIFY_FAILED] self-signed certificate")
+    outer = httpx.ConnectError(str(inner))
+    outer.__cause__ = inner
+    package_response = MagicMock()
+    package_response.data.package = "https://other-host.example/download/1?rt=SECRET"
+    fake_client = MagicMock()
+    fake_client.classification_package.get_project_package.return_value = package_response
+    fake_client.make_request.side_effect = outer
+    trapper.gateway._client = fake_client
+
+    with pytest.raises(AppError) as caught:
+        asyncio.run(trapper.gateway.download_package(1, tmp_path, False))
+
+    assert caught.value.status_code == 502 and caught.value.code == "ssl_certificate"
+
+
+def test_the_download_url_is_logged_without_its_query(tmp_path, trapper, caplog):
+    package_response = MagicMock()
+    package_response.data.package = "https://trapper.example/download/1?rt=SECRET"
+    fake_client = MagicMock()
+    fake_client.classification_package.get_project_package.return_value = package_response
+    fake_client.make_request.return_value = MagicMock(content=_make_zip_bytes("a.csv", b"a\n"))
+    trapper.gateway._client = fake_client
+
+    with caplog.at_level("INFO"):
+        asyncio.run(trapper.gateway.download_package(1, tmp_path, False))
+
+    assert "SECRET" not in caplog.text and "trapper.example/download/1" in caplog.text
 
 
 # ─── background task helpers ─────────────────────────────────────────────────
