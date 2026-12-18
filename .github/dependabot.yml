@@ -20,7 +20,14 @@ updates:
     directory: /backend
     target-branch: development
     schedule: {interval: monthly}
+    # The Linux packages need the glibc of the build image or newer: moving to a newer Ubuntu drops older distributions.
+    ignore:
+      - dependency-name: ubuntu
   - package-ecosystem: docker
     directory: /frontend
     target-branch: development
     schedule: {interval: monthly}
+    # Node is moved by hand, to LTS versions only, together with the workflows.
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
