@@ -100,26 +100,24 @@ export default function SetupPage({ onSetup }: Props) {
   const [imageCheck, setImageCheck] = useState<{ total: number; missing: number; permission_denied: number; ambiguous: { fileName: string }[] } | null>(null)
   const [checkingImages, setCheckingImages] = useState(false)
 
-  // The Trapper form comes filled in with what the settings keep (never the password).
-  useEffect(() => {
-    api.getPreferences().then((p) => {
-      setDataDir(p.data_dir)
-      setTrapperForm((f) => ({
-        ...f, url: f.url || p.trapper_url, user: f.user || p.trapper_user, verifySsl: p.trapper_verify_ssl,
-      }))
-    }).catch(() => {})
-  }, [])
-
-  // It starts from the session left, if there is one (to repeat an analysis); else from the parameters of the settings.
+  // The Trapper form comes filled in with what the settings keep (never the password), and a new session starts from
+  // the session left, if there is one (to repeat an analysis), else from the parameters of the settings. One read of each.
   useEffect(() => {
     void Promise.allSettled([api.getState(), api.getPreferences()]).then(([state, preferences]) => {
+      const prefs = preferences.status === 'fulfilled' ? preferences.value : null
+      if (prefs) {
+        setDataDir(prefs.data_dir)
+        setTrapperForm((f) => ({
+          ...f, url: f.url || prefs.trapper_url, user: f.user || prefs.trapper_user, verifySsl: prefs.trapper_verify_ssl,
+        }))
+      }
       const config = state.status === 'fulfilled' ? state.value?.config : null
       if (config) {
         setForm({ ...config, session_name: '' })      // a new session must not inherit the old name
         setSelectedSpecies(new Set(config.target_species))
         setAvailableSpecies(config.target_species)
-      } else if (preferences.status === 'fulfilled' && preferences.value) {
-        setForm((f) => ({ ...f, ...startingValues(preferences.value) }))
+      } else if (prefs) {
+        setForm((f) => ({ ...f, ...startingValues(prefs) }))
       }
     })
   }, [])

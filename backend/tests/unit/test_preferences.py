@@ -1,4 +1,6 @@
 """The preferences: what the user chose to keep between runs (for now, whether the welcome page opens first)."""
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -219,3 +221,81 @@ def test_the_parameters_through_the_route(tmp_path, monkeypatch):
     assert client.post("/api/preferences", json={"gap_seconds": 0}).status_code == 422
     assert client.post("/api/preferences", json={"gap_seconds": True}).status_code == 422
     assert client.get("/api/preferences").json()["gap_seconds"] == 30
+
+
+# ── What round 1 of the reviews found (#142) ─────────────────────────────
+
+def test_saving_the_log_level_applies_it_at_once(tmp_path, monkeypatch):
+    import logging
+    from camtrap_verify.shared.infrastructure import logging_setup
+    from camtrap_verify.web.main import app
+    monkeypatch.setattr(settings, "app_dir", tmp_path / "level")
+    root = logging.getLogger()
+    before = root.level
+    try:
+        logging_setup.use_saved_level(lambda: PreferencesFile(lambda: settings.app_dir).read().get("log_level", "INFO"))
+        client = TestClient(app)
+        client.post("/api/preferences", json={"log_level": "DEBUG"})
+        assert root.level == logging.DEBUG
+        client.post("/api/preferences", json={"log_level": "ERROR"})
+        assert root.level == logging.ERROR
+        client.post("/api/preferences", json={"gap_seconds": 30})              # not about the level: not touched
+        assert root.level == logging.ERROR
+    finally:
+        root.setLevel(before)
+
+
+def test_only_what_was_said_is_written_so_the_defaults_of_a_release_still_reach_the_user(preferences, tmp_path):
+    import json
+    preferences.update({"trapper_user": "me"})
+    assert json.loads((tmp_path / "app" / "preferences.json").read_text()) == {"trapper_user": "me"}
+    preferences.update({"gap_seconds": 20})
+    assert json.loads((tmp_path / "app" / "preferences.json").read_text()) == {"trapper_user": "me", "gap_seconds": 20}
+    assert preferences.get()["review_order"] == "score"                       # still the default, not frozen
+
+
+def test_a_folder_with_a_tilde_is_the_home_folder(preferences):
+    import os
+    answer = preferences.update({"output_dir": " ~/Documents/camtrap_verify ", "data_dir": "~"})
+    assert answer["output_dir"] == os.path.expanduser("~/Documents/camtrap_verify")
+    assert answer["data_dir"] == os.path.expanduser("~")
+    assert not answer["output_dir"].startswith("~")
+
+
+def test_the_folder_of_new_sessions_survives_a_file_with_a_wrong_value(tmp_path, monkeypatch):
+    from camtrap_verify.entrypoints.wiring.preferences import output_dir
+    monkeypatch.setattr(settings, "default_output_dir", tmp_path / "default")
+    (tmp_path / "app").mkdir()
+    for content in ('{"output_dir": 5}', '{"output_dir": ["x"]}', '{"output_dir": "   "}', '[]', 'broken'):
+        (tmp_path / "app" / "preferences.json").write_text(content)
+        assert output_dir(PreferencesFile(lambda: tmp_path / "app")) == tmp_path / "default", content
+
+
+def test_a_file_put_in_configs_with_a_name_that_is_not_one_is_not_listed(preferences, tmp_path):
+    preferences.create_config("ok")
+    for name in ("with space", "UPPER", "-dash", "x" * 80):
+        (tmp_path / "app" / "configs" / f"{name}.json").write_text("{}")
+    assert [c["id"] for c in preferences.configs()] == ["default", "ok"]
+
+
+def test_a_save_leaves_no_half_file_behind(preferences, tmp_path, monkeypatch):
+    preferences.update({"trapper_user": "kept"})
+    original = Path.replace
+
+    def failing(self, target):
+        raise OSError("disk full")
+    monkeypatch.setattr(Path, "replace", failing)
+    with pytest.raises(OSError):
+        preferences.update({"trapper_user": "lost"})
+    monkeypatch.setattr(Path, "replace", original)
+    assert preferences.get()["trapper_user"] == "kept"                        # the file is whole, with what was there
+
+
+def test_a_number_over_http_must_be_a_number(tmp_path, monkeypatch):
+    from camtrap_verify.web.main import app
+    monkeypatch.setattr(settings, "app_dir", tmp_path / "strict")
+    client = TestClient(app)
+    for bad in ("0.5", True, [0.5]):
+        assert client.post("/api/preferences", json={"min_score": bad}).status_code == 422, bad
+    assert client.post("/api/preferences", json={"min_score": 1}).json()["min_score"] == 1.0
+    assert client.post("/api/preferences", json={"min_score": 0.25}).json()["min_score"] == 0.25

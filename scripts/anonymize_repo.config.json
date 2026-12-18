@@ -69,6 +69,14 @@
     { "_section": "brand / product name (no brackets/braces -- those break as bare YAML scalars, e.g. 'name: [PROJECT] website' parses as a flow sequence). Filename rules must come before the generic 'WildINTEL' rule below, since it's a substring of 'WildINTEL_onlyCircle_25.png' and would otherwise mangle it first, leaving the specific rule nothing to match." },
     { "old": "wildIntel_logo.webp", "new": "project_logo.webp" },
     { "old": "WildINTEL_onlyCircle_25.png", "new": "project_icon.png" },
+    {"old": "WildintelMark", "new": "ProjectMark"},
+    {"old": "WildintelIcon", "new": "ProjectIcon"},
+    {"old": "WildintelWordmark", "new": "ProjectWordmark"},
+    {"old": "ToolOfWildintel", "new": "ToolOfProject"},
+    {"old": "wildintel-neon", "new": "project-neon"},
+    {"old": "wildintel-glow", "new": "project-glow"},
+    {"old": "wildintel-zooniverse", "new": "anon-zooniverse"},
+    {"old": "wildintel-uploader", "new": "anon-uploader"},
     { "old": "WildINTEL", "new": "AnonProject" },
     { "old": "wildintel.eu", "new": "project-website.example" },
     { "old": "wildintelGenerated", "new": "anonGenerated" },
@@ -88,6 +96,8 @@
   ],
 
   "renames": [
+    {"old_path": "frontend/src/components/WildintelMark.tsx", "new_path": "frontend/src/components/ProjectMark.tsx"},
+    {"old_path": "frontend/src/components/ToolOfWildintel.tsx", "new_path": "frontend/src/components/ToolOfProject.tsx"},
     { "old_path": "img/wildIntel_logo.webp", "new_path": "img/project_logo.webp" },
     { "old_path": "docs/img/wildIntel_logo.webp", "new_path": "docs/img/project_logo.webp" },
     { "old_path": "docs/img/WildINTEL_onlyCircle_25.png", "new_path": "docs/img/project_icon.png" },

@@ -10,6 +10,10 @@ import pytest
 # TestClient says Host: testserver — a name the app answers only in the tests (#156, see web.access)
 os.environ["CAMTRAP_ALLOWED_HOSTS"] = '["127.0.0.1", "localhost", "[::1]", "testserver"]'
 
+# The app's own folder (preferences, the log file...) is a temporary one: a test run must not write in the user's profile
+import tempfile  # noqa: E402
+os.environ.setdefault("CAMTRAP_APP_DIR", tempfile.mkdtemp(prefix="camtrap_verify_tests_"))
+
 # Make backend/src/ importable without installing the package
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 

@@ -29,7 +29,7 @@ export default function Navbar({ version, onHome, onOpenSettings, settingsOpen }
   }, [dark])
 
   return (
-    <nav className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 print:hidden">
+    <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 print:hidden">
       <div className="max-w-screen-2xl mx-auto px-4 py-2 flex flex-wrap items-center gap-3">
         <WildintelIcon size={48} />
         <button type="button" aria-label={t('navbar.home')} title={t('navbar.home')} onClick={onHome}
@@ -94,6 +94,6 @@ export default function Navbar({ version, onHome, onOpenSettings, settingsOpen }
           </button>
         </div>
       </div>
-    </nav>
+    </header>
   )
 }

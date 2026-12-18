@@ -8,11 +8,7 @@
     "lost": "Die Verbindung zum Server wurde unterbrochen. Erneuter Versuch…",
     "not_opened_by_the_app": "Diese Seite wurde nicht von der App geöffnet. Schließen Sie sie und öffnen Sie die App erneut, oder öffnen Sie die Adresse, die die App beim Start ausgegeben hat."
   },
-  "nav": {
-    "brand": "CamTrap Verify",
-    "theme_dark": "Zum dunklen Design wechseln",
-    "theme_light": "Zum hellen Design wechseln"
-  },
+  "nav": {},
   "welcome": {
     "title": "Willkommen bei CamTrap Verify",
     "subtitle": "Mit diesem Tool können Sie das Vorkommen einer Art an bestimmten Standorten und Zeiträumen überprüfen, indem Sie die automatischen Erkennungen bestätigen oder verwerfen. Am Ende erhalten Sie ein CamtrapDP mit den bestätigten Beobachtungen, die als menschlich geprüft markiert sind, sowie naive vs. verifizierte Detektionshistorien für Belegungsmodelle.",
@@ -337,7 +333,6 @@
   },
   "help": {
     "title": "Hilfe — CamTrap Verify",
-    "open": "Hilfe",
     "close": "Schließen",
     "what_title": "Was ist CamTrap Verify?",
     "what_body": "Ein Tool zur iterativen Überprüfung und Validierung von Artendetektionen aus Kamerafallen. Es nimmt ein CamtrapDP-Verzeichnis als Eingabe und erzeugt ein neues CamtrapDP mit dem Verifizierungsstatus jedes Eintrags.",
@@ -665,22 +660,19 @@
     "species": "Arten",
     "gallery": "Prüfung",
     "results": "Ergebnisse",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "page_actions": "Seitenaktionen"
   },
   "settings": {
-    "title": "Einstellungen",
-    "description": "Was die Anwendung zwischen den Starts auf diesem Computer speichert.",
     "sections": "Bereiche",
     "section_general": "Allgemein",
     "output_dir": "Ordner für neue Sitzungen",
-    "output_dir_hint": "Wo die Sitzungen, die kombinierten Datensätze und die aus Trapper geladenen Pakete liegen. Leer: der eigene Ordner der Anwendung (Dokumente/camtrap_verify).",
+    "output_dir_hint": "Wo die Sitzungen und die aus Trapper geladenen Pakete liegen. Leer: der Ordner Dokumente/camtrap_verify.",
     "show_welcome": "Willkommensseite beim Start der Anwendung anzeigen",
-    "show_welcome_hint": "Ausgeschaltet öffnet die Anwendung die zuletzt verwendete oder eine neue Sitzung. Das Logo bringt die Willkommensseite immer zurück.",
     "trapper_password_hint": "Das Passwort wird nie gespeichert: Sie geben es beim Testen der Verbindung ein.",
     "save": "Speichern",
     "saving": "Speichern…",
     "saved": "Einstellungen gespeichert.",
-    "discard": "Änderungen verwerfen",
     "section_sources": "Quellen",
     "sources_intro": "Woher die Bilder und Daten kommen. Wählen Sie eine zum Einrichten. Agouti ist noch nicht verfügbar.",
     "source_trapper": "Trapper",
@@ -736,7 +728,7 @@
     "log_override_mid": "setzt sie vorerst auf",
     "log_override_post": "– sie hat Vorrang vor dieser Einstellung.",
     "log_file": "Protokolldatei",
-    "log_file_hint": "Wird bei 5 MB rotiert, die letzten 5 bleiben. Einem Fehlerbericht beilegen.",
+    "log_file_hint": "Wird bei 5 MB rotiert, die letzten 5 bleiben. Einem Fehlerbericht beilegen. Sie kann Ihre Ordner sowie Trapper-Server und -Benutzer nennen: prüfen Sie sie, bevor Sie sie weitergeben.",
     "log_location": "Speicherort",
     "log_none": "Es gibt noch keine Protokolldatei.",
     "log_download": "Protokoll herunterladen",
@@ -762,7 +754,6 @@
     "config_use_named": "{{name}} verwenden",
     "config_download": "Konfigurationsdatei herunterladen",
     "config_download_named": "{{name}} herunterladen",
-    "config_location": "Dateiort von {{name}}",
     "config_hint": "Der Wechsel gilt sofort und verwirft Ungespeichertes. In einer Konfiguration wird kein Passwort gespeichert.",
     "config_name": "Name",
     "config_name_hint": "Er benennt die Datei, halten Sie ihn also kurz.",
@@ -784,6 +775,7 @@
     "order_score": "Nach Wert",
     "order_score_hint": "Der sicherste zuerst: am wenigsten Fotos zu prüfen.",
     "order_time": "Nach Zeit",
-    "order_time_hint": "Der früheste zuerst: für Time-to-Detection-Analysen."
+    "order_time_hint": "Der früheste zuerst: für Time-to-Detection-Analysen.",
+    "data_dir_picker_title": "Datenordner auswählen"
   }
 }

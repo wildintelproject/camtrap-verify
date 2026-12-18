@@ -1,8 +1,9 @@
 """The preferences contract over their store."""
+import os
 import re
 from pathlib import Path
 
-from camtrap_verify.modules.preferences.domain.ports import PreferencesService, PreferencesStore
+from camtrap_verify.modules.preferences.domain.ports import CONFIG_ID, PreferencesService, PreferencesStore
 from camtrap_verify.shared.errors import AppError
 
 # each preference with its default, which also says its kind
@@ -10,7 +11,7 @@ DEFAULTS = {
     "show_welcome": True,
     "expert": False,               # Normal or Expert: Expert also shows the activity log
     "data_dir": "",                # where the pickers of local data open; empty: the folder the app starts in
-    "output_dir": "",              # where new sessions are kept; empty: the app's own folder
+    "output_dir": "",              # where new sessions are kept; empty: Documents/camtrap_verify
     "trapper_url": "",
     "trapper_user": "",            # the password is never kept
     "trapper_verify_ssl": True,
@@ -28,7 +29,7 @@ DEFAULTS = {
     "record_rejection_species": False,
 }
 # the values a preference may take, when not any of its kind
-CONFIG_ID = re.compile(r"[a-z0-9][a-z0-9_.-]{0,39}")
+PATH_KEYS = ("data_dir", "output_dir")      # of this computer: a leading ~ is the home folder
 CHOICES = {"log_level": ("ERROR", "WARNING", "INFO", "DEBUG"), "review_order": ("score", "time")}
 # the limits of the numbers (both included); the same the setup keeps to
 RANGES = {
@@ -69,7 +70,8 @@ class PreferencesUseCases(PreferencesService):
     def _clean(key: str, value):
         if isinstance(DEFAULTS[key], float):
             return float(value)
-        return value.strip() if isinstance(value, str) else value
+        value = value.strip() if isinstance(value, str) else value
+        return os.path.expanduser(value) if key in PATH_KEYS and value else value
 
     def update(self, changes: dict) -> dict:
         for key, value in changes.items():
@@ -83,9 +85,9 @@ class PreferencesUseCases(PreferencesService):
                 raise AppError(422, f"The preference {key} must be between {RANGES[key][0]} and {RANGES[key][1]}")
             if key == "classified_by" and not 0 < len(value.strip()) <= MAX_TEXT:
                 raise AppError(422, f"The preference {key} must have 1 to {MAX_TEXT} characters")
-        preferences = {**self.get(), **{k: self._clean(k, v) for k, v in changes.items()}}
-        self._store.write(preferences)
-        return preferences
+        # only what was said is written: the preferences never said keep following the defaults of each release
+        self._store.write({**self._store.read(), **{k: self._clean(k, v) for k, v in changes.items()}})
+        return self.get()
 
     # ── Configs ──────────────────────────────────────────────────────────────
 

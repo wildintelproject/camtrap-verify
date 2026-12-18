@@ -12,7 +12,8 @@ from camtrap_verify.shared.infrastructure.settings import settings
 
 def output_dir(store: PreferencesStore) -> Path:
     """Where new sessions are kept: what the user chose, else the app's own folder. Asked each time, so a change is seen at once."""
-    return Path(store.read().get("output_dir") or settings.default_output_dir)
+    chosen = store.read().get("output_dir")
+    return Path(chosen).expanduser() if isinstance(chosen, str) and chosen.strip() else settings.default_output_dir
 
 
 def configure_logging() -> None:

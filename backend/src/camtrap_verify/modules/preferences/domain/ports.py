@@ -1,8 +1,12 @@
 """The contract of the preferences module and what it needs from outside."""
+import re
 from abc import ABC, abstractmethod
 from pathlib import Path
 
 from camtrap_verify.shared.documents import Document
+
+# what the id of a config may be: it names a file, so nothing that could leave its folder
+CONFIG_ID = re.compile(r"[a-z0-9][a-z0-9_.-]{0,39}")
 
 
 class PreferencesService(ABC):

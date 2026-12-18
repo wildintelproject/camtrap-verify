@@ -8,11 +8,7 @@
     "lost": "Connection to the server was lost. Retrying…",
     "not_opened_by_the_app": "This page was not opened by the app. Close it and open the app again, or open the address the app printed when it started."
   },
-  "nav": {
-    "brand": "CamTrap Verify",
-    "theme_dark": "Switch to dark theme",
-    "theme_light": "Switch to light theme"
-  },
+  "nav": {},
   "welcome": {
     "title": "Welcome to CamTrap Verify",
     "subtitle": "This tool lets you verify the presence of a species at specific locations and time periods, confirming or discarding the automatic detections. When you're done, you'll get a CamtrapDP with the confirmed observations marked as human-reviewed, along with naive vs. verified detection histories ready for occupancy models.",
@@ -337,7 +333,6 @@
   },
   "help": {
     "title": "Help — CamTrap Verify",
-    "open": "Help",
     "close": "Close",
     "what_title": "What is CamTrap Verify?",
     "what_body": "A tool for iteratively reviewing and validating species detections from camera traps. It takes a CamtrapDP directory as input and produces a new CamtrapDP with the verification status of each record.",
@@ -665,22 +660,19 @@
     "species": "Species",
     "gallery": "Review",
     "results": "Results",
-    "settings": "Settings"
+    "settings": "Settings",
+    "page_actions": "Page actions"
   },
   "settings": {
-    "title": "Settings",
-    "description": "What the application keeps between runs, on this computer.",
     "sections": "Sections",
     "section_general": "General",
     "output_dir": "Folder for new sessions",
-    "output_dir_hint": "Where the sessions, the combined datasets and the packages downloaded from Trapper are kept. Empty: the application's own folder (Documents/camtrap_verify).",
+    "output_dir_hint": "Where the sessions and the packages downloaded from Trapper are kept. Empty: the Documents/camtrap_verify folder.",
     "show_welcome": "Show the welcome page when the application starts",
-    "show_welcome_hint": "Turned off, the application opens on the session you left, or on a new one. The logo always brings the welcome page back.",
     "trapper_password_hint": "The password is never kept: you type it when you test the connection.",
     "save": "Save",
     "saving": "Saving…",
     "saved": "Settings saved.",
-    "discard": "Discard changes",
     "section_sources": "Sources",
     "sources_intro": "Where the images and the data come from. Pick one to set it up. Agouti is not available yet.",
     "source_trapper": "Trapper",
@@ -736,7 +728,7 @@
     "log_override_mid": "sets it to",
     "log_override_post": "for now — it wins over this setting.",
     "log_file": "Log file",
-    "log_file_hint": "Rotated at 5 MB, keeping the last 5. Attach it to a bug report.",
+    "log_file_hint": "Rotated at 5 MB, keeping the last 5. Attach it to a bug report. It may name your folders and the Trapper server and user: look at it before you share it.",
     "log_location": "Location",
     "log_none": "There is no log file yet.",
     "log_download": "Download log",
@@ -762,7 +754,6 @@
     "config_use_named": "Use {{name}}",
     "config_download": "Download the config file",
     "config_download_named": "Download {{name}}",
-    "config_location": "{{name}} file location",
     "config_hint": "Switching takes effect straight away, and drops what you had not saved. No password is kept in a config.",
     "config_name": "Name",
     "config_name_hint": "It names the file, so keep it short.",
@@ -784,6 +775,7 @@
     "order_score": "By score",
     "order_score_hint": "Most confident first: fewest photos to inspect.",
     "order_time": "By time",
-    "order_time_hint": "Earliest first: for time-to-detection analyses."
+    "order_time_hint": "Earliest first: for time-to-detection analyses.",
+    "data_dir_picker_title": "Select the data folder"
   }
 }

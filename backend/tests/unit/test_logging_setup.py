@@ -83,3 +83,19 @@ def test_downloading_without_a_log_says_so(logs, tmp_path, monkeypatch):
     from camtrap_verify.web.main import app
     monkeypatch.setattr(logging_setup, "log_file", lambda: tmp_path / "none.log")
     assert TestClient(app).get("/api/log").status_code == 404
+
+
+def test_a_log_that_cannot_be_deleted_says_why_instead_of_failing(logs, monkeypatch):
+    from pathlib import Path
+    from camtrap_verify.shared.errors import AppError
+    from camtrap_verify.web.main import app
+    logging.getLogger("camtrap_verify.test").info("something")
+
+    def locked(self, *args, **kwargs):
+        raise PermissionError(13, "Permission denied")
+    monkeypatch.setattr(Path, "unlink", locked)
+    with pytest.raises(AppError) as caught:
+        logging_setup.clear_log()
+    assert caught.value.status_code == 409 and "could not be deleted" in caught.value.detail
+    answer = TestClient(app).delete("/api/log")
+    assert answer.status_code == 409 and "could not be deleted" in answer.json()["detail"]

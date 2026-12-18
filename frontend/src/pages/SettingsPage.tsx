@@ -82,7 +82,7 @@ function GroupCard({ title, description, children }: { title: string; descriptio
   return (
     <section aria-label={title} className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-6 py-5 space-y-4">
       <div>
-        <h5 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{title}</h5>
+        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{title}</h2>
         {description && <p className={`${hintClass} mt-1 leading-relaxed max-w-prose`}>{description}</p>}
       </div>
       {children}
@@ -100,14 +100,14 @@ function BoxField({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function TextBox({ label, value, onChange, placeholder, mono, autoComplete = 'off' }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean; autoComplete?: string
+function TextBox({ label, value, onChange, placeholder, mono, autoComplete = 'off', maxLength }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean; autoComplete?: string; maxLength?: number
 }) {
   return (
     <BoxField label={label}>
       <input
         type="text" className={`${boxInput} ${mono ? 'font-mono text-sm' : ''}`} value={value} placeholder={placeholder}
-        aria-label={label} autoComplete={autoComplete} onChange={(e) => onChange(e.target.value)}
+        aria-label={label} autoComplete={autoComplete} maxLength={maxLength} onChange={(e) => onChange(e.target.value)}
       />
     </BoxField>
   )
@@ -245,7 +245,7 @@ function AboutBlock({ version }: { version: string | null }) {
         <div className="flex items-center gap-3">
           <img src="/logo.svg" alt="" width={56} height={56} className="h-14 w-14 rounded-2xl" />
           <div>
-            <h4 className="text-2xl font-semibold leading-tight">CamTrap Verify</h4>
+            <h2 className="text-2xl font-semibold leading-tight">CamTrap Verify</h2>
             {version !== null && (
               <p className="text-sm text-zinc-500 dark:text-zinc-400" aria-label={t('settings.version')}>
                 {version === 'dev' ? t('settings.version_dev') : t('settings.version_n', { version })}
@@ -294,7 +294,7 @@ function LogFile({ info, onCleared }: { info: LogInfo; onCleared: () => void }) 
   return (
     <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-3">
       <div>
-        <h6 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t('settings.log_file')}</h6>
+        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t('settings.log_file')}</h3>
         <p className={hintClass}>{t('settings.log_file_hint')}</p>
       </div>
       <BoxField label={t('settings.log_location')}>
@@ -363,9 +363,9 @@ function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onErro
     <div className="space-y-5 pt-3">
       <p className={`${hintClass} leading-relaxed max-w-prose`}>{t('settings.config_intro')}</p>
       <div className="flex items-center justify-between gap-4">
-        <h5 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
           {t('settings.config_yours')} <span className="ml-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">{configs?.length ?? 0}</span>
-        </h5>
+        </h2>
         <button type="button" className={`${btnPrimary} inline-flex items-center gap-2`} onClick={() => setAdding({ name: '' })}>
           <span aria-hidden="true" className="text-lg leading-none">+</span> {t('settings.config_new')}
         </button>
@@ -379,7 +379,7 @@ function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onErro
                 <p className="text-base font-semibold truncate">{c.name}</p>
                 {c.active && <span className="text-xs px-2 py-0.5 rounded-md font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">{t('settings.config_in_use')}</span>}
               </div>
-              <p className={`${hintClass} font-mono break-all`} aria-label={t('settings.config_location', { name: c.name })}>{c.path}</p>
+              <p className={`${hintClass} font-mono break-all`}>{c.path}</p>
             </div>
             {!c.active && (
               <button type="button" className={outlineBtn} aria-label={t('settings.config_use_named', { name: c.name })} onClick={() => void activate(c.id)}>{t('settings.config_use')}</button>
@@ -394,10 +394,10 @@ function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onErro
       <p className={hintClass}>{t('settings.config_hint')}</p>
       {adding && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setAdding(null)}>
-          <div role="dialog" aria-modal="true" aria-label={t('settings.config_new')}
+          <div role="dialog" aria-modal="true" aria-label={t('settings.config_new')} onKeyDown={(e) => { if (e.key === 'Escape') setAdding(null) }}
                className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 p-6 space-y-4"
                onClick={(e) => e.stopPropagation()}>
-            <h5 className="text-lg font-semibold">{t('settings.config_new')}</h5>
+            <h2 className="text-lg font-semibold">{t('settings.config_new')}</h2>
             <div>
               <BoxField label={t('settings.config_name')}>
                 <input className={boxInput} aria-label={t('settings.config_name')} autoFocus value={adding.name}
@@ -430,6 +430,18 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
   const [status, setStatus] = useState<{ kind: 'idle' | 'saving' | 'saved' | 'error'; message?: string }>({ kind: 'idle' })
   const [source, setSource] = useState<SourceId>('trapper')
   const [picking, setPicking] = useState<'output_dir' | 'data_dir' | null>(null)
+
+  /** Arrows, Home and End move among the tabs of the sources, as the tabs pattern says. */
+  function onSourceKey(e: React.KeyboardEvent) {
+    const ids = SOURCES.map((x) => x.id)
+    const at = ids.indexOf(source)
+    const next = e.key === 'ArrowRight' ? ids[(at + 1) % ids.length] : e.key === 'ArrowLeft' ? ids[(at - 1 + ids.length) % ids.length]
+      : e.key === 'Home' ? ids[0] : e.key === 'End' ? ids[ids.length - 1] : null
+    if (next === null) return
+    e.preventDefault()
+    setSource(next)
+    document.getElementById(`source-tab-${next}`)?.focus()
+  }
 
   const loadLog = () => api.getLogInfo().then(setLogInfo).catch(() => {})
 
@@ -465,23 +477,30 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
     }
   }
 
+  // A save in flight: nothing is edited and no section or config is switched until it is answered, so what the answer says
+  // and what the form holds cannot disagree, and a save cannot land in a config switched to meanwhile.
+  const saving = status.kind === 'saving'
   // What the saved mode shows (it applies once saved); a config in Normal mode has no Config section to stay on.
   const shown = SECTIONS.filter((s) => !EXPERT_ONLY.includes(s.id) || saved?.expert)
   const current: SectionId = shown.some((s) => s.id === section) ? section : 'general'
+  // the length of an occasion is one box: in hours when there are hours, else in days
+  const occasionInHours = !!draft && draft.occasion_hours > 0
+  const occasionLimits = occasionInHours ? ([1, RANGES.occasion_hours[1]] as const) : RANGES.occasion_days
+  const occasionBad = !!draft && (occasionInHours ? outOfRange('occasion_hours', draft.occasion_hours) : outOfRange('occasion_days', draft.occasion_days))
   const levels = LEVELS.map((value) => ({ value, label: t(`settings.level_${value}`), hint: t(`settings.level_${value}_hint`) }))
 
   return (
     <div className="mx-auto px-4 py-6 flex flex-col md:flex-row gap-6" style={{ maxWidth: 1000 }}>
       {/* Sidebar */}
       <nav className="md:w-56 shrink-0 md:border-r border-zinc-200 dark:border-zinc-800 md:pr-5" aria-label={t('settings.sections')}>
-        <button type="button" onClick={() => navigate(-1)}
+        <button type="button" onClick={() => navigate(-1)} disabled={saving}
                 className="flex items-center gap-2 px-3 py-2 mb-3 text-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
           <BackIcon />{t('settings.back')}
         </button>
         <ul className="flex md:flex-col gap-2 overflow-x-auto">
           {shown.map(({ id, icon: SectionIcon }) => (
             <li key={id} className="shrink-0">
-              <button type="button" onClick={() => setSection(id)} aria-current={current === id ? 'page' : undefined}
+              <button type="button" onClick={() => setSection(id)} disabled={saving} aria-current={current === id ? 'page' : undefined}
                       className={['w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base transition-colors',
                         current === id ? 'bg-blue-600 text-white' : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'].join(' ')}>
                 <SectionIcon /><span>{t(`settings.section_${id}`)}</span>
@@ -493,7 +512,8 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
 
       {/* Section */}
       <div className="flex-1 min-w-0">
-        <h4 className="text-2xl font-semibold mb-2">{t(`settings.section_${current}`)}</h4>
+        <h1 className="text-2xl font-semibold mb-2">{t(`settings.section_${current}`)}</h1>
+        <fieldset disabled={saving} className="m-0 min-w-0 border-0 p-0">
 
         {!draft && status.kind !== 'error' && <p className="text-sm text-zinc-500 dark:text-zinc-400 py-5">{t('settings.loading')}</p>}
         {!draft && status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 py-5">{status.message}</p>}
@@ -536,10 +556,13 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
             <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('settings.defaults_intro')}</p>
             <GroupCard title={t('settings.defaults_sampling')} description={t('settings.defaults_sampling_desc')}>
               <div>
+                {/* the box shows the length in the unit chosen: days, or hours when there are hours */}
                 <label htmlFor="defaults-occ" className="block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300">{t('setup.label_occasion_length')}</label>
-                <OccasionLength id="defaults-occ" days={draft.occasion_days} hours={draft.occasion_hours} inputClass="rounded-xl px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-transparent outline-none focus:border-blue-500"
+                <OccasionLength id="defaults-occ" days={draft.occasion_days} hours={draft.occasion_hours} inputClass={`rounded-xl px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border outline-none focus:border-blue-500 ${occasionBad ? 'border-red-500' : 'border-transparent'}`}
                                 onChange={(d, h) => setDraft((x) => (x ? { ...x, occasion_days: d, occasion_hours: h } : x))} />
-                <p className={`${hintClass} mt-1`}>{draft.occasion_hours > 0 ? t('setup.hint_occasion_hours') : t('setup.hint_occasion_days')}</p>
+                {occasionBad
+                  ? <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1">{t('settings.defaults_range', { min: occasionLimits[0], max: occasionLimits[1] })}</p>
+                  : <p className={`${hintClass} mt-1`}>{draft.occasion_hours > 0 ? t('setup.hint_occasion_hours') : t('setup.hint_occasion_days')}</p>}
               </div>
               <NumberBox label={t('setup.label_gap')} value={draft.gap_seconds} limits={RANGES.gap_seconds} hint={t('setup.hint_gap')} onChange={(v) => set('gap_seconds', v)} />
             </GroupCard>
@@ -552,7 +575,7 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
               <NumberBox label={t('setup.label_review_idle_seconds')} value={draft.review_idle_seconds} limits={RANGES.review_idle_seconds} hint={t('setup.hint_review_idle_seconds')} onChange={(v) => set('review_idle_seconds', v)} />
             </GroupCard>
             <GroupCard title={t('settings.defaults_confirmation')} description={t('settings.defaults_confirmation_desc')}>
-              <TextBox label={t('setup.label_classified_by')} value={draft.classified_by} mono onChange={(v) => set('classified_by', v)} />
+              <TextBox label={t('setup.label_classified_by')} value={draft.classified_by} mono maxLength={120} onChange={(v) => set('classified_by', v)} />
               <p className={`${hintClass} -mt-2 px-1`}>{t('setup.hint_classified_by')}</p>
               <CheckOptionWithHint label={t('setup.label_extended_confirmation')} hint={t('setup.hint_extended_confirmation')} checked={draft.extended_confirmation} onChange={(v) => set('extended_confirmation', v)} />
               <CheckOptionWithHint label={t('setup.label_record_rejection_species')} hint={t('setup.hint_record_rejection_species')} checked={draft.record_rejection_species} onChange={(v) => set('record_rejection_species', v)} />
@@ -563,11 +586,12 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
         {draft && saved && current === 'sources' && (
           <div className="space-y-5 pt-5">
             <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('settings.sources_intro')}</p>
-            <div role="tablist" aria-label={t('settings.section_sources')} className="flex flex-wrap gap-2">
+            <div role="tablist" aria-label={t('settings.section_sources')} className="flex flex-wrap gap-2" onKeyDown={onSourceKey}>
               {SOURCES.map(({ id, used }) => {
                 const on = used(draft)
                 return (
-                  <button key={id} type="button" role="tab" aria-selected={source === id} onClick={() => setSource(id)}
+                  <button key={id} id={`source-tab-${id}`} type="button" role="tab" aria-selected={source === id} aria-controls="source-panel"
+                          tabIndex={source === id ? 0 : -1} onClick={() => setSource(id)}
                           className={`inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors ${
                             source === id
                               ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
@@ -575,12 +599,17 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
                     {t(`settings.source_${id}`)}
                     {id === 'agouti'
                       ? <span className="rounded-full bg-zinc-200 dark:bg-zinc-700 px-2 py-0.5 text-[11px] font-normal text-zinc-600 dark:text-zinc-300">{t('settings.soon')}</span>
-                      : <span aria-hidden="true" title={on ? t('settings.used') : t('settings.not_used')} className={`h-2 w-2 rounded-full ${on ? 'bg-emerald-500' : 'bg-zinc-400'}`} />}
+                      : <>
+                          <span aria-hidden="true" title={on ? t('settings.used') : t('settings.not_used')} className={`h-2 w-2 rounded-full ${on ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+                          {' '}
+                          <span className="sr-only">{on ? t('settings.used') : t('settings.not_used')}</span>
+                        </>}
                   </button>
                 )
               })}
             </div>
 
+            <div role="tabpanel" id="source-panel" aria-labelledby={`source-tab-${source}`} className="space-y-5">
             {source === 'trapper' && (
               <>
                 <GroupCard title={t('settings.trapper_server')} description={t('settings.trapper_password_hint')}>
@@ -612,6 +641,7 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
                 <p className="text-sm text-amber-700 dark:text-amber-400" role="status">{t('settings.agouti_soon')}</p>
               </GroupCard>
             )}
+            </div>
           </div>
         )}
 
@@ -630,10 +660,11 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
             </button>
           </div>
         )}
+        </fieldset>
       </div>
 
       {picking && (
-        <DirectoryPicker title={t('setup.output_dir_picker_title')} onSelect={(path) => { set(picking, path); setPicking(null) }} onClose={() => setPicking(null)} />
+        <DirectoryPicker title={t(picking === 'data_dir' ? 'settings.data_dir_picker_title' : 'setup.output_dir_picker_title')} initialPath={draft?.[picking] || undefined} onSelect={(path) => { set(picking, path); setPicking(null) }} onClose={() => setPicking(null)} />
       )}
     </div>
   )

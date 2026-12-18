@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Callable
 
-from camtrap_verify.modules.preferences.domain.ports import PreferencesStore
+from camtrap_verify.modules.preferences.domain.ports import CONFIG_ID, PreferencesStore
 
 DEFAULT = "default"
 
@@ -23,7 +23,7 @@ class PreferencesFile(PreferencesStore):
 
     def ids(self) -> list[str]:
         others = sorted(p.stem for p in self._configs().glob("*.json")) if self._configs().is_dir() else []
-        return [DEFAULT, *(i for i in others if i != DEFAULT)]
+        return [DEFAULT, *(i for i in others if i != DEFAULT and CONFIG_ID.fullmatch(i))]
 
     def active(self) -> str:
         try:
@@ -34,7 +34,9 @@ class PreferencesFile(PreferencesStore):
 
     def set_active(self, config_id: str) -> None:
         self._app_dir().mkdir(parents=True, exist_ok=True)
-        (self._app_dir() / "active_config.txt").write_text(config_id, encoding="utf-8")
+        tmp = self._app_dir() / "active_config.txt.tmp"
+        tmp.write_text(config_id, encoding="utf-8")
+        tmp.replace(self._app_dir() / "active_config.txt")
 
     def _read(self, config_id: str) -> dict:
         try:
@@ -46,7 +48,9 @@ class PreferencesFile(PreferencesStore):
     def _write(self, config_id: str, preferences: dict) -> None:
         path = self.path_of(config_id)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(preferences, indent=2), encoding="utf-8")
+        tmp = path.with_suffix(".json.tmp")        # written whole, then put in place: a crash never leaves half a file
+        tmp.write_text(json.dumps(preferences, indent=2), encoding="utf-8")
+        tmp.replace(path)
 
     def read(self) -> dict:
         return self._read(self.active())

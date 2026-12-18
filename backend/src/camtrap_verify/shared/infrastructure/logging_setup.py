@@ -13,6 +13,7 @@ from collections.abc import Callable
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from camtrap_verify.shared.errors import AppError
 from camtrap_verify.shared.infrastructure.settings import settings
 
 LEVELS = ("ERROR", "WARNING", "INFO", "DEBUG")
@@ -118,5 +119,9 @@ def clear_log() -> int:
             deleted += 1
         except FileNotFoundError:
             pass
+        except OSError as exc:      # in use by another program (Windows), or not ours to delete
+            logging.getLogger(__name__).warning("Cannot delete the log file %s: %s", candidate, exc)
+            raise AppError(409, f"The log file could not be deleted ({exc.strerror or exc}). "
+                                "Close what uses it, or try again.") from exc
     logging.getLogger(__name__).info("Log cleared (%d file(s) deleted)", deleted)
     return deleted

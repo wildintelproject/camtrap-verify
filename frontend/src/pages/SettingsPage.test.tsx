@@ -9,7 +9,9 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('../api', () => ({ api }))
 vi.mock('../components/DirectoryPicker', () => ({
-  default: ({ onSelect }: { onSelect: (p: string) => void }) => <button type="button" onClick={() => onSelect('/picked')}>pick /picked</button>,
+  default: ({ onSelect, title, initialPath }: { onSelect: (p: string) => void; title?: string; initialPath?: string }) => (
+    <button type="button" data-title={title} data-initial={initialPath ?? ''} onClick={() => onSelect('/picked')}>pick /picked</button>
+  ),
 }))
 
 import SettingsPage from './SettingsPage'
@@ -184,7 +186,7 @@ describe('the sources', () => {
 
   it('has Trapper, Local folder and Agouti, Trapper first; Agouti is not there yet', async () => {
     const tabs = await openSources()
-    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent?.replace(/Soon|Set up|Not set up/, ''))).toEqual(['Trapper', 'Local folder', 'Agouti'])
+    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent?.replace(/Soon|Set up|Not set up/, '').trim())).toEqual(['Trapper', 'Local folder', 'Agouti'])
     expect(within(tabs).getByRole('tab', { name: /Trapper/ })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(within(tabs).getByRole('tab', { name: /Agouti/ }))
     expect(screen.getByRole('status')).toHaveTextContent('Not implemented yet')
@@ -219,6 +221,106 @@ describe('the sources', () => {
     const tabs = await openSources()
     expect(within(within(tabs).getByRole('tab', { name: /Trapper/ })).getByTitle('Set up')).toBeInTheDocument()
     expect(within(within(tabs).getByRole('tab', { name: /Local folder/ })).getByTitle('Not set up')).toBeInTheDocument()
+  })
+})
+
+describe('what the reviews of round 1 found', () => {
+  it('opens the pickers where the folder already is, and each with its own title', async () => {
+    api.getPreferences.mockResolvedValue({ ...prefs, output_dir: '/data/sessions', data_dir: '/data/camera' })
+    renderSettings()
+    await userEvent.click((await screen.findAllByRole('button', { name: /Browse/ }))[0])
+    let picker = screen.getByRole('button', { name: 'pick /picked' })
+    expect(picker).toHaveAttribute('data-initial', '/data/sessions')
+    expect(picker).toHaveAttribute('data-title', 'Select output directory')
+    await userEvent.click(picker)
+    await userEvent.click(screen.getByRole('button', { name: 'Sources' }))
+    await userEvent.click(screen.getByRole('tab', { name: /Local folder/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Browse/ }))
+    picker = screen.getByRole('button', { name: 'pick /picked' })
+    expect(picker).toHaveAttribute('data-initial', '/data/camera')
+    expect(picker).toHaveAttribute('data-title', 'Select the data folder')
+  })
+
+  it('edits nothing and switches no section while a save is in flight', async () => {
+    let finish: (v: unknown) => void = () => {}
+    api.savePreferences.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+    renderSettings()
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Folder for new sessions' }), '/x')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('button', { name: 'Saving…' })).toBeDisabled()
+    expect(screen.getByRole('textbox', { name: 'Folder for new sessions' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Config' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Sources' })).toBeDisabled()
+    finish({ ...prefs, output_dir: '/x' })
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Folder for new sessions' })).toBeEnabled())
+    expect(screen.getByRole('button', { name: 'Config' })).toBeEnabled()
+  })
+
+  it('has the headings in order: the section is the one h1', async () => {
+    renderSettings()
+    expect(await screen.findByRole('heading', { level: 1, name: 'General' })).toBeInTheDocument()
+    expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0)
+    expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThan(2)
+  })
+
+  it('moves among the tabs of the sources with the arrows, and links each tab to its panel', async () => {
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Sources' }))
+    const trapper = screen.getByRole('tab', { name: /Trapper/ })
+    expect(trapper).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('tab', { name: /Local folder/ })).toHaveAttribute('tabindex', '-1')
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', trapper.id)
+    expect(trapper).toHaveAttribute('aria-controls', screen.getByRole('tabpanel').id)
+    trapper.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: /Local folder/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /Local folder/ })).toHaveFocus()
+    await userEvent.keyboard('{End}')
+    expect(screen.getByRole('tab', { name: /Agouti/ })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{ArrowRight}')                                   // round to the first
+    expect(screen.getByRole('tab', { name: /Trapper/ })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('tab', { name: /Agouti/ })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('says to assistive technology whether a source is set up, not only with a dot', async () => {
+    api.getPreferences.mockResolvedValue({ ...prefs, trapper_url: 'https://t.example' })
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Sources' }))
+    expect(screen.getByRole('tab', { name: 'Trapper Set up' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Local folder Not set up' })).toBeInTheDocument()
+  })
+
+  it('marks the length of the occasion out of its limits, in days and in hours', async () => {
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Defaults' }))
+    const length = screen.getByRole('spinbutton', { name: /Duration of each sampling occasion/ })
+    await userEvent.clear(length)
+    await userEvent.type(length, '400')
+    expect(await screen.findByText('Between 1 and 365.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await userEvent.clear(length)
+    await userEvent.type(length, '7')
+    expect(screen.queryByText('Between 1 and 365.')).toBeNull()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Unit|unit/ }), 'hours')
+    await userEvent.clear(length)
+    await userEvent.type(length, '900')
+    expect(await screen.findByText('Between 1 and 720.')).toBeInTheDocument()
+  })
+
+  it('does not let Classified by pass the 120 characters the server accepts', async () => {
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Defaults' }))
+    expect(screen.getByRole('textbox', { name: 'Classified by' })).toHaveAttribute('maxlength', '120')
+  })
+
+  it('closes the dialog of a new config with Escape', async () => {
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Config' }))
+    await userEvent.click(await screen.findByRole('button', { name: /New config/ }))
+    expect(screen.getByRole('dialog', { name: 'New config' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
 
@@ -302,7 +404,7 @@ describe('the configs', () => {
   it('lists the configs with the one in use flagged, where each file is, and a download', async () => {
     await openConfig()
     expect(await screen.findByText('In use')).toBeInTheDocument()
-    expect(screen.getByLabelText('lab file location')).toHaveTextContent('/app/configs/lab.json')
+    expect(screen.getByText('/app/configs/lab.json')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download lab' })).toHaveAttribute('href', '/api/preferences/configs/lab/download')
     expect(screen.queryByRole('button', { name: 'Use default' })).toBeNull()         // it is the one in use
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()                // nothing to save here

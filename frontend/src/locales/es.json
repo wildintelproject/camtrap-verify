@@ -8,11 +8,7 @@
     "lost": "Se ha perdido la conexión con el servidor. Reintentando…",
     "not_opened_by_the_app": "Esta página no la abrió la aplicación. Ciérrala y abre la aplicación de nuevo, o abre la dirección que la aplicación mostró al arrancar."
   },
-  "nav": {
-    "brand": "CamTrap Verify",
-    "theme_dark": "Cambiar a tema oscuro",
-    "theme_light": "Cambiar a tema claro"
-  },
+  "nav": {},
   "welcome": {
     "title": "Bienvenido a CamTrap Verify",
     "subtitle": "Esta herramienta te permite verificar la presencia de una especie en localizaciones y periodos de tiempo concretos, confirmando o descartando las detecciones automáticas. Al terminar, obtendrás un CamtrapDP con las observaciones confirmadas marcadas como revisión humana, además de historiales de detección naive vs. verificado listos para modelos de ocupación.",
@@ -337,7 +333,6 @@
   },
   "help": {
     "title": "Ayuda — CamTrap Verify",
-    "open": "Ayuda",
     "close": "Cerrar",
     "what_title": "¿Qué es CamTrap Verify?",
     "what_body": "Herramienta para revisar y validar de forma iterativa las detecciones de especies obtenidas con trampas cámara. Toma como entrada un directorio en formato CamtrapDP y genera un nuevo CamtrapDP con el estado de verificación de cada registro.",
@@ -665,22 +660,19 @@
     "species": "Especies",
     "gallery": "Revisión",
     "results": "Resultados",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "page_actions": "Acciones de la página"
   },
   "settings": {
-    "title": "Ajustes",
-    "description": "Lo que la aplicación recuerda entre ejecuciones, en este equipo.",
     "sections": "Secciones",
     "section_general": "General",
     "output_dir": "Carpeta de las sesiones nuevas",
-    "output_dir_hint": "Dónde se guardan las sesiones, los conjuntos combinados y los paquetes descargados de Trapper. Vacío: la carpeta propia de la aplicación (Documentos/camtrap_verify).",
+    "output_dir_hint": "Dónde se guardan las sesiones y los paquetes descargados de Trapper. Vacía: la carpeta Documentos/camtrap_verify.",
     "show_welcome": "Mostrar la página de bienvenida al iniciar la aplicación",
-    "show_welcome_hint": "Desactivado, la aplicación abre la sesión que dejaste o una nueva. El logo siempre recupera la página de bienvenida.",
     "trapper_password_hint": "La contraseña nunca se guarda: la escribes al probar la conexión.",
     "save": "Guardar",
     "saving": "Guardando…",
     "saved": "Ajustes guardados.",
-    "discard": "Descartar cambios",
     "section_sources": "Fuentes",
     "sources_intro": "De dónde vienen las imágenes y los datos. Elige una para configurarla. Agouti aún no está disponible.",
     "source_trapper": "Trapper",
@@ -736,7 +728,7 @@
     "log_override_mid": "lo fija en",
     "log_override_post": "por ahora: prevalece sobre este ajuste.",
     "log_file": "Archivo de registro",
-    "log_file_hint": "Rota a los 5 MB y conserva los últimos 5. Adjúntalo a un informe de error.",
+    "log_file_hint": "Rota a los 5 MB y conserva los últimos 5. Adjúntalo a un informe de error. Puede nombrar tus carpetas y el servidor y usuario de Trapper: revísalo antes de compartirlo.",
     "log_location": "Ubicación",
     "log_none": "Todavía no hay archivo de registro.",
     "log_download": "Descargar registro",
@@ -762,7 +754,6 @@
     "config_use_named": "Usar {{name}}",
     "config_download": "Descargar el archivo de la config",
     "config_download_named": "Descargar {{name}}",
-    "config_location": "Ubicación del archivo de {{name}}",
     "config_hint": "El cambio se aplica al instante y descarta lo que no hubieras guardado. Ninguna config guarda contraseñas.",
     "config_name": "Nombre",
     "config_name_hint": "Da nombre al archivo, así que que sea corto.",
@@ -784,6 +775,7 @@
     "order_score": "Por puntuación",
     "order_score_hint": "Primero el más seguro: menos fotos que revisar.",
     "order_time": "Por tiempo",
-    "order_time_hint": "Primero el más antiguo: para análisis de tiempo hasta la detección."
+    "order_time_hint": "Primero el más antiguo: para análisis de tiempo hasta la detección.",
+    "data_dir_picker_title": "Selecciona la carpeta de datos"
   }
 }

@@ -23,7 +23,11 @@ async def set_show_welcome(req: ShowWelcomeRequest, preferences: injected(Prefer
 
 @router.post("", response_model=PreferencesAnswer, response_model_exclude_unset=True)
 async def update_preferences(req: PreferencesRequest, preferences: injected(PreferencesService)) -> dict:
-    return preferences.update(req.model_dump(exclude_unset=True, exclude_none=True))
+    changes = req.model_dump(exclude_unset=True, exclude_none=True)
+    answer = preferences.update(changes)
+    if "log_level" in changes:
+        logging_setup.apply_level(logging_setup.effective_level())      # it applies right away, as the page says
+    return answer
 
 
 @router.get("/configs", response_model=list[ConfigAnswer], response_model_exclude_unset=True)

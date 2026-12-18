@@ -1,5 +1,5 @@
 """What the preferences routes are asked and answer."""
-from pydantic import BaseModel, StrictBool, StrictInt, StrictStr
+from pydantic import BaseModel, StrictBool, StrictFloat, StrictInt, StrictStr
 
 from camtrap_verify.shared.answers import Answer
 
@@ -50,7 +50,7 @@ class PreferencesRequest(BaseModel):
     occasion_days: StrictInt | None = None
     occasion_hours: StrictInt | None = None
     gap_seconds: StrictInt | None = None
-    min_score: float | None = None
+    min_score: StrictFloat | StrictInt | None = None
     review_order: StrictStr | None = None
     include_burst_context: StrictBool | None = None
     review_idle_seconds: StrictInt | None = None
