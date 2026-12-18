@@ -76,7 +76,6 @@ camtrap-verify/
 │   │   ├── unit/
 │   │   └── integration/
 │   ├── Dockerfile.build        # Linux package builder (fpm + PyInstaller)
-│   ├── Dockerfile.build.windows # Windows exe builder via Wine (optional)
 │   └── mkdocs.yml
 ├── frontend/
 │   ├── src/
@@ -194,13 +193,13 @@ The production build is a static SPA. The packages bundle it in the executable, 
 Use the `package` subcommand. Docker must be running for Linux packages.
 
 ```bash
-# All formats (.deb, .rpm, .exe)
+# All the formats of this system (Linux: .deb, .rpm, .AppImage; Windows: .exe; macOS: .dmg)
 uv run cli package build
 
 # Specific format
 uv run cli package build --format deb
 uv run cli package build --format rpm
-uv run cli package build --format windows
+uv run cli package build --format windows   # only on Windows
 uv run cli package build --format macos   # only on a Mac
 uv run cli package build --format auto    # the one of this system
 

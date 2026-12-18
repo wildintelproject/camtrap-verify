@@ -132,3 +132,23 @@ def test_the_native_builds_use_the_arguments_of_the_release(monkeypatch, tmp_pat
         assert needed in args
     assert built.name in ("camtrap-verify", "camtrap-verify.exe")
     assert not (tmp_path / "_version.py").exists()          # written for the build, not left behind
+
+
+def test_the_windows_package_is_only_built_on_windows(monkeypatch):
+    monkeypatch.setattr("manage.sys.platform", "linux")
+    result = runner.invoke(app, ["package", "build", "--format", "windows"])
+    assert result.exit_code == 1 and "windows no se puede construir" in result.output
+
+
+def test_all_builds_what_the_system_can(monkeypatch):
+    built = []
+    monkeypatch.setattr("manage._build_windows_native", lambda v: built.append(("windows", v)))
+    monkeypatch.setattr("manage._build_macos", lambda v: built.append(("macos", v)))
+    monkeypatch.setattr("manage._build_linux_package", lambda f, v: built.append((f, v)))
+    monkeypatch.setattr("manage._build_appimage", lambda v: built.append(("appimage", v)))
+    for platform_name in ("win32", "darwin", "linux"):
+        built.clear()
+        monkeypatch.setattr("manage.sys.platform", platform_name)
+        assert runner.invoke(app, ["package", "build", "--version", "1.0.0"]).exit_code == 0
+        assert [b[0] for b in built] == {"win32": ["windows"], "darwin": ["macos"],
+                                         "linux": ["deb", "rpm", "appimage"]}[platform_name]

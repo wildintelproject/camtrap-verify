@@ -82,7 +82,7 @@ uv run cli docs build               # → backend/site/
 uv run cli package build                        # .deb + .rpm + .exe (git tag version)
 uv run cli package build --format deb
 uv run cli package build --format rpm
-uv run cli package build --format windows       # .exe (Docker + Wine on Linux/macOS)
+uv run cli package build --format windows       # .exe (only on Windows)
 uv run cli package build --format rpm --version 1.2.0
 ```
 
@@ -119,7 +119,6 @@ backend/
 │   └── integration/
 ├── docs/                       ← MkDocs source
 ├── Dockerfile.build            ← builds .deb / .rpm via Docker
-├── Dockerfile.build.windows    ← cross-compiles .exe via Docker + Wine
 ├── pyproject.toml
 ├── setup.sh
 ├── setup.ps1

@@ -515,42 +515,18 @@ def _build_appimage(version: str) -> None:
         console.print(f"[green]✔  {out}  ({size} MB)[/green]")
 
 
-def _build_windows_package(version: str) -> None:
-    if sys.platform == "win32":
-        _build_windows_native(version)
-    else:
-        _build_windows_docker(version)
-
-
 def _build_windows_native(version: str) -> None:
     """El .exe portable, como el job build-windows de release.yml (el instalador de Inno Setup solo lo hace el CI)."""
+    if sys.platform != "win32":
+        console.print(f"[red]✘  windows no se puede construir en este sistema ({sys.platform}).[/red]  "
+                      "PyInstaller no hace compilación cruzada: constrúyelo en Windows — o en GitHub, con release.yml.")
+        raise typer.Exit(1)
     console.print("[green]Construyendo .exe nativo para Windows...[/green]")
     DIST_DIR.mkdir(parents=True, exist_ok=True)
     built = _pyinstaller_onefile(version)
     dst = DIST_DIR / f"camtrap-verify-{version}-windows-x64.exe"
     shutil.copy(built, dst)
     console.print(f"[green]✔  {dst}  ({dst.stat().st_size // (1024 * 1024)} MB)[/green]")
-
-
-def _build_windows_docker(version: str) -> None:
-    _require("docker", "Instala Docker desde https://docs.docker.com/get-docker/")
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
-    console.print("[green]Construyendo .exe para Windows vía Docker + Wine...[/green]")
-    console.print("[yellow]  (primera vez puede tardar varios minutos descargando Wine)[/yellow]")
-    _run(
-        "docker", "build",
-        "--build-arg", f"APP_VERSION={version}",
-        "-f", str(BACKEND_DIR / "Dockerfile.build.windows"),
-        "--output", f"type=local,dest={DIST_DIR}",
-        str(ROOT_DIR),
-    )
-    exes = list(DIST_DIR.glob("*.exe"))
-    if not exes:
-        console.print(f"[red]✘  No se encontró ningún .exe en {DIST_DIR}[/red]")
-        raise typer.Exit(1)
-    for exe in exes:
-        size = exe.stat().st_size // (1024 * 1024)
-        console.print(f"[green]✔  {exe}  ({size} MB)[/green]")
 
 
 def _pyinstaller_onefile(version: str) -> Path:
@@ -614,11 +590,12 @@ _NATIVE = {"linux": PackageFormat.appimage, "win32": PackageFormat.windows, "dar
 @package_app.command("build")
 def package_build(
     fmt: PackageFormat = typer.Option(PackageFormat.all, "--format", "-f",
-                                       help="Formato: auto (el de este sistema), deb, rpm, appimage, windows, macos, all."),
+                                       help="Formato: auto (el de este sistema), deb, rpm, appimage, windows, macos, all (todos los de este sistema)."),
     version: str | None = typer.Option(None, "--version", "-v",
                                         help="Versión (por defecto: git tag o 0.0.0~dev)."),
 ) -> None:
-    """Construye paquetes de distribución: los de Linux y Windows con Docker, el de macOS en un Mac."""
+    """Construye paquetes de distribución. Cada sistema construye los suyos (PyInstaller no hace compilación cruzada):
+    los de Linux con Docker, el de Windows en Windows y el de macOS en un Mac."""
     if fmt == PackageFormat.auto:
         fmt = _NATIVE.get(sys.platform)
         if fmt is None:
@@ -630,14 +607,18 @@ def package_build(
     if fmt == PackageFormat.macos:
         _build_macos(v)
     elif fmt == PackageFormat.windows:
-        _build_windows_package(v)
+        _build_windows_native(v)
     elif fmt == PackageFormat.appimage:
         _build_appimage(v)
-    elif fmt == PackageFormat.all:
-        for f in ["deb", "rpm"]:
-            _build_linux_package(f, v)
-        _build_appimage(v)
-        _build_windows_package(v)
+    elif fmt == PackageFormat.all:                  # todos los que se pueden construir en este sistema
+        if sys.platform == "win32":
+            _build_windows_native(v)
+        elif sys.platform == "darwin":
+            _build_macos(v)
+        else:
+            for f in ["deb", "rpm"]:
+                _build_linux_package(f, v)
+            _build_appimage(v)
     else:
         _build_linux_package(fmt.value, v)
 

@@ -105,12 +105,12 @@ A [Typer](https://typer.tiangolo.com/) CLI (`uv run cli`) provides:
 
 - `serve [dev|prod|debug] [--port N]` — start the backend in the selected mode
 - `docs serve / build` — serve or build the MkDocs documentation
-- `package build [--format deb|rpm|windows]` — produce distributable packages via Docker
+- `package build [--format auto|deb|rpm|appimage|windows|macos|all]` — produce the distributable packages of this system (Linux ones via Docker; Windows and macOS ones on their own system)
 
 ---
 
 ## Distribution
 
 - **Linux** — `.deb` and `.rpm` packages built with PyInstaller + fpm inside Docker; installs to `/opt/camtrap-verify-backend/` with a `.desktop` launcher.
-- **Windows** — `.exe` built natively on Windows or cross-compiled via Docker + Wine on Linux/macOS.
+- **Windows** — `.exe` built natively on Windows (or by GitHub Actions); there is no cross-compilation.
 - **Self-contained** — the binary embeds the Python runtime; no Python installation required on the target machine.
