@@ -3,7 +3,7 @@ bundled sample data (examples/) — no real folders, sessions or accounts: the b
 settings and sessions in a temporary folder.
 
     uv run cli docs screenshots          # builds the frontend first
-    uv run python tools/screenshots/capture.py [NAME …]   # only these
+    uv run python scripts/screenshots/capture.py [NAME …]   # only these
 
 Needs Playwright (the dev group) and Chrome/Chromium: the system's, if found, else Playwright's own
 (`uv run playwright install chromium`). Writes docs/img/screenshots/NAME.png.
