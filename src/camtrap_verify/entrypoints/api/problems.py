@@ -81,7 +81,8 @@ OWN_KINDS = (INVALID_REQUEST, WRONG_HOST, NOT_OPENED_BY_THE_APP, NOT_SAME_ORIGIN
 
 class FieldProblem(BaseModel):
     """A field of a request that does not match its schema, as a problem says it: where it is and what is wrong. The value that was sent is
-    never said: it may be a password.
+    never said: it may be a password. (``msg`` is Pydantic's own words, which don't hold the value; a validator that puts it in its message
+    would.)
 
     Attributes:
         type: What kind of mistake (Pydantic's): ``missing``, ``string_type``…
@@ -267,15 +268,19 @@ def _as_problem_media(schema: dict[str, Any]) -> dict[str, Any]:
         schema: The OpenAPI of the app.
 
     Returns:
-        The same, with the schema of ``Problem`` under ``application/problem+json`` and nowhere else.
+        The same, with the schema of ``Problem`` under ``application/problem+json`` and nowhere else. Doing it again changes nothing.
     """
     for methods in schema.get("paths", {}).values():
         for operation in methods.values():
+            if not isinstance(operation, dict):           # a path item may also hold ``parameters``, ``summary``…
+                continue
             for response in operation.get("responses", {}).values():
-                content = response.get("content", {})
+                content = response.get("content", {}) if isinstance(response, dict) else {}
                 said = content.get("application/json", {}).get("schema", {})
-                if str(said.get("$ref", "")).endswith("/Problem"):
-                    content[MEDIA_TYPE] = content.pop("application/json")
+                if str(said.get("$ref", "")).rsplit("/", 1)[-1] in ("Problem", "Problem-Output"):
+                    moved = content.pop("application/json")
+                    if not content.get(MEDIA_TYPE):       # what a route says of its own problems is kept
+                        content[MEDIA_TYPE] = moved
     return schema
 
 
@@ -292,9 +297,8 @@ def install(app: FastAPI) -> None:
     openapi = app.openapi
 
     def problem_openapi() -> dict[str, Any]:
-        if app.openapi_schema is None:
-            app.openapi_schema = _as_problem_media(openapi())
-        return app.openapi_schema
+        # FastAPI keeps the schema and makes it again when the routes change: this does not keep another one
+        return _as_problem_media(openapi())
 
     app.openapi = problem_openapi  # type: ignore[method-assign]
 

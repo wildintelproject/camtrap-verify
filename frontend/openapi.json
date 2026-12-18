@@ -744,7 +744,7 @@
         "type": "object"
       },
       "FieldProblem": {
-        "description": "A field of a request that does not match its schema, as a problem says it: where it is and what is wrong. The value that was sent is\nnever said: it may be a password.\n\nAttributes:\n    type: What kind of mistake (Pydantic's): ``missing``, ``string_type``…\n    loc: Where in the request it is: ``[\"body\", \"username\"]``.\n    msg: What is wrong, in words.",
+        "description": "A field of a request that does not match its schema, as a problem says it: where it is and what is wrong. The value that was sent is\nnever said: it may be a password. (``msg`` is Pydantic's own words, which don't hold the value; a validator that puts it in its message\nwould.)\n\nAttributes:\n    type: What kind of mistake (Pydantic's): ``missing``, ``string_type``…\n    loc: Where in the request it is: ``[\"body\", \"username\"]``.\n    msg: What is wrong, in words.",
         "properties": {
           "loc": {
             "items": {

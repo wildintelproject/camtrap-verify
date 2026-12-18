@@ -180,6 +180,41 @@ def test_a_kind_is_one_slug_one_title_and_an_address_in_the_documentation():
     assert problems.DOCS == "https://wildintelproject.github.io/camtrap-verify/latest/errors/#"
 
 
+def test_the_openapi_is_made_again_when_the_routes_change_and_when_it_was_made_before_install():
+    app = FastAPI(responses=problems.RESPONSES)
+    before = app.openapi()                                                  # made before install and cached by FastAPI
+    problems.install(app)
+
+    @app.get("/a")
+    def a() -> dict:
+        return {}
+
+    assert "/a" in app.openapi()["paths"]                                   # the routes that came after
+    responses = app.openapi()["paths"]["/a"]["get"]["responses"]
+    assert list(responses["422"]["content"]) == ["application/problem+json"] and before is not app.openapi()
+
+    @app.get("/b")
+    def b() -> dict:
+        return {}
+
+    assert {"/a", "/b"} <= set(app.openapi()["paths"])                      # a route added after the first OpenAPI is there too
+
+
+def test_the_media_type_is_moved_only_where_the_problem_is_said_and_whatever_a_path_holds_is_left():
+    import copy
+    ref = {"schema": {"$ref": "#/components/schemas/Problem"}}
+    schema = {"paths": {"/x": {"parameters": [{"name": "id", "in": "query"}], "summary": "x",
+                               "get": {"responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Other"}}}},
+                                                     "404": {"description": "no content"},
+                                                     "422": {"content": {"application/json": ref}},
+                                                     "409": {"content": {"application/json": ref, "application/problem+json": {"schema": {"type": "object"}}}}}}}}}
+    done = problems._as_problem_media(schema)["paths"]["/x"]["get"]["responses"]
+    assert list(done["200"]["content"]) == ["application/json"]             # an answer that is not a problem
+    assert "content" not in done["404"] and list(done["422"]["content"]) == ["application/problem+json"]
+    assert done["409"]["content"] == {"application/problem+json": {"schema": {"type": "object"}}}      # what the route says of its own is kept
+    assert problems._as_problem_media(copy.deepcopy(schema)) == schema      # again: nothing changes
+
+
 def test_every_code_of_the_errors_has_its_kind_and_no_kind_is_of_a_code_that_does_not_exist():
     from camtrap_verify.shared import errors
     codes = {value for name, value in vars(errors).items() if name.isupper() and isinstance(value, str)}

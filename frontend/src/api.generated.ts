@@ -1543,7 +1543,8 @@ export interface components {
         /**
          * FieldProblem
          * @description A field of a request that does not match its schema, as a problem says it: where it is and what is wrong. The value that was sent is
-         *     never said: it may be a password.
+         *     never said: it may be a password. (``msg`` is Pydantic's own words, which don't hold the value; a validator that puts it in its message
+         *     would.)
          *
          *     Attributes:
          *         type: What kind of mistake (Pydantic's): ``missing``, ``string_type``…
