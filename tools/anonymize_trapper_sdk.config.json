@@ -1,5 +1,5 @@
 {
-  "_comment": "Redaction map for the vendored wildintel-trapper-sdk copy, applied by scripts/anonymize_repo.py's vendor_dependency() the same way anonymize_repo.config.json is applied to the main tree. Same format: literal, case-sensitive, exact-string replacements.",
+  "_comment": "Redaction map for the vendored wildintel-trapper-sdk copy, applied by tools/anonymize_repo.py's vendor_dependency() the same way anonymize_repo.config.json is applied to the main tree. Same format: literal, case-sensitive, exact-string replacements.",
 
   "protected_substrings": [],
 

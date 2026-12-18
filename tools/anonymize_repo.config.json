@@ -1,13 +1,13 @@
 {
-  "_comment": "Redaction map for scripts/anonymize_repo.py. 'replacements' are literal, case-sensitive, exact-string substitutions applied to every text file in the exported snapshot -- no regex, so entries never accidentally widen their own match. Keep entries specific (full URLs, full names) rather than short generic fragments, to avoid collateral damage to unrelated text or to the protected strings below.",
+  "_comment": "Redaction map for tools/anonymize_repo.py. 'replacements' are literal, case-sensitive, exact-string substitutions applied to every text file in the exported snapshot -- no regex, so entries never accidentally widen their own match. Keep entries specific (full URLs, full names) rather than short generic fragments, to avoid collateral damage to unrelated text or to the protected strings below.",
 
   "protected_substrings": [],
 
   "_exclude_comment": "Files that must never ship inside the snapshot: this tooling's own config contains the real org/repo URL as literal JSON data (not prose), so self-redaction when the substitution pass encounters it as one more file in the tree isn't reliable -- delete it outright instead. uv.lock is excluded because it goes stale the moment wildintel-trapper-sdk's git source is rewritten to a local vendor path below -- regenerate_lock() rebuilds it against the vendored copy.",
   "exclude_paths": [
-    "scripts/anonymize_repo.py",
-    "scripts/anonymize_repo.config.json",
-    "scripts/anonymize_trapper_sdk.config.json",
+    "tools/anonymize_repo.py",
+    "tools/anonymize_repo.config.json",
+    "tools/anonymize_trapper_sdk.config.json",
     "docs/_snippets/anonymize-repo.md",
     "uv.lock"
   ],
@@ -28,7 +28,7 @@
 
   "strip_lines": [
     { "file": "docs/developer-manual.md", "contains": "Anonymized Snapshot for Double-Blind Review](#11-anonymized-snapshot-for-double-blind-review)" },
-    { "file": "CHANGELOG.md", "contains": "scripts/anonymize_repo.py" }
+    { "file": "CHANGELOG.md", "contains": "tools/anonymize_repo.py" }
   ],
 
   "replacements": [

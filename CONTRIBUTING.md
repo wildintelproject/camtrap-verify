@@ -25,7 +25,7 @@ cd camtrap-verify
 uv run cli dev             # backend + frontend
 ```
 
-To check that a change does not slow the backend down, `uv run python scripts/benchmark_backend.py` times the real
+To check that a change does not slow the backend down, `uv run python tools/benchmark_backend.py` times the real
 API on a synthetic archive (`--scale 10` for about 100 000 photos, `--src` to compare another checkout).
 
 ## Pull requests

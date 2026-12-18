@@ -1,9 +1,9 @@
-`scripts/anonymize_repo.py` (repo root) exports a clean copy of the codebase for double-blind submission: no git history, no author metadata, and author names/emails, this repo's own GitHub URLs, project branding, and funding/grant identifiers stripped out via a literal find/replace map. Genuinely external dependencies (fastapi, pandas, ...) are left alone. `wildintel-trapper-sdk` is not treated as external -- it's another WildINTEL repo, so its real git URL would out the org just as much as anything else here -- see "Vendoring sibling dependencies" below.
+`tools/anonymize_repo.py` (repo root) exports a clean copy of the codebase for double-blind submission: no git history, no author metadata, and author names/emails, this repo's own GitHub URLs, project branding, and funding/grant identifiers stripped out via a literal find/replace map. Genuinely external dependencies (fastapi, pandas, ...) are left alone. `wildintel-trapper-sdk` is not treated as external -- it's another WildINTEL repo, so its real git URL would out the org just as much as anything else here -- see "Vendoring sibling dependencies" below.
 
 ### Generating it
 
 ```bash
-python scripts/anonymize_repo.py --ref development --output ../anon-snapshot \
+python tools/anonymize_repo.py --ref development --output ../anon-snapshot \
   --vendor wildintel-trapper-sdk=../wildintel-trapper-sdk#v0.1.0 --zip
 ```
 
@@ -21,11 +21,11 @@ python scripts/anonymize_repo.py --ref development --output ../anon-snapshot \
 | `--packages-tag TAG` | Tag to push/release under in `--packages-repo` (default: `--ref`, if it looks like `vX.Y.Z`) |
 | `--bundle` | Assemble the snapshot, PDF, and packages into a single directory at `--output`, with an auto-generated `README.md`. See "Assembling a full review bundle" below. |
 
-Under the hood: `git archive` extracts the chosen ref with no `.git/` at all (history and commit authorship are gone by construction, not by scrubbing), then the redaction map in `scripts/anonymize_repo.config.json` is applied to every text file, a couple of brand-carrying asset files are renamed, and `backend/mkdocs.yml` is built into `backend/site/` so the in-app Help button — repointed at the local `/docs/` mount instead of the public docs site — still resolves to something.
+Under the hood: `git archive` extracts the chosen ref with no `.git/` at all (history and commit authorship are gone by construction, not by scrubbing), then the redaction map in `tools/anonymize_repo.config.json` is applied to every text file, a couple of brand-carrying asset files are renamed, and `backend/mkdocs.yml` is built into `backend/site/` so the in-app Help button — repointed at the local `/docs/` mount instead of the public docs site — still resolves to something.
 
 ### Vendoring sibling dependencies
 
-`wildintel-trapper-sdk` is depended on via a real git URL in `pyproject.toml`'s `[tool.uv.sources]` -- since it's another WildINTEL repo, not a package like `fastapi`, that URL is as identifying as anything else, but it can't just be text-substituted like a doc mention: the dependency has to actually resolve for `uv sync`/`uv run` to work. `--vendor wildintel-trapper-sdk=<path-or-url>[#ref]` exports and anonymizes a real copy of it too, under `vendor/anon-trapper-sdk/` (its own redaction map is `scripts/anonymize_trapper_sdk.config.json` -- author identity, brand, and funding sections are duplicated from the main config on purpose, since they're the same facts about the same org; keep them in sync if either changes), rewrites `[tool.uv.sources]` to point at that local path, and regenerates `uv.lock` against it. If `--vendor wildintel-trapper-sdk=...` is omitted, the run prints a warning and the real git URL stays in the snapshot -- don't submit that copy.
+`wildintel-trapper-sdk` is depended on via a real git URL in `pyproject.toml`'s `[tool.uv.sources]` -- since it's another WildINTEL repo, not a package like `fastapi`, that URL is as identifying as anything else, but it can't just be text-substituted like a doc mention: the dependency has to actually resolve for `uv sync`/`uv run` to work. `--vendor wildintel-trapper-sdk=<path-or-url>[#ref]` exports and anonymizes a real copy of it too, under `vendor/anon-trapper-sdk/` (its own redaction map is `tools/anonymize_trapper_sdk.config.json` -- author identity, brand, and funding sections are duplicated from the main config on purpose, since they're the same facts about the same org; keep them in sync if either changes), rewrites `[tool.uv.sources]` to point at that local path, and regenerates `uv.lock` against it. If `--vendor wildintel-trapper-sdk=...` is omitted, the run prints a warning and the real git URL stays in the snapshot -- don't submit that copy.
 
 ### Reviewing before you submit
 
@@ -33,7 +33,7 @@ The run prints a summary and writes `<output>.report.txt` listing every line tha
 
 1. Read the report; most hits are expected noise (third-party JS library copyrights bundled by mkdocs-material, `example.com` placeholder emails already substituted in).
 2. Check `img/*.png`/`*.webp` screenshots by eye — the script only rewrites text, never image pixels, so a browser tab title, OS username in a file dialog, or window titlebar baked into a screenshot survives untouched.
-3. If you edit `scripts/anonymize_repo.config.json` or `scripts/anonymize_trapper_sdk.config.json` to add redaction rules, avoid bracket/brace-wrapped replacement values (`[LIKE THIS]`) — they can parse as YAML flow sequences if the value ever lands as a bare scalar (e.g. `name: [PROJECT] website` breaks `mkdocs.yml`). Test fixtures are a common place to find real names/emails that comments and prose-focused searches miss -- see the `pedro.garcia@dci.uhu.es`-style entries already in `anonymize_trapper_sdk.config.json` for the kind of thing to look for.
+3. If you edit `tools/anonymize_repo.config.json` or `tools/anonymize_trapper_sdk.config.json` to add redaction rules, avoid bracket/brace-wrapped replacement values (`[LIKE THIS]`) — they can parse as YAML flow sequences if the value ever lands as a bare scalar (e.g. `name: [PROJECT] website` breaks `mkdocs.yml`). Test fixtures are a common place to find real names/emails that comments and prose-focused searches miss -- see the `pedro.garcia@dci.uhu.es`-style entries already in `anonymize_trapper_sdk.config.json` for the kind of thing to look for.
 
 ### Running the anonymized copy
 
@@ -87,7 +87,7 @@ If a dependency was vendored (`--vendor`), `backend/Dockerfile.build`'s Linux pa
 Full example, producing everything needed for a v0.4.2 double-blind review bundle in one command:
 
 ```bash
-python scripts/anonymize_repo.py --ref v0.4.2 --output ../anon-bundle-v0.4.2 \
+python tools/anonymize_repo.py --ref v0.4.2 --output ../anon-bundle-v0.4.2 \
   --vendor wildintel-trapper-sdk=../wildintel-trapper-sdk#v0.1.0 \
   --pdf --packages-repo yourname/anon-ci-build-tmp --bundle --zip
 ```

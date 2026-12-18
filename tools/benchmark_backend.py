@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Time the backend on a synthetic large CamtrapDP (no server, no photos needed).
 
-    uv run python scripts/benchmark_backend.py            # about 10 000 photos
-    uv run python scripts/benchmark_backend.py --scale 10 # about 100 000 photos
-    uv run python scripts/benchmark_backend.py --src /other/checkout/backend/src   # compare versions
+    uv run python tools/benchmark_backend.py            # about 10 000 photos
+    uv run python tools/benchmark_backend.py --scale 10 # about 100 000 photos
+    uv run python tools/benchmark_backend.py --src /other/checkout/backend/src   # compare versions
 
 Generates 60 sites x 24 occasions of 3 days with one target species, then times, through the real
 API: creating the session, listing the events of round 1, saving that round's decisions, opening
