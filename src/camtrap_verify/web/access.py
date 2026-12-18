@@ -23,9 +23,11 @@ from urllib.parse import quote
 
 from starlette.datastructures import Headers
 from starlette.requests import HTTPConnection, Request
-from starlette.responses import JSONResponse, RedirectResponse
+from starlette.responses import RedirectResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.websockets import WebSocketClose
+
+from camtrap_verify.entrypoints.api import problems
 
 # what is answered without the cookie: whether the server is up
 OPEN_PATHS = frozenset({"/api/health"})
@@ -37,7 +39,6 @@ NOT_SAME_ORIGIN = "A request of another origin is not answered."
 NOT_OPENED_BY_THE_APP = ("This page was not opened by the app. Close it and open the app again, or open the address the app printed when it "
                          "started.")
 WRONG_HOST = "Invalid host header."
-ACCESS_REFUSED_CODE = "access_refused"      # what the page reads: a 401 is also what Trapper answers to wrong credentials
 
 _token: str | None = None
 
@@ -109,7 +110,7 @@ class LocalAccess:
             return
         websocket = scope["type"] == "websocket"
         if host_of(Headers(scope=scope).get("host", "")) not in self.allowed_hosts:
-            await (WebSocketClose(1008) if websocket else JSONResponse({"detail": WRONG_HOST}, status_code=400))(scope, receive, send)
+            await (WebSocketClose(1008) if websocket else problems.answer(problems.problem(400, kind=problems.WRONG_HOST, detail=WRONG_HOST, instance=scope.get("path"))))(scope, receive, send)
             return
         token = self.token()
         if token is None:
@@ -140,11 +141,10 @@ class LocalAccess:
         guarded = (path.startswith(GUARDED_PREFIXES) or path in GUARDED_PATHS or path == "/api") and path not in OPEN_PATHS
         if guarded and request.method not in SAFE_METHODS and request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
             # a page of another port of 127.0.0.1 is of the same site, so it carries the cookie: what changes something must be of this origin
-            await JSONResponse({"detail": NOT_SAME_ORIGIN}, status_code=403)(scope, receive, send)
+            await problems.answer(problems.problem(403, kind=problems.NOT_SAME_ORIGIN, detail=NOT_SAME_ORIGIN, instance=path))(scope, receive, send)
             return
         if guarded and not same(request.cookies.get(name, ""), token):
-            await JSONResponse({"detail": NOT_OPENED_BY_THE_APP, "code": ACCESS_REFUSED_CODE},
-                                      status_code=401)(scope, receive, send)
+            await problems.answer(problems.problem(401, kind=problems.NOT_OPENED_BY_THE_APP, detail=NOT_OPENED_BY_THE_APP, instance=path))(scope, receive, send)
             return
         await self.app(scope, receive, send)
 

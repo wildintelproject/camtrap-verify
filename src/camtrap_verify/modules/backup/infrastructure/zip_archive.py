@@ -13,10 +13,15 @@ from camtrap_verify.modules.backup.domain.records import (
 from camtrap_verify.modules.sessions.domain.ports import SessionArchive
 from camtrap_verify.modules.sessions.domain.records import is_folder_name
 from camtrap_verify.shared.documents import Document
-from camtrap_verify.shared.errors import AppError
+from camtrap_verify.shared.errors import BACKUP_REFUSED, AppError
 
 MAX_TEXT = 200
 BROKEN = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, OSError, UnicodeDecodeError, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read: bzip2 says OSError, lzma its own, a name that is not UTF-8 says UnicodeDecodeError
+
+
+def _refused(detail: str) -> AppError:
+    """The file is not a backup that can be read (the API answers it as the kind ``backup-refused``)."""
+    return AppError(400, detail, BACKUP_REFUSED)
 
 
 class ZipBackupArchive(BackupArchive):
@@ -33,31 +38,31 @@ class ZipBackupArchive(BackupArchive):
         with self._open(zip_path) as zf:
             infos = zf.infolist()
             if len(infos) > MAX_SESSIONS + 2:                                    # the manifest, the settings and the sessions
-                raise AppError(400, "La copia tiene demasiados archivos.")
+                raise _refused("La copia tiene demasiados archivos.")
             names = [info.filename for info in infos]
             if len(set(names)) != len(names):
-                raise AppError(400, "La copia tiene dos archivos con el mismo nombre.")
+                raise _refused("La copia tiene dos archivos con el mismo nombre.")
             if sum(info.file_size for info in infos) > MAX_BYTES:
-                raise AppError(400, "El archivo es demasiado grande para ser una copia.")
+                raise _refused("El archivo es demasiado grande para ser una copia.")
             manifest = self._json(zf, MANIFEST)
             if manifest.get("format") != FORMAT or not isinstance(manifest.get("version"), int) or isinstance(manifest.get("version"), bool):
-                raise AppError(400, "El archivo no es una copia de CamTrap Verify.")
+                raise _refused("El archivo no es una copia de CamTrap Verify.")
             if manifest["version"] > VERSION:
-                raise AppError(400, "La copia es de una versión más nueva de la aplicación: actualízala para restaurarla.")
+                raise _refused("La copia es de una versión más nueva de la aplicación: actualízala para restaurarla.")
             settings = self._json(zf, SETTINGS)
             listed = manifest.get("sessions", [])
             if not isinstance(listed, list) or len(listed) > MAX_SESSIONS:
-                raise AppError(400, "La lista de sesiones de la copia no es válida.")
+                raise _refused("La lista de sesiones de la copia no es válida.")
             sessions: list[BackupSession] = []
             data: dict[str, bytes] = {}
             for item in listed:
                 folder = item.get("folder") if isinstance(item, dict) else None
                 if not isinstance(folder, str) or not is_folder_name(folder) or session_entry(folder) not in names \
                         or any(s.folder.lower() == folder.lower() for s in sessions):      # two names of one folder on a system that ignores case
-                    raise AppError(400, "La lista de sesiones de la copia no es válida.")
+                    raise _refused("La lista de sesiones de la copia no es válida.")
                 info = zf.getinfo(session_entry(folder))
                 if info.file_size > MAX_SESSION_BYTES:
-                    raise AppError(400, "Una sesión de la copia es demasiado grande.")
+                    raise _refused("Una sesión de la copia es demasiado grande.")
                 sessions.append(BackupSession(folder, self._text(item.get("session_name"))))
                 data[folder] = self._member(zf, info)
         shown = {key: self._text(manifest.get(key)) for key in ("app", "app_version")}
@@ -68,40 +73,40 @@ class ZipBackupArchive(BackupArchive):
         """The file, read once whole: what is checked and what is restored come from the same bytes, whatever happens to the file meanwhile."""
         path = Path(zip_path)
         if not path.is_file():
-            raise AppError(400, f"Archivo no encontrado: {path}")
+            raise _refused(f"Archivo no encontrado: {path}")
         try:
             with path.open("rb") as handle:
                 raw = handle.read(MAX_BYTES + 1)           # not more than the limit, whatever the file does meanwhile
             if len(raw) > MAX_BYTES:
-                raise AppError(400, "El archivo es demasiado grande para ser una copia.")
+                raise _refused("El archivo es demasiado grande para ser una copia.")
         except OSError as exc:
-            raise AppError(400, f"No se pudo leer el archivo: {exc.strerror or exc}") from None
+            raise _refused(f"No se pudo leer el archivo: {exc.strerror or exc}") from None
         try:
             return zipfile.ZipFile(io.BytesIO(raw))
         except (zipfile.BadZipFile, UnicodeDecodeError):
-            raise AppError(400, "El archivo no es un ZIP válido.") from None
+            raise _refused("El archivo no es un ZIP válido.") from None
 
     @staticmethod
     def _member(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
         try:
             return zf.read(info)
         except BROKEN:
-            raise AppError(400, "La copia está dañada.") from None
+            raise _refused("La copia está dañada.") from None
 
     @classmethod
     def _json(cls, zf: zipfile.ZipFile, name: str) -> Document:
         try:
             info = zf.getinfo(name)
         except KeyError:
-            raise AppError(400, "El archivo no es una copia de CamTrap Verify.") from None
+            raise _refused("El archivo no es una copia de CamTrap Verify.") from None
         if info.file_size > MAX_JSON_BYTES:
-            raise AppError(400, "El archivo no es una copia de CamTrap Verify.")
+            raise _refused("El archivo no es una copia de CamTrap Verify.")
         try:
             content = json.loads(cls._member(zf, info).decode("utf-8"))
         except (ValueError, RecursionError):
-            raise AppError(400, "La copia está dañada.") from None
+            raise _refused("La copia está dañada.") from None
         if not isinstance(content, dict):
-            raise AppError(400, "La copia está dañada.")
+            raise _refused("La copia está dañada.")
         return content
 
     @classmethod

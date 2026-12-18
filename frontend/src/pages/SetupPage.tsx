@@ -413,7 +413,7 @@ export default function SetupPage({ onSetup }: Props) {
       if (attempt !== trapperAttempt.current) return
       setTrapperConn({
         status: 'error',
-        message: e instanceof ApiError && e.code === 'ssl_certificate'
+        message: e instanceof ApiError && e.kind === 'trapper-certificate'
           ? t('setup.trapper_ssl_error')
           : e instanceof Error ? e.message : t('setup.trapper_conn_error_generic'),
       })

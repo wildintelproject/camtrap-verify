@@ -2804,4 +2804,7 @@ def test_trapper_login_answers_an_unverifiable_certificate_with_a_502_and_its_co
         response = client.post("/api/trapper/login", json={"url": "https://t.example", "username": "u",
                                                            "password": "p"})
     assert response.status_code == 502
-    assert response.json()["code"] == "ssl_certificate" and "autofirmado" in response.json()["detail"]
+    problem = response.json()
+    assert response.headers["content-type"] == "application/problem+json"
+    assert problem["type"].endswith("#trapper-certificate") and problem["status"] == 502 and problem["instance"] == "/api/trapper/login"
+    assert "autofirmado" in problem["detail"]

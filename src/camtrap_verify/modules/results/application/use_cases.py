@@ -17,7 +17,7 @@ from camtrap_verify.modules.review.domain.decisions import rounds_completed
 from camtrap_verify.modules.review.domain.log import load_rejection_corrections, load_review_log
 from camtrap_verify.modules.sessions.domain.ports import SessionService
 from camtrap_verify.modules.sessions.domain.records import EXPORT_STALE_MARKER, OUTPUTS_STALE_MARKER
-from camtrap_verify.shared.errors import AppError
+from camtrap_verify.shared.errors import NO_SESSION, AppError
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +125,7 @@ class ResultsUseCases(ResultsService):
             return df.where(df.notna(), None).to_dict(orient="records")
         config = self._session.config()
         if config is None:
-            raise AppError(400, "No hay sesión activa.")
+            raise AppError(400, "No hay sesión activa.", NO_SESSION)
         results = fit_naive_vs_verified(outputs, config.get("target_species", []))
         if not results:
             raise AppError(404, "No se encontraron historiales de detección. Ejecuta primero una sesión completa.")
@@ -134,14 +134,14 @@ class ResultsUseCases(ResultsService):
     def archive(self) -> tuple[str, Path]:
         sd = self._session.session_dir()
         if sd is None:
-            raise AppError(400, "No hay sesión activa.")
+            raise AppError(400, "No hay sesión activa.", NO_SESSION)
         self.ensure_fresh()
         return f"wildintel-camtrap-verify-{sd.name}", self._archiver.archive(sd)
 
     def open_folder(self) -> dict:
         sd = self._session.session_dir()
         if sd is None:
-            raise AppError(400, "No hay sesión activa.")
+            raise AppError(400, "No hay sesión activa.", NO_SESSION)
         self.ensure_fresh()
         folder = str(sd)
         logger.info("Opening session folder: %s", folder)

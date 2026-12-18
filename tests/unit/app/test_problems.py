@@ -1,0 +1,142 @@
+"""#163: every error of the API is a problem detail (RFC 9457), as in wildintel-uploader and wildintel-zooniverse: ``application/problem+json``
+with the kind of error as its ``type``, which a page can tell one from another by, and the words as its ``detail``."""
+import doctest
+import re
+from http import HTTPStatus
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from camtrap_verify.entrypoints.api import problems
+from camtrap_verify.shared.errors import BACKUP_REFUSED, NO_SESSION, TRAPPER_CERTIFICATE, AppError
+from tests.support import fresh_session
+
+DOCS = Path(__file__).resolve().parents[3] / "docs" / "errors.md"
+
+
+@pytest.fixture(autouse=True)
+def reset_state(monkeypatch, tmp_path):
+    fresh_session(monkeypatch, tmp_path)
+
+
+@pytest.fixture
+def client():
+    from camtrap_verify.web.main import app
+    return TestClient(app, raise_server_exceptions=True)
+
+
+def only_problem(answer, status: int) -> dict:
+    assert answer.status_code == status and answer.headers["content-type"] == "application/problem+json"
+    body = answer.json()
+    assert body["status"] == status and set(body) >= {"type", "title", "status", "detail", "instance"}
+    return body
+
+
+# ── What a use case refuses ──────────────────────────────────────────────────
+
+def test_an_error_with_no_kind_of_its_own_is_about_blank_titled_as_its_status(client):
+    body = only_problem(client.post("/api/preferences", json={"min_score": 5}), 422)           # an AppError with no code (out of range)
+    assert body["type"] == "about:blank" and body["title"] == HTTPStatus(422).phrase and "min_score" in body["detail"]
+    assert body["instance"] == "/api/preferences"
+
+
+def test_an_error_that_says_its_code_has_its_kind(client):
+    body = only_problem(client.post("/api/decisions", json={"rounds": []}), 400)             # the route needs a session and none is open
+    assert body["type"] == problems.KINDS[NO_SESSION].type and body["type"].endswith("#no-session")
+    assert body["title"] == problems.KINDS[NO_SESSION].title and body["detail"] == "Workflow not initialized. POST /api/setup first."   # the words as before
+
+
+def test_a_file_that_is_not_a_backup_is_the_kind_backup_refused(client, tmp_path):
+    path = tmp_path / "x.zip"
+    path.write_bytes(b"not a zip")
+    body = only_problem(client.post("/api/backup/read", json={"zip_path": str(path)}), 400)
+    assert body["type"].endswith("#backup-refused") and body["instance"] == "/api/backup/read"
+
+
+def test_the_kind_of_an_error_is_the_one_of_its_code_and_none_when_it_has_none():
+    assert problems.kind_of(AppError(502, "x", TRAPPER_CERTIFICATE)).slug == "trapper-certificate"
+    assert problems.kind_of(AppError(400, "x", BACKUP_REFUSED)).slug == "backup-refused"
+    assert problems.kind_of(AppError(400, "x")) is None
+    assert problems.kind_of(AppError(400, "x", "a code nobody knows")) is None                   # nothing is made up for it
+    assert problems.kind_of(ValueError("x")) is None and problems.kind_of(None) is None
+
+
+# ── What FastAPI itself refuses, and what fails ──────────────────────────────
+
+def test_a_request_that_does_not_match_its_schema_says_each_field_that_is_wrong(client):
+    body = only_problem(client.post("/api/trapper/login", json={"url": 3}), 422)
+    assert body["type"] == problems.INVALID_REQUEST.type and isinstance(body["detail"], str)       # a sentence, no longer a list
+    assert [(e["loc"], e["type"]) for e in body["errors"]] == [(["body", "url"], "string_type"), (["body", "username"], "missing"),
+                                                               (["body", "password"], "missing")]
+    assert body["detail"] == "url: Input should be a valid string; username: Field required; password: Field required"
+
+
+def test_a_route_that_does_not_exist_is_a_problem_too(client):
+    body = only_problem(client.get("/api/nothing-here"), 404)
+    assert body["type"] == "about:blank" and body["title"] == "Not Found" and body["instance"] == "/api/nothing-here"
+
+
+def test_what_fails_unforeseen_is_a_500_that_tells_nothing_of_it_and_is_logged(caplog):
+    app = FastAPI()
+    problems.install(app)
+
+    @app.get("/boom")
+    def boom() -> dict:
+        raise RuntimeError("a secret path /home/someone/x")
+
+    with caplog.at_level("ERROR"):
+        body = only_problem(TestClient(app, raise_server_exceptions=False).get("/boom"), 500)
+    assert body["type"] == problems.SERVER_ERROR.type and "secret" not in str(body)                  # the traceback is for the log
+    assert any("a secret path" in r.getMessage() for r in caplog.records)
+
+
+def test_the_headers_of_an_http_exception_are_kept():
+    from fastapi import HTTPException
+    app = FastAPI()
+    problems.install(app)
+
+    @app.get("/need")
+    def need() -> dict:
+        raise HTTPException(401, "Log in.", headers={"WWW-Authenticate": "Basic"})
+
+    answer = TestClient(app).get("/need")
+    assert only_problem(answer, 401)["detail"] == "Log in." and answer.headers["www-authenticate"] == "Basic"
+
+
+# ── The access ───────────────────────────────────────────────────────────────
+
+def test_the_refusals_of_the_access_are_problems_of_their_own_kind(client):
+    body = only_problem(client.get("/api/health", headers={"host": "evil.example"}), 400)
+    assert body["type"] == problems.WRONG_HOST.type and body["instance"] == "/api/health"
+
+
+# ── What the OpenAPI says ────────────────────────────────────────────────────
+
+def test_the_openapi_says_every_route_can_answer_a_problem(client):
+    schema = client.get("/openapi.json").json()
+    assert "Problem" in schema["components"]["schemas"]
+    for path, methods in schema["paths"].items():
+        for method, operation in methods.items():
+            assert {"4XX", "422", "5XX"} <= set(operation["responses"]), f"{method.upper()} {path}"
+            assert "application/problem+json" in operation["responses"]["4XX"]["content"], f"{method.upper()} {path}"
+
+
+# ── The kinds and their documentation ────────────────────────────────────────
+
+def test_a_kind_is_one_slug_one_title_and_an_address_in_the_documentation():
+    kinds = [*problems.KINDS.values(), *problems.OWN_KINDS]
+    assert len({k.slug for k in kinds}) == len(kinds)
+    assert all(re.fullmatch(r"[a-z]+(-[a-z]+)*", k.slug) and k.title for k in kinds)
+    assert all(k.type == problems.DOCS + k.slug for k in kinds)
+    assert problems.DOCS == "https://wildintelproject.github.io/camtrap-verify/latest/errors/#"
+
+
+def test_every_kind_has_its_entry_in_the_documentation_and_no_entry_is_without_a_kind():
+    told = set(re.findall(r"^### `([a-z-]+)`", DOCS.read_text(), re.M))
+    assert told == {k.slug for k in [*problems.KINDS.values(), *problems.OWN_KINDS]}
+
+
+def test_the_examples_of_the_module_are_true():
+    assert doctest.testmod(problems).failed == 0

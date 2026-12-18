@@ -76,7 +76,8 @@ def test_with_no_token_no_cookie_is_asked_for():
 def test_with_a_token_the_api_refuses_who_has_no_cookie():
     answer = _client(TOKEN).get("/api/fs/browse")
     assert answer.status_code == 401 and answer.json()["detail"] == access.NOT_OPENED_BY_THE_APP
-    assert answer.json()["code"] == "access_refused"
+    assert answer.headers["content-type"] == "application/problem+json"                     # a problem, as every error of the API (#163)
+    assert answer.json()["type"].endswith("#not-opened-by-the-app") and answer.json()["instance"] == "/api/fs/browse"
 
 
 def test_health_stays_open_so_the_page_can_tell_the_server_is_down():

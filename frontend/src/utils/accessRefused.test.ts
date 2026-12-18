@@ -3,7 +3,7 @@ import { ACCESS_REFUSED } from '../api'
 import { downloadFromServer } from './download'
 import { isPermissionDenied } from './imageError'
 
-const refusal = () => new Response(JSON.stringify({ detail: 'not opened', code: 'access_refused' }), { status: 401 })
+const refusal = () => new Response(JSON.stringify({ type: 'https://x/errors/#not-opened-by-the-app', title: 'The page was not opened by the app', status: 401, detail: 'not opened' }), { status: 401 })
 
 describe('the fetches that do not go through api.ts tell the app when the page was not opened by it (#156)', () => {
   afterEach(() => vi.unstubAllGlobals())

@@ -10,8 +10,8 @@ const api = vi.hoisted(() => ({
 }))
 const ApiError = vi.hoisted(() => class extends Error {
   status: number
-  code?: string
-  constructor(message: string, status: number, code?: string) { super(message); this.status = status; this.code = code }
+  kind?: string
+  constructor(message: string, status: number, kind?: string) { super(message); this.status = status; this.kind = kind }
 })
 vi.mock('../api', () => ({ api, ApiError }))
 

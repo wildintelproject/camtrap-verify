@@ -1,0 +1,257 @@
+"""The errors of the web API as problem details (#163, RFC 9457), as in wildintel-uploader and wildintel-zooniverse: every error is
+answered as ``application/problem+json``,
+
+    {"type": "https://…/errors/#trapper-certificate", "title": "The certificate of the Trapper server can't be verified", "status": 502,
+     "detail": "No se pudo verificar el certificado del servidor…", "instance": "/api/trapper/login"}
+
+with members of its own where it needs them (``errors``, those of a request that does not match its schema). ``detail`` is what the app
+shows the person, ``type`` the kind of error, the same for every error of its kind, which a page can tell one from another by; it names its
+entry in the documentation (``docs/errors.md``).
+
+What a use case refuses is an ``AppError`` with its status and its words; the ones a page has to tell from the others, or a person looks
+up, also say a ``code``, and the handler takes the kind from it (``KINDS``). An error with no kind of its own is ``about:blank``, its title
+the name of its status. FastAPI's own errors — a request that does not match its schema — and what fails unforeseen are problems too, and so
+are the 400, the 401 and the 403 of ``web.access``.
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from http import HTTPStatus
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ConfigDict
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import JSONResponse
+
+from camtrap_verify.shared.errors import BACKUP_REFUSED, NO_SESSION, TRAPPER_CERTIFICATE, AppError
+
+logger = logging.getLogger(__name__)
+
+MEDIA_TYPE = "application/problem+json"
+# Where each kind is told: its entry in the documentation of the version in use (docs/errors.md).
+DOCS = "https://wildintelproject.github.io/camtrap-verify/latest/errors/#"
+
+
+@dataclass(frozen=True)
+class Kind:
+    """A kind of error: what ``type`` and ``title`` an error of it says.
+
+    Attributes:
+        slug: Its name, in the address of its entry in the documentation: ``trapper-certificate``.
+        title: What it is, the same for every error of the kind.
+    """
+
+    slug: str
+    title: str
+
+    @property
+    def type(self) -> str:
+        """The ``type`` of a problem of this kind.
+
+        Returns:
+            The address of its entry in the documentation.
+
+        Examples:
+            >>> Kind("no-session", "No session is open").type
+            'https://wildintelproject.github.io/camtrap-verify/latest/errors/#no-session'
+        """
+        return DOCS + self.slug
+
+
+# The kinds of the errors of the modules, by the ``code`` of their ``AppError``.
+KINDS: dict[str, Kind] = {
+    TRAPPER_CERTIFICATE: Kind("trapper-certificate", "The certificate of the Trapper server can't be verified"),
+    BACKUP_REFUSED: Kind("backup-refused", "The file is not a backup that can be put back"),
+    NO_SESSION: Kind("no-session", "No session is open"),
+}
+
+# The kinds the entry points say themselves.
+INVALID_REQUEST = Kind("invalid-request", "The request is not valid")
+WRONG_HOST = Kind("wrong-host", "The request is not for this computer")
+NOT_OPENED_BY_THE_APP = Kind("not-opened-by-the-app", "The page was not opened by the app")
+NOT_SAME_ORIGIN = Kind("not-same-origin", "The request is not of this page")
+SERVER_ERROR = Kind("server-error", "The app failed")
+OWN_KINDS = (INVALID_REQUEST, WRONG_HOST, NOT_OPENED_BY_THE_APP, NOT_SAME_ORIGIN, SERVER_ERROR)
+
+
+class Problem(BaseModel):
+    """A problem detail (RFC 9457), as the API answers an error — what the OpenAPI says of every error.
+
+    Attributes:
+        type: The kind of error: the address of its entry in the documentation, or ``about:blank``.
+        title: What the kind is.
+        status: The HTTP status.
+        detail: What happened, for the person.
+        instance: The address that was asked.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    type: str = "about:blank"
+    title: str
+    status: int | None = None
+    detail: str | None = None
+    instance: str | None = None
+
+
+def kind_of(exc: BaseException | None) -> Kind | None:
+    """The kind of an error: the one of its ``code``, if it says one.
+
+    Args:
+        exc: The error, or None.
+
+    Returns:
+        Its kind, or None when it has none.
+
+    Examples:
+        >>> kind_of(AppError(400, "No hay sesión activa.", NO_SESSION)).slug
+        'no-session'
+        >>> kind_of(AppError(400, "Mal.")) is None
+        True
+        >>> kind_of(ValueError("x")) is None
+        True
+    """
+    code = getattr(exc, "code", None)
+    return KINDS.get(code) if isinstance(code, str) else None
+
+
+def problem(status: int | None, *, kind: Kind | None = None, detail: str | None = None, instance: str | None = None,
+            **extra: Any) -> dict[str, Any]:
+    """A problem detail.
+
+    Args:
+        status: The HTTP status; None for none.
+        kind: Its kind; None for ``about:blank``, titled as its status.
+        detail: What happened, for the person.
+        instance: The address that was asked.
+        **extra: Members of its own: ``errors``…
+
+    Returns:
+        The problem, without the members it has nothing for.
+
+    Examples:
+        >>> problem(404, detail="Not here.")
+        {'type': 'about:blank', 'title': 'Not Found', 'status': 404, 'detail': 'Not here.'}
+        >>> problem(None, kind=Kind("x", "X"))["type"]
+        'https://wildintelproject.github.io/camtrap-verify/latest/errors/#x'
+    """
+    title = kind.title if kind else (HTTPStatus(status).phrase if status in HTTPStatus._value2member_map_ else "Error")
+    out: dict[str, Any] = {"type": kind.type if kind else "about:blank", "title": title, "status": status, "detail": detail,
+                           "instance": instance, **extra}
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def answer(content: dict[str, Any], headers: dict[str, str] | None = None) -> JSONResponse:
+    """A problem, as the answer of the API.
+
+    Args:
+        content: The problem.
+        headers: Headers of its own.
+
+    Returns:
+        The answer, ``application/problem+json``, with the status of the problem.
+    """
+    return JSONResponse(content, status_code=content.get("status") or 500, media_type=MEDIA_TYPE, headers=headers)
+
+
+async def _app_error(request: Request, exc: Exception) -> JSONResponse:
+    """What a use case refused, as a problem: the kind of its code, its status, its words.
+
+    Args:
+        request: The request.
+        exc: The error.
+
+    Returns:
+        The answer.
+    """
+    assert isinstance(exc, AppError)
+    return answer(problem(exc.status_code, kind=kind_of(exc), detail=exc.detail, instance=request.url.path))
+
+
+async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
+    """An ``HTTPException`` as a problem: the kind of the error it was raised from, if it has one, its status, its words.
+
+    Args:
+        request: The request.
+        exc: The exception.
+
+    Returns:
+        The answer.
+    """
+    assert isinstance(exc, StarletteHTTPException)
+    detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
+    content = problem(exc.status_code, kind=kind_of(exc.__cause__), detail=detail, instance=request.url.path)
+    return answer(content, headers=getattr(exc, "headers", None))
+
+
+def _where(loc: tuple | list) -> str:
+    """Where in a request an error is, as a person reads it.
+
+    Args:
+        loc: Its place, as Pydantic says it: ``("body", "occasion", "days")``.
+
+    Returns:
+        The place, without where in the request it is.
+
+    Examples:
+        >>> _where(("body", "occasion", "days")), _where(("query", "size")), _where(("body",))
+        ('occasion.days', 'size', 'body')
+    """
+    parts = [str(p) for p in loc]
+    if len(parts) > 1 and parts[0] in ("body", "query", "path", "header", "cookie"):
+        parts = parts[1:]
+    return ".".join(parts)
+
+
+async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
+    """A request that does not match the schema of its route, as a problem: each field that is wrong in ``errors``.
+
+    Args:
+        request: The request.
+        exc: The error.
+
+    Returns:
+        The answer, a 422.
+    """
+    assert isinstance(exc, RequestValidationError)
+    errors = jsonable_encoder(exc.errors())
+    detail = "; ".join(f"{_where(e.get('loc', ()))}: {e.get('msg', '')}" for e in errors) or None
+    return answer(problem(422, kind=INVALID_REQUEST, detail=detail, instance=request.url.path, errors=errors))
+
+
+async def _unforeseen(request: Request, exc: Exception) -> JSONResponse:
+    """What fails unforeseen, as a problem: a 500. Its traceback goes to the log.
+
+    Args:
+        request: The request.
+        exc: The error.
+
+    Returns:
+        The answer, a 500.
+    """
+    logger.error("%s %s failed: %s", request.method, request.url.path, exc, exc_info=exc)
+    return answer(problem(500, kind=SERVER_ERROR, detail="Something went wrong. The log of the app says what.", instance=request.url.path))
+
+
+def install(app: FastAPI) -> None:
+    """Answers every error of the app as a problem.
+
+    Args:
+        app: The app.
+    """
+    app.add_exception_handler(AppError, _app_error)
+    app.add_exception_handler(StarletteHTTPException, _http_exception)
+    app.add_exception_handler(RequestValidationError, _invalid_request)
+    app.add_exception_handler(Exception, _unforeseen)
+
+
+# What the OpenAPI says of the errors of every route.
+RESPONSES: dict[int | str, dict[str, Any]] = {
+    "4XX": {"model": Problem, "description": "A problem (RFC 9457): the request was refused.", "content": {MEDIA_TYPE: {}}},
+    422: {"model": Problem, "description": "A problem (RFC 9457): the request is not valid.", "content": {MEDIA_TYPE: {}}},
+    "5XX": {"model": Problem, "description": "A problem (RFC 9457): the app failed.", "content": {MEDIA_TYPE: {}}},
+}
