@@ -20,6 +20,21 @@ Once the review is complete, **CamTrap Verify** exports a verified CamtrapDP pac
 
 <img src="docs/img/welcome-screen.png" alt="Welcome screen" height="200"> <img src="docs/img/setup-step1-directory.png" alt="Setup wizard" height="200"> <img src="docs/img/species-index.png" alt="Species index" height="200"> <img src="docs/img/gallery-overview.png" alt="Image gallery" height="200">
 
+## 🚀 Quick start
+
+```bash
+git clone https://github.com/wildintelproject/camtrap-verify.git
+cd camtrap-verify
+
+# Install dependencies
+./setup.sh          # Windows (PowerShell): .\setup.ps1
+
+# Start in development mode
+uv run cli  dev
+```
+
+The browser will open at `http://localhost:5173`. See the [user manual](https://wildintelproject.github.io/camtrap-verify/latest/user-manual/) for a full walkthrough using the included example dataset.
+
 ## ✨ Features
 
 **Data ingestion**
@@ -59,21 +74,6 @@ Full documentation available at:
 
 > This repository was previously named `wildintel-trapverify`; the old address redirects here.
   
-## 🚀 Quick start
-
-```bash
-git clone https://github.com/wildintelproject/camtrap-verify.git
-cd camtrap-verify
-
-# Install dependencies
-./setup.sh          # Windows (PowerShell): .\setup.ps1
-
-# Start in development mode
-uv run cli  dev
-```
-
-The browser will open at `http://localhost:5173`. See the [user manual](https://wildintelproject.github.io/camtrap-verify/latest/user-manual/) for a full walkthrough using the included example dataset.
-
 ## 🤝 Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md).
