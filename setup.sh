@@ -21,7 +21,7 @@ if command -v docker &>/dev/null; then
     ok "Docker $(docker --version | awk '{print $3}' | tr -d ',')"
 else
     err "Docker no encontrado."
-    warn "Instálalo desde https://docs.docker.com/get-docker/ para poder usar el modo producción."
+    warn "Instálalo desde https://docs.docker.com/get-docker/ para construir los paquetes de Linux (opcional)."
 fi
 
 # ── uv ────────────────────────────────────────────────────────────────────────
