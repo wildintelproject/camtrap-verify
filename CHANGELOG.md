@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## Upcoming release
 
+#### Security
+- **Only the browser the app opens can use it** (#156): the server answered any request to `127.0.0.1`, and a page of another site made to resolve there (DNS rebinding) could read the sessions, the folders of the disk and the Trapper connection that is open. Now it answers only the names of this computer, and each time the app starts it opens the browser with a key that only that browser keeps; a page opened without it says so, and how to open the app again.
+
 #### Changed
 - **A Trapper login that fails no longer leaves the previous connection in use**, and the Trapper form discards its connection and projects when the certificate switch changes.
 - **The backend is organised in modules with ports and adapters** (`backend/src/camtrap_verify/`), like wildintel-uploader and wildintel-zooniverse. The API and the files of a session are the same. To run it from source: `uvicorn camtrap_verify.web.main:app --app-dir src`.

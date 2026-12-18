@@ -5,7 +5,8 @@
     "dismiss": "Ignorar"
   },
   "connection": {
-    "lost": "Se ha perdido la conexión con el servidor. Reintentando…"
+    "lost": "Se ha perdido la conexión con el servidor. Reintentando…",
+    "not_opened_by_the_app": "Esta página no la abrió la aplicación. Ciérrala y abre la aplicación de nuevo, o abre la dirección que la aplicación mostró al arrancar."
   },
   "nav": {
     "brand": "CamTrap Verify",

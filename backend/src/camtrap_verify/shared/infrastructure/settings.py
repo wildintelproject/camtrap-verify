@@ -13,6 +13,7 @@ Example .env
 CAMTRAP_PORT=8765
 CAMTRAP_LOG_LEVEL=INFO
 CAMTRAP_CORS_ORIGINS=["http://localhost:5173","http://localhost:8765"]
+CAMTRAP_ALLOWED_HOSTS=["127.0.0.1","localhost","[::1]"]
 CAMTRAP_DEFAULT_OUTPUT_DIR=/home/user/Documents/camtrap_verify
 """
 import logging
@@ -62,6 +63,9 @@ class Settings(BaseSettings):
         "http://localhost",
         "http://localhost:8765",
     ]
+
+    # The names a request may say in its Host header (#156, see web.access): this computer's, whatever the port.
+    allowed_hosts: list[str] = ["127.0.0.1", "localhost", "[::1]"]
 
     # ── Paths ─────────────────────────────────────────────────────────────────
     app_dir: Path = Path(user_config_dir("camtrap_verify"))

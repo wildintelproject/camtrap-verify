@@ -23,6 +23,7 @@ Settings are applied in this order (highest wins):
 | `CAMTRAP_PORT` | `8765` | Port the uvicorn server listens on |
 | `CAMTRAP_LOG_LEVEL` | `INFO` | Python log level: `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
 | `CAMTRAP_CORS_ORIGINS` | `["http://localhost:5173","http://localhost","http://localhost:8765"]` | Allowed CORS origins (JSON list) |
+| `CAMTRAP_ALLOWED_HOSTS` | `["127.0.0.1","localhost","[::1]"]` | Names a request may say in its `Host` header (JSON list, whatever the port); anything else gets a 400 |
 | `CAMTRAP_APP_DIR` | `~/.config/camtrap_verify` | Where the active session pointer is stored |
 | `CAMTRAP_DEFAULT_OUTPUT_DIR` | `~/Documents/camtrap_verify` | Default base directory for session output |
 

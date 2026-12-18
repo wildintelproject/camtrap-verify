@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
@@ -8,16 +9,19 @@ import GalleryPage from './pages/GalleryPage'
 import IndexPage from './pages/IndexPage'
 import ResultsPage from './pages/ResultsPage'
 import SetupPage from './pages/SetupPage'
-import { api } from './api'
+import { ACCESS_REFUSED, api, wasAccessRefused } from './api'
 
 interface UpdateInfo { latest: string; releaseUrl: string }
 
 export default function App() {
+  const { t } = useTranslation()
   const [ready, setReady] = useState<boolean | null>(null)
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [updateDismissed, setUpdateDismissed] = useState(false)
   const [currentVersion, setCurrentVersion] = useState<string | null>(null)
   const [backendDown, setBackendDown] = useState(false)
+  // The API refused the page: it was not opened by the app, or by an app started before (#156).
+  const [accessRefused, setAccessRefused] = useState(wasAccessRefused)
 
   useEffect(() => {
     api.getState()
@@ -34,6 +38,12 @@ export default function App() {
     ping()
     const interval = setInterval(ping, 10_000)
     return () => { cancelled = true; clearInterval(interval) }
+  }, [])
+
+  useEffect(() => {
+    const refused = () => setAccessRefused(true)
+    window.addEventListener(ACCESS_REFUSED, refused)
+    return () => window.removeEventListener(ACCESS_REFUSED, refused)
   }, [])
 
   useEffect(() => {
@@ -57,6 +67,11 @@ export default function App() {
       <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
         <Navbar ready={ready} version={currentVersion} />
         {backendDown && <ConnectionBanner />}
+        {accessRefused && !backendDown && (
+          <div role="alert" className="bg-amber-50 dark:bg-amber-900/30 border-b border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-sm text-center py-2 px-4">
+            {t('connection.not_opened_by_the_app')}
+          </div>
+        )}
         {update && !updateDismissed && (
           <UpdateBanner
             latest={update.latest}

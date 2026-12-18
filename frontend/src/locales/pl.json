@@ -5,7 +5,8 @@
     "dismiss": "Zamknij"
   },
   "connection": {
-    "lost": "Utracono połączenie z serwerem. Ponawianie próby…"
+    "lost": "Utracono połączenie z serwerem. Ponawianie próby…",
+    "not_opened_by_the_app": "Ta strona nie została otwarta przez aplikację. Zamknij ją i otwórz aplikację ponownie albo otwórz adres wypisany przez aplikację przy uruchomieniu."
   },
   "nav": {
     "brand": "CamTrap Verify",

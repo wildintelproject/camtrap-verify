@@ -1,10 +1,14 @@
 """Shared pytest fixtures and path setup for the backend test suite."""
+import os
 import sys
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import pytest
+
+# TestClient says Host: testserver — a name the app answers only in the tests (#156, see web.access)
+os.environ["CAMTRAP_ALLOWED_HOSTS"] = '["127.0.0.1", "localhost", "[::1]", "testserver"]'
 
 # Make backend/src/ importable without installing the package
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))

@@ -1,7 +1,13 @@
+import { reportAccessRefused } from '../api'
+
 /** Download a file the server builds (a ZIP) and hand it to the browser as a save dialog. */
 export async function downloadFromServer(url: string, fallbackName: string): Promise<void> {
   const res = await fetch(url)
-  if (!res.ok) throw new Error(await res.text())
+  if (!res.ok) {
+    const text = await res.text()
+    reportAccessRefused(text)
+    throw new Error(text)
+  }
   const blob = await res.blob()
   const cd = res.headers.get('content-disposition') ?? ''
   const match = cd.match(/filename="?([^"]+)"?/)
