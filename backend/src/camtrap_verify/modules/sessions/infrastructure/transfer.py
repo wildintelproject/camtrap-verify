@@ -35,6 +35,7 @@ SESSION_FILES = (
 MAX_UNCOMPRESSED_BYTES = 2 * 1024**3          # guards against zip bombs
 MAX_RESTORE_BYTES = 256 * 1024**2             # what a session of a backup may hold once opened: its review state is small
 MAX_MEMBERS = 5000
+MAX_ENTRIES = 2 * MAX_MEMBERS                  # every entry of the zip, also the ones that would be ignored: the central directory is read whole
 MAX_CONFIG_BYTES = 2 * 1024**2                # a config is read whole
 # how the app reads the manifest of a session: a ZIP is checked with the same, so one the app could not open is never restored
 MANIFEST_OPTIONS = {"dtype": {"mediaID": str, "observationID": str}, "parse_dates": ["ts"]}
@@ -76,13 +77,18 @@ def _safe_member(name: str) -> str | None:
 def _members(zf: zipfile.ZipFile, limit: int = MAX_UNCOMPRESSED_BYTES) -> dict[str, zipfile.ZipInfo]:
     """The files of a session ZIP that may be extracted (nothing that escapes the folder, nothing unexpected); the ZIP must be a session."""
     members: dict[str, zipfile.ZipInfo] = {}
+    seen: set[str] = set()
     total = 0
-    for info in zf.infolist():
+    infos = zf.infolist()
+    if len(infos) > MAX_ENTRIES:
+        raise AppError(400, "El ZIP tiene demasiados archivos.")
+    for info in infos:
         safe = _safe_member(info.filename)
         if safe is None:
             continue                                   # ignore anything unexpected
-        if safe in members:
+        if safe.lower() in seen:                       # also in other letters: a system that ignores case would write one over the other
             raise AppError(400, f"El ZIP tiene dos archivos llamados {safe}.")           # which one would be meant?
+        seen.add(safe.lower())
         total += info.file_size
         members[safe] = info
         if len(members) > MAX_MEMBERS:
@@ -155,6 +161,18 @@ def _remove(path: Path) -> None:
         shutil.rmtree(path, ignore_errors=True)
 
 
+def _scalar(value: object) -> bool:
+    return value is None or (isinstance(value, (str, int, float)) and not isinstance(value, bool))
+
+
+def _listable(config: dict) -> bool:
+    """Whether the recent list can show this session: its name and its dates are plain values and its species a list of names. A config
+    that says otherwise would make the list of every session fail, with no way to get it back but deleting the folder."""
+    species = config.get("target_species", [])
+    return (_scalar(config.get("session_name", "") or "") and _scalar(config.get("study_start")) and _scalar(config.get("study_end"))
+            and isinstance(species, list) and all(isinstance(s, str) for s in species))
+
+
 def check_zip(data: bytes) -> None:
     """Raises ``AppError`` 400 when ``data`` is not the ZIP of a session that can be restored: a ZIP, with the config and the manifest, not
     too big, no file twice, and every file readable (a damaged one is found here, before anything is written)."""
@@ -168,7 +186,7 @@ def check_zip(data: bytes) -> None:
             config = json.loads(_read(zf, members["config.json"]))
         except BAD_JSON:
             raise AppError(400, "config.json del ZIP no es válido.")
-        if not isinstance(config, dict):
+        if not isinstance(config, dict) or not _listable(config):
             raise AppError(400, "config.json del ZIP no es válido.")
         try:
             pd.read_csv(io.BytesIO(_read(zf, members["candidate_manifest.csv"])), **MANIFEST_OPTIONS)     # as the app will open it
@@ -188,15 +206,15 @@ LOCAL_KEYS = ("camtrap_dir", "image_base_dir", "flat_search", "dataset_fingerpri
 
 
 def _local_config(dest: Path) -> dict | None:
-    """The config of the session at ``dest`` if it is a session (a config that is a file and not a link), else None."""
+    """The config of the session at ``dest`` if it is a session (a config that is a file, not a link, and an object), else None."""
     config = dest / "config.json"
     if config.is_symlink() or not config.is_file():
         return None
     try:
         content = json.loads(config.read_text())
     except (OSError, *BAD_JSON):
-        return {}
-    return content if isinstance(content, dict) else {}
+        return None                                  # a config that cannot be read is not a session that can be told from another folder
+    return content if isinstance(content, dict) else None
 
 
 def folder_state(dest: Path) -> str:

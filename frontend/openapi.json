@@ -68,6 +68,31 @@
         "title": "BackupManifestAnswer",
         "type": "object"
       },
+      "BackupPlanAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOutAnswer"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedSessionAnswer"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions",
+          "left_out"
+        ],
+        "title": "BackupPlanAnswer",
+        "type": "object"
+      },
       "BackupSessionAnswer": {
         "additionalProperties": true,
         "properties": {
@@ -1365,6 +1390,25 @@
         "title": "LabelsRequest",
         "type": "object"
       },
+      "LeftOutAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder",
+          "reason"
+        ],
+        "title": "LeftOutAnswer",
+        "type": "object"
+      },
       "LoadSessionRequest": {
         "properties": {
           "session_dir": {
@@ -1737,6 +1781,38 @@
           "pending"
         ],
         "title": "PendingSettledAnswer",
+        "type": "object"
+      },
+      "PlannedSessionAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "session_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Name"
+          }
+        },
+        "required": [
+          "folder",
+          "session_name"
+        ],
+        "title": "PlannedSessionAnswer",
         "type": "object"
       },
       "PreferencesAnswer": {
@@ -3663,6 +3739,50 @@
           }
         },
         "summary": "Make Backup",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/api/backup/plan": {
+      "get": {
+        "description": "What a backup made now would hold of the sessions and what it would leave out, and why. Nothing is written.",
+        "operationId": "plan_backup_api_backup_plan_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sessions",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Sessions",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupPlanAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan Backup",
         "tags": [
           "backup"
         ]

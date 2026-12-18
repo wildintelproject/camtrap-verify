@@ -6,7 +6,7 @@ A backup is a `.zip` of `manifest.json` (format, version, app version, date, ses
 
 ## Its contract
 
-`BackupService` (`domain/ports.py`): `make`, `read`, `restore`.
+`BackupService` (`domain/ports.py`): `make`, `plan`, `read`, `restore`.
 
 It needs `PreferencesService` and `SessionService` (their domains only) and `BackupArchive` from outside.
 

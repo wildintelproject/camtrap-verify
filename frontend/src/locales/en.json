@@ -805,13 +805,13 @@
     "by_version": "by version {{version}}",
     "holds": "It holds:",
     "settings_line": "Settings: {{new}} new, {{same}} the same as yours, {{different}} different",
-    "settings_ignored": "{{count}} that cannot be used are ignored",
+    "settings_ignored": "Ignored, because they cannot be used: {{count}}",
     "sessions_line": "Sessions ({{count}})",
     "exists": "already here",
     "new": "not here",
     "replace": "Replace what is already here too",
     "replace_hint": "Off: only what is missing is added. On: the backup wins. Of a session only its review is replaced (its folder, its photos and where its data is on this computer stay); a session of another dataset, the one that is open and a folder that is not a session are never replaced.",
-    "confirm_replace": "Replace what is already here with what the backup holds? The {{settings}} settings that differ and the review of the {{sessions}} sessions already here will be replaced, and what is replaced is lost.",
+    "confirm_replace": "Replace what is already here with what the backup holds?\n\nSettings that differ: {{settings}}.\nSessions already here: {{sessions}} (the one that is open, and any of another dataset, are left as they are).\n\nWhat is replaced is lost.",
     "unsaved": "You have changes in the settings that are not saved. Save them first: restoring would drop them.",
     "restore_button": "Restore",
     "restoring": "Restoring…",
@@ -826,8 +826,15 @@
     "state_new": "new",
     "state_same": "the same",
     "state_different": "different",
-    "done_ignored": "{{count}} that cannot be used were ignored",
+    "done_ignored": "Ignored, because they cannot be used: {{count}}",
     "invalid": "a session of the backup cannot be restored",
-    "invalid_alert": "A session of this backup is damaged or is not one the application can open, so the backup cannot be restored."
+    "invalid_alert": "A session of this backup is damaged or is not one the application can open, so the backup cannot be restored.",
+    "left_out_title": "Left out of this backup: {{count}}",
+    "left_out_list": "Sessions left out",
+    "left_out_hint": "A backup holds only what this application can put back. Keep these sessions another way (for example, export each one) before relying on it.",
+    "reason_unreadable": "it could not be read",
+    "reason_too_large": "its review is larger than a backup holds",
+    "reason_too_many": "a backup holds at most 200 sessions",
+    "reason_not_restorable": "the application could not open it again"
   }
 }

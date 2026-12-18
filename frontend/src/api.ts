@@ -50,6 +50,12 @@ export interface ConfigInfo {
 }
 
 /** What a backup file holds and how much of it is already here (nothing has been written). */
+/** What a backup made now would hold of the sessions, and what it would leave out and why. */
+export interface BackupPlan {
+  sessions: { folder: string; session_name: string | number | null }[]
+  left_out: { folder: string; reason: 'unreadable' | 'too_large' | 'too_many' | 'not_restorable' }[]
+}
+
 export interface BackupContents {
   manifest: { app: string; app_version: string; created_at: string; version: number }
   settings: { new: number; same: number; different: number; ignored: number; items: { key: string; value: boolean | number | string; state: 'new' | 'same' | 'different' }[] }
@@ -279,6 +285,7 @@ export const api = {
 
   backupUrl: (withSessions: boolean) => `/api/backup?sessions=${withSessions}`,
 
+  backupPlan: (withSessions: boolean) => req<BackupPlan>(`/api/backup/plan?sessions=${withSessions}`),
   readBackup: (zipPath: string) => post<BackupContents>('/api/backup/read', { zip_path: zipPath }),
 
   restoreBackup: (zipPath: string, replace: boolean) => post<Restoration>('/api/backup/restore', { zip_path: zipPath, replace }),

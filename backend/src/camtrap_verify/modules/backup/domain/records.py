@@ -23,6 +23,13 @@ def session_entry(folder: str) -> str:
 
 
 @dataclass(frozen=True)
+class LeftOut:
+    """A session of the recent list that a backup does not hold, and why: ``unreadable``, ``too_large``, ``too_many`` or ``not_restorable``."""
+    folder: str
+    reason: str
+
+
+@dataclass(frozen=True)
 class BackupSession:
     """A session a backup holds: the name of its folder and the name the user gave it."""
     folder: str

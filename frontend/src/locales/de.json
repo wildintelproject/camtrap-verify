@@ -805,13 +805,13 @@
     "by_version": "mit Version {{version}}",
     "holds": "Sie enthält:",
     "settings_line": "Einstellungen: {{new}} neu, {{same}} wie deine, {{different}} abweichend",
-    "settings_ignored": "{{count}} nicht verwendbare werden ignoriert",
+    "settings_ignored": "Ignoriert, weil nicht verwendbar: {{count}}",
     "sessions_line": "Sitzungen ({{count}})",
     "exists": "schon hier",
     "new": "nicht hier",
     "replace": "Auch ersetzen, was schon hier ist",
     "replace_hint": "Aus: nur Fehlendes wird hinzugefügt. An: die Sicherung gewinnt. Von einer Sitzung wird nur ihre Überprüfung ersetzt (Ordner, Fotos und der Ort ihrer Daten auf diesem Computer bleiben); eine Sitzung eines anderen Datensatzes, die geöffnete und ein Ordner, der keine Sitzung ist, werden nie ersetzt.",
-    "confirm_replace": "Das, was schon hier ist, durch den Inhalt der Sicherung ersetzen? Die {{settings}} abweichenden Einstellungen und die Überprüfung der {{sessions}} schon vorhandenen Sitzungen werden ersetzt, und das Ersetzte geht verloren.",
+    "confirm_replace": "Das, was schon hier ist, durch den Inhalt der Sicherung ersetzen?\n\nAbweichende Einstellungen: {{settings}}.\nSchon vorhandene Sitzungen: {{sessions}} (die geöffnete und die eines anderen Datensatzes bleiben unverändert).\n\nWas ersetzt wird, geht verloren.",
     "unsaved": "Du hast ungespeicherte Änderungen in den Einstellungen. Speichere sie zuerst: Beim Wiederherstellen gingen sie verloren.",
     "restore_button": "Wiederherstellen",
     "restoring": "Wird wiederhergestellt…",
@@ -826,8 +826,15 @@
     "state_new": "neu",
     "state_same": "gleich",
     "state_different": "abweichend",
-    "done_ignored": "{{count}} nicht verwendbare wurden ignoriert",
+    "done_ignored": "Ignoriert, weil nicht verwendbar: {{count}}",
     "invalid": "eine Sitzung der Sicherung kann nicht wiederhergestellt werden",
-    "invalid_alert": "Eine Sitzung dieser Sicherung ist beschädigt oder keine, die die Anwendung öffnen kann; die Sicherung kann daher nicht wiederhergestellt werden."
+    "invalid_alert": "Eine Sitzung dieser Sicherung ist beschädigt oder keine, die die Anwendung öffnen kann; die Sicherung kann daher nicht wiederhergestellt werden.",
+    "left_out_title": "Nicht in dieser Sicherung: {{count}}",
+    "left_out_list": "Ausgelassene Sitzungen",
+    "left_out_hint": "Eine Sicherung enthält nur, was diese Anwendung wieder einspielen kann. Sichere diese Sitzungen anders (zum Beispiel durch Export), bevor du dich darauf verlässt.",
+    "reason_unreadable": "sie konnte nicht gelesen werden",
+    "reason_too_large": "ihre Überprüfung ist größer, als eine Sicherung fasst",
+    "reason_too_many": "eine Sicherung enthält höchstens 200 Sitzungen",
+    "reason_not_restorable": "die Anwendung könnte sie nicht wieder öffnen"
   }
 }

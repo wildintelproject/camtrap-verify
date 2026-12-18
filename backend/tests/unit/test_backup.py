@@ -689,3 +689,100 @@ def test_a_session_with_a_member_packed_another_way_and_damaged_is_found_before_
     answer = client.post("/api/backup/restore", json={"zip_path": str(path)})
     assert answer.status_code == 400 and "fox" in answer.json()["detail"]
     assert client.get("/api/preferences").json()["trapper_user"] == "" and not (settings.default_output_dir / "fox").exists()
+
+
+# ── What the third round found ───────────────────────────────────────────────
+
+def left_out_of(content: bytes) -> list[dict]:
+    return json.loads(zipfile.ZipFile(io.BytesIO(content)).read("manifest.json")).get("left_out", [])
+
+
+def test_a_session_left_out_of_a_backup_is_said_with_its_reason_before_and_in_the_file(client, camtrap_dir, tmp_path, monkeypatch):
+    from camtrap_verify.modules.backup.application import use_cases
+    from camtrap_verify.modules.sessions.infrastructure import folders
+    a_session(client, camtrap_dir, tmp_path)
+    nothing = client.get("/api/backup/plan", params={"sessions": True}).json()
+    assert len(nothing["sessions"]) == 1 and nothing["left_out"] == []
+    assert client.get("/api/backup/plan").json() == {"sessions": [], "left_out": []}                    # no sessions asked: none to leave out
+    assert left_out_of(client.get("/api/backup", params={"sessions": True}).content) == []              # the file says nothing when nothing is missing
+    folder = nothing["sessions"][0]["folder"]
+
+    for patched, reason in ((("MAX_SESSION_BYTES", 10), "too_large"), (("MAX_SESSIONS", 0), "too_many")):
+        with monkeypatch.context() as patch:
+            patch.setattr(use_cases, *patched)
+            plan = client.get("/api/backup/plan", params={"sessions": True}).json()
+            assert plan["sessions"] == [] and plan["left_out"] == [{"folder": folder, "reason": reason}]
+            assert left_out_of(client.get("/api/backup", params={"sessions": True}).content) == [{"folder": folder, "reason": reason}]
+    with monkeypatch.context() as patch:
+        patch.setattr(folders, "export_zip", lambda sd: (_ for _ in ()).throw(OSError("unreadable")))
+        assert client.get("/api/backup/plan", params={"sessions": True}).json()["left_out"] == [{"folder": folder, "reason": "unreadable"}]
+    session_dir = Path(client.get("/api/session/recent").json()[0]["session_dir"])
+    (session_dir / "candidate_manifest.csv").write_text("a,b\n1,2\n")
+    assert client.get("/api/backup/plan", params={"sessions": True}).json()["left_out"] == [{"folder": folder, "reason": "not_restorable"}]
+
+
+@pytest.mark.parametrize("config", [
+    {"session_name": {"a": 1}}, {"session_name": ["Fox"]}, {"target_species": "Vulpes"}, {"target_species": None}, {"target_species": [1]},
+    {"study_start": {"x": 1}}, {"study_end": [1]}, {"session_name": True}])
+def test_a_session_the_list_of_recent_sessions_could_not_show_is_not_restored(client, tmp_path, config):
+    path = backup_file(tmp_path, sessions={"fox": session_zip(config)})
+    assert client.post("/api/backup/read", json={"zip_path": str(path)}).json()["sessions"][0]["invalid"] is True
+    assert client.post("/api/backup/restore", json={"zip_path": str(path)}).status_code == 400
+    assert client.get("/api/session/recent").status_code == 200 and not (settings.default_output_dir / "fox").exists()
+
+
+def test_a_session_with_values_the_list_shows_is_restored_and_listed(client, tmp_path):
+    config = {"session_name": "Foxes", "target_species": ["Vulpes vulpes"], "study_start": "2025-11-01", "study_end": 20251110}
+    path = backup_file(tmp_path, sessions={"fox": session_zip(config)})
+    assert client.post("/api/backup/restore", json={"zip_path": str(path)}).status_code == 200
+    assert [e["session_name"] for e in client.get("/api/session/recent").json()] == ["Foxes"]
+
+
+def test_what_the_settings_hold_is_what_a_backup_can_hold(client, tmp_path):
+    from camtrap_verify.modules.preferences.application.use_cases import MAX_TEXT, MAX_URL
+    assert client.post("/api/preferences", json={"trapper_url": "https://t.example/" + "a" * MAX_URL}).status_code == 422
+    assert client.post("/api/preferences", json={"trapper_user": "u" * (MAX_TEXT + 1)}).status_code == 422
+    assert client.post("/api/preferences", json={"trapper_url": "https://t.example/" + "a" * 100, "trapper_user": "u" * MAX_TEXT}).status_code == 200
+    path = backup_file(tmp_path, settings_={"trapper_url": "https://t.example/" + "a" * (MAX_URL + 1), "trapper_user": "ok"})
+    read = client.post("/api/backup/read", json={"zip_path": str(path)}).json()["settings"]
+    assert counts(read) == {"new": 0, "same": 0, "different": 1, "ignored": 1}                          # the user differs from the one saved; the URL is ignored
+    made_ = made(client, tmp_path, sessions=False)
+    assert client.post("/api/backup/read", json={"zip_path": str(made_)}).status_code == 200            # what is made can be read
+
+
+def test_two_decision_files_that_differ_only_in_case_are_refused(client, tmp_path):
+    path = backup_file(tmp_path, sessions={"fox": session_zip(extra={"decisions/a.csv": "x\n1\n", "decisions/A.CSV": "y\n2\n"})})
+    answer = client.post("/api/backup/restore", json={"zip_path": str(path)})
+    assert answer.status_code == 400 and not (settings.default_output_dir / "fox").exists()
+
+
+def test_a_zip_with_a_crowd_of_entries_nobody_asked_for_is_refused(client, tmp_path, monkeypatch):
+    from camtrap_verify.modules.sessions.infrastructure import transfer
+    crowd = io.BytesIO()
+    with zipfile.ZipFile(crowd, "w") as zf:
+        zf.writestr("config.json", "{}")
+        zf.writestr("candidate_manifest.csv", manifest_of())
+        for i in range(30):
+            zf.writestr(f"unknown/{i}.txt", "")                                                           # ignored one by one, but they are read whole
+    with monkeypatch.context() as patch:
+        patch.setattr(transfer, "MAX_ENTRIES", 10)
+        path = backup_file(tmp_path, sessions={"fox": crowd.getvalue()})
+        assert client.post("/api/backup/restore", json={"zip_path": str(path)}).status_code == 400
+    outer = tmp_path / "outer.zip"
+    with zipfile.ZipFile(outer, "w") as zf:
+        zf.writestr("manifest.json", json.dumps({"format": "camtrap-verify-backup", "version": 1, "sessions": []}))
+        zf.writestr("settings.json", "{}")
+        for i in range(202):
+            zf.writestr(f"unknown/{i}.txt", "")
+    assert client.post("/api/backup/read", json={"zip_path": str(outer)}).status_code == 400
+
+
+def test_a_folder_with_a_config_that_cannot_be_read_is_not_taken_for_a_session(client, tmp_path):
+    folder = settings.default_output_dir / "fox"
+    folder.mkdir(parents=True)
+    (folder / "config.json").write_text("{not json")
+    (folder / "rejected_media.json").write_text('["mine"]')
+    path = backup_file(tmp_path, sessions={"fox": session_zip()})
+    assert client.post("/api/backup/read", json={"zip_path": str(path)}).json()["sessions"][0]["blocked"] is True
+    done = client.post("/api/backup/restore", json={"zip_path": str(path), "replace": True}).json()
+    assert done["sessions"]["replaced"] == 0 and (folder / "rejected_media.json").read_text() == '["mine"]'

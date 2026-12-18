@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backup/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Backup
+         * @description What a backup made now would hold of the sessions and what it would leave out, and why. Nothing is written.
+         */
+        get: operations["plan_backup_api_backup_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backup/read": {
         parameters: {
             query?: never;
@@ -1223,6 +1243,15 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** BackupPlanAnswer */
+        BackupPlanAnswer: {
+            /** Left Out */
+            left_out: components["schemas"]["LeftOutAnswer"][];
+            /** Sessions */
+            sessions: components["schemas"]["PlannedSessionAnswer"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** BackupSessionAnswer */
         BackupSessionAnswer: {
             /** Blocked */
@@ -1702,6 +1731,15 @@ export interface components {
             /** Date Start */
             date_start?: string | null;
         };
+        /** LeftOutAnswer */
+        LeftOutAnswer: {
+            /** Folder */
+            folder: string;
+            /** Reason */
+            reason: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** LoadSessionRequest */
         LoadSessionRequest: {
             /** Session Dir */
@@ -1810,6 +1848,15 @@ export interface components {
             rejected: number;
             /** Success */
             success: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PlannedSessionAnswer */
+        PlannedSessionAnswer: {
+            /** Folder */
+            folder: string;
+            /** Session Name */
+            session_name: string | number | null;
         } & {
             [key: string]: unknown;
         };
@@ -2617,6 +2664,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_backup_api_backup_plan_get: {
+        parameters: {
+            query?: {
+                sessions?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupPlanAnswer"];
                 };
             };
             /** @description Validation Error */

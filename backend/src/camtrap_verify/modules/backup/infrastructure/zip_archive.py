@@ -32,6 +32,8 @@ class ZipBackupArchive(BackupArchive):
     def read(self, zip_path: str) -> Backup:
         with self._open(zip_path) as zf:
             infos = zf.infolist()
+            if len(infos) > MAX_SESSIONS + 2:                                    # the manifest, the settings and the sessions
+                raise AppError(400, "La copia tiene demasiados archivos.")
             names = [info.filename for info in infos]
             if len(set(names)) != len(names):
                 raise AppError(400, "La copia tiene dos archivos con el mismo nombre.")

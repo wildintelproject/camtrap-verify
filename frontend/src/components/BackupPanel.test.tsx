@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import i18n from '../i18n'
 
 const api = vi.hoisted(() => ({
-  readBackup: vi.fn(), restoreBackup: vi.fn(), backupUrl: (withSessions: boolean) => `/api/backup?sessions=${withSessions}`,
+  backupPlan: vi.fn(), readBackup: vi.fn(), restoreBackup: vi.fn(), backupUrl: (withSessions: boolean) => `/api/backup?sessions=${withSessions}`,
 }))
 vi.mock('../api', () => ({ api }))
 vi.mock('./DirectoryPicker', () => ({
@@ -35,6 +35,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
   api.readBackup.mockResolvedValue(contents)
   api.restoreBackup.mockResolvedValue(restored)
+  api.backupPlan.mockResolvedValue({ sessions: [{ folder: 'a', session_name: 'A' }], left_out: [] })
 })
 
 function renderPanel(disabled = false, onRestored = vi.fn().mockResolvedValue(undefined), onBusy = vi.fn()) {
@@ -74,7 +75,7 @@ describe('restoring a backup', () => {
     expect(await screen.findByText(/Made on/)).toHaveTextContent('by version 1.4.0')
     expect(api.readBackup).toHaveBeenCalledWith('/a.zip')
     expect(screen.getByText(/Settings: 2 new, 1 the same as yours, 3 different/)).toBeInTheDocument()
-    expect(screen.getByText(/1 that cannot be used are ignored/)).toBeInTheDocument()
+    expect(screen.getByText(/Ignored, because they cannot be used: 1/)).toBeInTheDocument()
     expect(screen.getByText(/Sessions \(3\)/)).toBeInTheDocument()
     expect(screen.getByText(/Foxes/).closest('li')).toHaveTextContent('already here')
     expect(screen.getByText('2026-12-02_090000').closest('li')).toHaveTextContent('not here')
@@ -110,7 +111,7 @@ describe('restoring a backup', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Restore' }))
     await waitFor(() => expect(api.restoreBackup).toHaveBeenCalledWith('/a.zip', false))
     expect(await screen.findByText('Restored')).toBeInTheDocument()
-    expect(screen.getByText('Settings: 2 added, 0 replaced, 4 left as they were · 1 that cannot be used were ignored')).toBeInTheDocument()
+    expect(screen.getByText('Settings: 2 added, 0 replaced, 4 left as they were · Ignored, because they cannot be used: 1')).toBeInTheDocument()
     expect(screen.getByText('Sessions: 1 added, 0 replaced, 1 left as they were')).toBeInTheDocument()
     expect(onRestored).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull()                 // done: nothing to restore twice by accident
@@ -123,7 +124,7 @@ describe('restoring a backup', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Replace what is already here too' }))
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
     expect(confirm).toHaveBeenCalledTimes(1)
-    expect(confirm.mock.calls[0][0]).toMatch(/3 settings that differ and the review of the 1 sessions already here/)      // what is lost is said, with its size
+    expect(confirm.mock.calls[0][0]).toMatch(/Settings that differ: 3\.\nSessions already here: 1 \(the one that is open/)      // what is lost is said, with its size
     expect(api.restoreBackup).not.toHaveBeenCalled()
     confirm.mockReturnValue(true)
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
@@ -224,5 +225,33 @@ describe('restoring a backup', () => {
     await userEvent.click(screen.getByRole('radio', { name: /Restore a backup/ }))
     expect(screen.queryByText(/Made on/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull()
+  })
+
+  it('says which sessions a backup would leave out, and why, before it is downloaded', async () => {
+    api.backupPlan.mockResolvedValue({ sessions: [], left_out: [
+      { folder: '2026-12-01_090000', reason: 'too_large' }, { folder: '2026-12-02_090000', reason: 'not_restorable' },
+      { folder: '2026-12-03_090000', reason: 'unreadable' }] })
+    renderPanel()
+    expect(screen.queryByRole('list', { name: 'Sessions left out' })).toBeNull()                          // nothing is asked of the sessions yet
+    expect(api.backupPlan).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Include the review of the recent sessions' }))
+    const list = await screen.findByRole('list', { name: 'Sessions left out' })
+    expect(list).toHaveTextContent('2026-12-01_090000: its review is larger than a backup holds')
+    expect(list).toHaveTextContent('2026-12-02_090000: the application could not open it again')
+    expect(list).toHaveTextContent('2026-12-03_090000: it could not be read')
+    expect(screen.getByRole('alert')).toHaveTextContent('Left out of this backup: 3')
+    expect(screen.getByRole('link', { name: 'Download backup' })).toBeInTheDocument()                    // the backup can still be made
+  })
+
+  it('says nothing about left-out sessions when none is, or when the plan cannot be read', async () => {
+    renderPanel()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Include the review of the recent sessions' }))
+    await waitFor(() => expect(api.backupPlan).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('alert')).toBeNull()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Include the review of the recent sessions' }))     // off: no plan, no warning
+    api.backupPlan.mockRejectedValue(new Error('no backend'))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Include the review of the recent sessions' }))
+    await waitFor(() => expect(api.backupPlan).toHaveBeenCalledTimes(2))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

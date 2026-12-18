@@ -4,7 +4,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from camtrap_verify.modules.backup.domain.ports import BackupArchive, BackupService
-from camtrap_verify.modules.backup.domain.records import FORMAT, MAX_BYTES, MAX_JSON_BYTES, MAX_SESSION_BYTES, MAX_SESSIONS, VERSION
+from camtrap_verify.modules.backup.domain.records import FORMAT, MAX_BYTES, MAX_JSON_BYTES, MAX_SESSION_BYTES, MAX_SESSIONS, VERSION, LeftOut
 from camtrap_verify.modules.preferences.domain.ports import PreferencesService
 from camtrap_verify.modules.sessions.domain.ports import SessionArchive, SessionService
 from camtrap_verify.shared.errors import AppError
@@ -22,15 +22,30 @@ class BackupUseCases(BackupService):
 
     def make(self, with_sessions: bool) -> tuple[str, bytes]:
         now = datetime.now()
-        archives = self._restorable_only(self._sessions.export_recent()) if with_sessions else []
-        manifest = {
+        archives, left_out = self._gather(with_sessions)
+        manifest: dict = {
             "format": FORMAT, "version": VERSION, "app": "camtrap-verify", "app_version": self._version(),
             "created_at": now.isoformat(timespec="seconds"),
             "sessions": [{"folder": a.folder, "session_name": a.session_name} for a in archives],
         }
+        if left_out:
+            manifest["left_out"] = [{"folder": x.folder, "reason": x.reason} for x in left_out]       # the file says it too
         data = self._archive.write(manifest, self._preferences.portable(), archives)
-        logger.info("Backup made: %d sessions", len(archives))
+        logger.info("Backup made: %d sessions, %d left out", len(archives), len(left_out))
         return f"camtrap-verify-backup-{now:%Y%m%d-%H%M%S}.zip", data
+
+    def plan(self, with_sessions: bool) -> dict:
+        archives, left_out = self._gather(with_sessions)
+        return {"sessions": [{"folder": a.folder, "session_name": a.session_name} for a in archives],
+                "left_out": [{"folder": x.folder, "reason": x.reason} for x in left_out]}
+
+    def _gather(self, with_sessions: bool) -> tuple[list[SessionArchive], list[LeftOut]]:
+        """The sessions a backup holds and the ones it leaves out, with the reason of each."""
+        if not with_sessions:
+            return [], []
+        export = self._sessions.export_recent()
+        kept, refused = self._restorable_only(export.archives)
+        return kept, [LeftOut(x.folder, x.reason) for x in export.left_out] + refused
 
     def read(self, zip_path: str) -> dict:
         backup = self._archive.read(zip_path)
@@ -42,18 +57,26 @@ class BackupUseCases(BackupService):
                          for s in backup.sessions for state in [self._sessions.session_folder_state(s.folder)]],
         }
 
-    def _restorable_only(self, archives: list[SessionArchive]) -> list[SessionArchive]:
+    def _restorable_only(self, archives: list[SessionArchive]) -> tuple[list[SessionArchive], list[LeftOut]]:
         """A backup is a promise that it can be put back, here or on another computer: a session this app would refuse to restore (it
-        cannot be opened, or it is larger than a restore reads) is left out, as one that cannot be read is, and the log says it."""
+        cannot be opened, or it is larger than a backup holds) is left out, as one that cannot be read is, and the reason is kept."""
         kept: list[SessionArchive] = []
+        refused: list[LeftOut] = []
         room = MAX_BYTES - 2 * MAX_JSON_BYTES              # what the sessions of a backup may add up to
         for archive in archives:
-            if len(archive.data) > MAX_SESSION_BYTES or len(archive.data) > room or len(kept) >= MAX_SESSIONS or not self._restorable(archive.data):
-                logger.warning("A session left out of the backup, a restore would not take it: %s", archive.folder)
+            if len(archive.data) > MAX_SESSION_BYTES or len(archive.data) > room:
+                reason = "too_large"
+            elif len(kept) >= MAX_SESSIONS:
+                reason = "too_many"
+            elif not self._restorable(archive.data):
+                reason = "not_restorable"
+            else:
+                room -= len(archive.data)
+                kept.append(archive)
                 continue
-            room -= len(archive.data)
-            kept.append(archive)
-        return kept
+            logger.warning("A session left out of the backup, a restore would not take it (%s): %s", reason, archive.folder)
+            refused.append(LeftOut(archive.folder, reason))
+        return kept, refused
 
     def _restorable(self, data: bytes) -> bool:
         try:

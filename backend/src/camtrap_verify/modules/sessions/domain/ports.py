@@ -19,6 +19,20 @@ class SessionArchive:
     data: bytes
 
 
+@dataclass(frozen=True)
+class SessionLeftOut:
+    """A session of the recent list that is not in an export, and why (``unreadable``)."""
+    folder: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class SessionExport:
+    """The sessions of the recent list, zipped, and the ones that could not be."""
+    archives: list[SessionArchive]
+    left_out: list[SessionLeftOut]
+
+
 @dataclass
 class Photo:
     """A photo to serve: its file, or the bytes made from it."""
@@ -180,9 +194,9 @@ class SessionService(ABC):
         """Extract an exported session into a new folder and open it."""
 
     @abstractmethod
-    def export_recent(self) -> list[SessionArchive]:
+    def export_recent(self) -> SessionExport:
         """The review state of every session of the recent list, each zipped as ``export_zip`` does; a folder name that two
-        sessions share gets a number. A session that cannot be read is left out (and logged)."""
+        sessions share gets a number. A session that cannot be read is left out, logged and said in ``left_out``."""
 
     @abstractmethod
     def check_zip(self, data: bytes) -> None:

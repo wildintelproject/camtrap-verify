@@ -1,7 +1,7 @@
 """What the backup routes are asked and answer."""
 from pydantic import BaseModel
 
-from camtrap_verify.shared.answers import Answer
+from camtrap_verify.shared.answers import Answer, Scalar
 
 
 class BackupFileRequest(BaseModel):
@@ -40,6 +40,21 @@ class BackupSessionAnswer(Answer):
     exists: bool
     blocked: bool                    # a folder of that name is there and is not a session: it is not touched
     invalid: bool                    # the session in the backup cannot be restored: the backup cannot
+
+
+class PlannedSessionAnswer(Answer):
+    folder: str
+    session_name: Scalar
+
+
+class LeftOutAnswer(Answer):
+    folder: str
+    reason: str                      # unreadable, too_large, too_many or not_restorable
+
+
+class BackupPlanAnswer(Answer):
+    sessions: list[PlannedSessionAnswer]
+    left_out: list[LeftOutAnswer]
 
 
 class BackupContentsAnswer(Answer):

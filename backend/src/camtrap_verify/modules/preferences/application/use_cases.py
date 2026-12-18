@@ -38,6 +38,7 @@ RANGES = {
     "min_score": (0.0, 1.0), "review_idle_seconds": (10, 3600),
 }
 MAX_TEXT = 120
+MAX_URL = 2048                  # a URL is not longer; and a backup of the settings must be able to hold what they hold
 
 
 def _kind_fits(key: str, value: object) -> bool:
@@ -59,6 +60,10 @@ def _without_login(url):
 
 def _valid(key: str, value: object) -> bool:
     if not _kind_fits(key, value):
+        return False
+    if key == "trapper_url" and len(value) > MAX_URL:        # type: ignore[arg-type]
+        return False
+    if key == "trapper_user" and len(value) > MAX_TEXT:      # type: ignore[arg-type]
         return False
     if key == "trapper_url":
         try:
@@ -105,6 +110,10 @@ class PreferencesUseCases(PreferencesService):
                 raise AppError(422, f"The preference {key} must be one of {', '.join(CHOICES[key])}")
             if key in RANGES and not RANGES[key][0] <= value <= RANGES[key][1]:
                 raise AppError(422, f"The preference {key} must be between {RANGES[key][0]} and {RANGES[key][1]}")
+            if key == "trapper_url" and len(value.strip()) > MAX_URL:
+                raise AppError(422, f"The Trapper URL must have at most {MAX_URL} characters")
+            if key == "trapper_user" and len(value.strip()) > MAX_TEXT:
+                raise AppError(422, f"The preference {key} must have at most {MAX_TEXT} characters")
             if key == "trapper_url":
                 try:
                     clean = _without_login(value.strip())

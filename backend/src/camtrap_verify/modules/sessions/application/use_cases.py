@@ -11,7 +11,7 @@ import pandas as pd
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
 from camtrap_verify.modules.media.domain.paths import is_remote_path
 from camtrap_verify.modules.media.domain.ports import MediaService
-from camtrap_verify.modules.sessions.domain.ports import SessionArchive, SessionService, SessionStore
+from camtrap_verify.modules.sessions.domain.ports import SessionArchive, SessionExport, SessionLeftOut, SessionService, SessionStore
 from camtrap_verify.modules.sessions.domain.records import (
     DEFAULT_CLASSIFIED_BY,
     MAX_RECENT_SESSIONS,
@@ -367,8 +367,9 @@ class SessionUseCases(SessionService):
 
     # ── Backup ────────────────────────────────────────────────────────────
 
-    def export_recent(self) -> list[SessionArchive]:
+    def export_recent(self) -> SessionExport:
         archives: list[SessionArchive] = []
+        left_out: list[SessionLeftOut] = []
         taken: set[str] = set()
         for entry in self.recent():
             session_dir = Path(entry["session_dir"])
@@ -377,10 +378,11 @@ class SessionUseCases(SessionService):
                 data = self._store.export_zip(session_dir)
             except (AppError, OSError):
                 logger.warning("A session left out of the backup, it cannot be read: %s", session_dir, exc_info=True)
+                left_out.append(SessionLeftOut(folder, "unreadable"))
                 continue
             taken.add(folder.lower())
             archives.append(SessionArchive(folder, entry["session_name"], data))
-        return archives
+        return SessionExport(archives, left_out)
 
     @staticmethod
     def _unused(name: str, taken: set[str]) -> str:

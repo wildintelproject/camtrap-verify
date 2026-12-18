@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type BackupContents, type Restoration } from '../api'
+import { api, type BackupContents, type BackupPlan, type Restoration } from '../api'
 import DirectoryPicker from './DirectoryPicker'
 import { btnPrimary, CheckOption, GroupCard, hintClass, outlineBtn, RadioCards } from './SettingsParts'
 
@@ -21,8 +21,17 @@ export default function BackupPanel({ disabled, onRestored, onBusy }: { disabled
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<Restoration | null>(null)
+  const [plan, setPlan] = useState<BackupPlan | null>(null)    // what the backup would leave out of the sessions, said before it is downloaded
   const attempt = useRef(0)       // a file chosen while another is being read: only the last one is shown
   const submitting = useRef(false)    // a second click before the page has drawn that it is busy
+
+  useEffect(() => {
+    setPlan(null)
+    if (mode !== 'make' || !withSessions) return
+    let current = true
+    api.backupPlan(true).then((p) => { if (current) setPlan(p) }).catch(() => { if (current) setPlan(null) })
+    return () => { current = false }
+  }, [mode, withSessions])
 
   function changeMode(next: Mode) {
     attempt.current += 1
@@ -86,6 +95,17 @@ export default function BackupPanel({ disabled, onRestored, onBusy }: { disabled
               {withSessions && <li>{t('backup.holds_sessions')}</li>}
             </ul>
           </div>
+          {plan && plan.left_out.length > 0 && (
+            <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/40 p-3 text-sm text-amber-900 dark:text-amber-200">
+              <p className="font-semibold">{t('backup.left_out_title', { count: plan.left_out.length })}</p>
+              <ul aria-label={t('backup.left_out_list')} className="list-disc pl-5 mt-1 space-y-0.5">
+                {plan.left_out.map((x) => (
+                  <li key={x.folder}><span className="font-mono">{x.folder}</span>: {t(`backup.reason_${x.reason}`)}</li>
+                ))}
+              </ul>
+              <p className={`${hintClass} mt-1`}>{t('backup.left_out_hint')}</p>
+            </div>
+          )}
           {disabled && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{t('backup.unsaved_make')}</p>}
           <div>
             <a className={`${btnPrimary} inline-block`} href={api.backupUrl(withSessions)} download>{t('backup.download')}</a>

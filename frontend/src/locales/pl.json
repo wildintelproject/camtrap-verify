@@ -815,13 +815,13 @@
     "by_version": "w wersji {{version}}",
     "holds": "Zawiera:",
     "settings_line": "Ustawienia: {{new}} nowych, {{same}} takich samych jak twoje, {{different}} innych",
-    "settings_ignored": "{{count}} nieużytecznych jest pomijanych",
+    "settings_ignored": "Pominięte, bo nie nadają się do użycia: {{count}}",
     "sessions_line": "Sesje ({{count}})",
     "exists": "już tu jest",
     "new": "nie ma tu",
     "replace": "Zastąp także to, co już tu jest",
     "replace_hint": "Wyłączone: dodawane jest tylko to, czego brakuje. Włączone: kopia wygrywa. Z sesji zastępowany jest tylko jej przegląd (folder, zdjęcia i miejsce jej danych na tym komputerze zostają); sesja innego zbioru danych, otwarta sesja i folder, który nie jest sesją, nie są zastępowane nigdy.",
-    "confirm_replace": "Zastąpić to, co już tu jest, zawartością kopii? Zostanie zastąpionych {{settings}} różniących się ustawień i przegląd {{sessions}} istniejących już sesji, a to, co zostanie zastąpione, przepadnie.",
+    "confirm_replace": "Zastąpić to, co już tu jest, zawartością kopii?\n\nRóżniące się ustawienia: {{settings}}.\nSesje już tu obecne: {{sessions}} (otwarta i te z innego zbioru danych zostają bez zmian).\n\nTo, co zostanie zastąpione, przepadnie.",
     "unsaved": "Masz niezapisane zmiany w ustawieniach. Najpierw je zapisz: przywrócenie by je utraciło.",
     "restore_button": "Przywróć",
     "restoring": "Przywracanie…",
@@ -836,8 +836,15 @@
     "state_new": "nowe",
     "state_same": "takie samo",
     "state_different": "inne",
-    "done_ignored": "pominięto {{count}} nieużytecznych",
+    "done_ignored": "Pominięte, bo nie nadają się do użycia: {{count}}",
     "invalid": "sesji z kopii nie można przywrócić",
-    "invalid_alert": "Sesja z tej kopii jest uszkodzona lub nie jest taką, jaką aplikacja potrafi otworzyć, więc kopii nie można przywrócić."
+    "invalid_alert": "Sesja z tej kopii jest uszkodzona lub nie jest taką, jaką aplikacja potrafi otworzyć, więc kopii nie można przywrócić.",
+    "left_out_title": "Poza tą kopią: {{count}}",
+    "left_out_list": "Pominięte sesje",
+    "left_out_hint": "Kopia zawiera tylko to, co ta aplikacja potrafi przywrócić. Zachowaj te sesje inaczej (na przykład eksportując każdą), zanim na niej polegasz.",
+    "reason_unreadable": "nie udało się jej odczytać",
+    "reason_too_large": "jej przegląd jest większy, niż mieści kopia",
+    "reason_too_many": "kopia mieści co najwyżej 200 sesji",
+    "reason_not_restorable": "aplikacja nie mogłaby jej ponownie otworzyć"
   }
 }

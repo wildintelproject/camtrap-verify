@@ -22,7 +22,13 @@ class BackupService(ABC):
     @abstractmethod
     def make(self, with_sessions: bool) -> tuple[str, bytes]:
         """File name and contents of a backup of the settings that mean the same on another computer and, when ``with_sessions``,
-        of the review state of the sessions of the recent list. Never a folder of this computer, a password or a photo."""
+        of the review state of the sessions of the recent list (a session that cannot be read, or that a restore would refuse, is left out and the
+        manifest says it in ``left_out``). Never a folder of this computer, a password or a photo."""
+
+    @abstractmethod
+    def plan(self, with_sessions: bool) -> Document:
+        """What ``make`` would hold of the sessions (``sessions``: folder and name) and what it would leave out and why (``left_out``:
+        folder and reason), so that the user knows before downloading. Nothing is written."""
 
     @abstractmethod
     def read(self, zip_path: str) -> Document:

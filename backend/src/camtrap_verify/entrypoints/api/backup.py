@@ -4,7 +4,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 
 from camtrap_verify.modules.backup.domain.ports import BackupService
 from camtrap_verify.modules.backup.infrastructure.api_schemas import (
-    BackupContentsAnswer, BackupFileRequest, RestorationAnswer, RestoreBackupRequest,
+    BackupContentsAnswer, BackupFileRequest, BackupPlanAnswer, RestorationAnswer, RestoreBackupRequest,
 )
 
 from camtrap_verify.shared.infrastructure import logging_setup
@@ -17,6 +17,12 @@ def make_backup(backup: FromDishka[BackupService], sessions: bool = False) -> Re
     """Download a backup: the settings and, with ``sessions``, the review state of the recent sessions."""
     name, content = backup.make(sessions)
     return Response(content, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@router.get("/plan", response_model=BackupPlanAnswer)
+def plan_backup(backup: FromDishka[BackupService], sessions: bool = False) -> dict:
+    """What a backup made now would hold of the sessions and what it would leave out, and why. Nothing is written."""
+    return backup.plan(sessions)
 
 
 @router.post("/read", response_model=BackupContentsAnswer, response_model_exclude_unset=True)
