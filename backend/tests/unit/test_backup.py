@@ -592,3 +592,100 @@ def test_a_file_that_grows_after_it_was_looked_at_is_not_read_beyond_the_limit(c
     assert path.stat().st_size > 2000
     answer = client.post("/api/backup/read", json={"zip_path": str(path)})
     assert answer.status_code == 400 and "demasiado grande" in answer.json()["detail"]
+
+
+# ── What CodeRabbit found ────────────────────────────────────────────────────
+
+def _zip_with(method, name="settings.json", body=b'{"trapper_user": "me"}' * 50, damage=True) -> bytes:
+    """A backup whose ``name`` is packed with ``method`` and, if asked, has a byte of that packed data changed."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("manifest.json", json.dumps({"format": "camtrap-verify-backup", "version": 1, "sessions": []}))
+        zf.writestr(zipfile.ZipInfo(name), body, compress_type=method)
+    raw = bytearray(buffer.getvalue())
+    if damage:
+        start = raw.index(name.encode()) + len(name)
+        for at in range(start + 4, start + 12):                       # inside the packed data, after the header of the member
+            raw[at] ^= 0xFF
+    return bytes(raw)
+
+
+@pytest.mark.parametrize("method", [zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA, zipfile.ZIP_DEFLATED])
+def test_a_member_packed_another_way_and_damaged_is_a_400_never_a_500(client, tmp_path, method):
+    path = tmp_path / "other.zip"
+    path.write_bytes(_zip_with(method))
+    for route in ("read", "restore"):
+        assert client.post(f"/api/backup/{route}", json={"zip_path": str(path)}).status_code == 400
+
+
+def test_a_file_name_that_is_not_utf8_is_a_400_in_a_backup_and_in_a_session(client, tmp_path):
+    def spoiled(inner: bytes) -> bytes:
+        raw = bytearray(inner)
+        marker = "é".encode()
+        while marker in raw:                                          # local header and central directory: the same length
+            at = raw.index(marker)
+            raw[at:at + 2] = b"\xff\xfe"
+        return bytes(raw)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("manifest.json", json.dumps({"format": "camtrap-verify-backup", "version": 1, "sessions": []}))
+        zf.writestr("settings.json", "{}")
+        zf.writestr("é.txt", "x")                                     # the UTF-8 flag is set for a name like this
+    path = tmp_path / "name.zip"
+    path.write_bytes(spoiled(buffer.getvalue()))
+    assert client.post("/api/backup/read", json={"zip_path": str(path)}).status_code == 400
+    inner = io.BytesIO()
+    with zipfile.ZipFile(inner, "w") as zf:
+        zf.writestr("config.json", "{}")
+        zf.writestr("candidate_manifest.csv", manifest_of())
+        zf.writestr("é.txt", "x")
+    path = backup_file(tmp_path, sessions={"fox": spoiled(inner.getvalue())}, name="inner.zip")
+    assert client.post("/api/backup/restore", json={"zip_path": str(path)}).status_code == 400
+    assert not (settings.default_output_dir / "fox").exists()
+
+
+def folders_of(content: bytes) -> list[str]:
+    return [s["folder"] for s in json.loads(zipfile.ZipFile(io.BytesIO(content)).read("manifest.json"))["sessions"]]
+
+
+def test_a_backup_is_made_only_of_what_this_app_would_restore(client, camtrap_dir, tmp_path, monkeypatch):
+    from camtrap_verify.modules.backup.application import use_cases
+    a_session(client, camtrap_dir, tmp_path)
+    assert len(folders_of(client.get("/api/backup", params={"sessions": True}).content)) == 1
+
+    with monkeypatch.context() as patch:                                          # only what is patched here is undone
+        patch.setattr(use_cases, "MAX_SESSION_BYTES", 10)                         # larger than a restore reads
+        answer = client.get("/api/backup", params={"sessions": True})
+        assert answer.status_code == 200 and folders_of(answer.content) == []
+    with monkeypatch.context() as patch:
+        patch.setattr(use_cases, "MAX_SESSIONS", 0)                               # more sessions than a restore takes
+        assert folders_of(client.get("/api/backup", params={"sessions": True}).content) == []
+
+    folder = Path(client.get("/api/session/recent").json()[0]["session_dir"])
+    (folder / "candidate_manifest.csv").write_text("a,b\n1,2\n")                  # the app could not open it: the restore would refuse it
+    assert folders_of(client.get("/api/backup", params={"sessions": True}).content) == []
+
+
+def test_the_backup_that_is_made_is_one_that_restores(client, camtrap_dir, tmp_path, monkeypatch):
+    a_session(client, camtrap_dir, tmp_path)
+    path = made(client, tmp_path)
+    another_computer(monkeypatch, tmp_path)
+    done = client.post("/api/backup/restore", json={"zip_path": str(path)})
+    assert done.status_code == 200 and done.json()["sessions"]["added"] == 1
+
+
+@pytest.mark.parametrize("method", [zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA])
+def test_a_session_with_a_member_packed_another_way_and_damaged_is_found_before_anything_is_written(client, tmp_path, method):
+    packed = io.BytesIO()                                                           # a session that is fine but for one member
+    with zipfile.ZipFile(packed, "w") as out:
+        out.writestr("config.json", "{}")
+        out.writestr("candidate_manifest.csv", manifest_of())
+        out.writestr(zipfile.ZipInfo("decisions/a.csv"), b"x,y\n1,2\n" * 200, compress_type=method)
+    data = bytearray(packed.getvalue())
+    at = data.index(b"decisions/a.csv") + len(b"decisions/a.csv")
+    for i in range(at + 4, at + 12):
+        data[i] ^= 0xFF
+    path = backup_file(tmp_path, sessions={"fox": bytes(data)}, settings_={"trapper_user": "me"})
+    answer = client.post("/api/backup/restore", json={"zip_path": str(path)})
+    assert answer.status_code == 400 and "fox" in answer.json()["detail"]
+    assert client.get("/api/preferences").json()["trapper_user"] == "" and not (settings.default_output_dir / "fox").exists()

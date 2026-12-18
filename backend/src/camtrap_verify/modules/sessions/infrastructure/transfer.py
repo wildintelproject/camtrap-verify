@@ -7,6 +7,7 @@ they are regenerated from the decisions.
 import io
 import json
 import logging
+import lzma
 import os
 import re
 import shutil
@@ -38,7 +39,7 @@ MAX_CONFIG_BYTES = 2 * 1024**2                # a config is read whole
 # how the app reads the manifest of a session: a ZIP is checked with the same, so one the app could not open is never restored
 MANIFEST_OPTIONS = {"dtype": {"mediaID": str, "observationID": str}, "parse_dates": ["ts"]}
 BAD_JSON = (ValueError, RecursionError)       # a document nested deeper than the parser allows is not a config either
-BROKEN = (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read
+BROKEN = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, OSError, UnicodeDecodeError, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read: bzip2 says OSError, lzma its own, a name that is not UTF-8 says UnicodeDecodeError
 
 
 def export_zip(sd: Path) -> bytes:
@@ -132,7 +133,7 @@ def extract_zip(zip_path: str, output_dir: Path) -> Path:
         raise AppError(400, f"Archivo no encontrado: {zp}")
     try:
         zf = zipfile.ZipFile(zp)
-    except zipfile.BadZipFile:
+    except (zipfile.BadZipFile, UnicodeDecodeError):
         raise AppError(400, "El archivo no es un ZIP válido.")
     with zf:
         members = _members(zf)
@@ -159,7 +160,7 @@ def check_zip(data: bytes) -> None:
     too big, no file twice, and every file readable (a damaged one is found here, before anything is written)."""
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile:
+    except (zipfile.BadZipFile, UnicodeDecodeError):
         raise AppError(400, "El archivo no es un ZIP válido.")
     with zf:
         members = _members(zf, MAX_RESTORE_BYTES)
@@ -216,7 +217,7 @@ def restore_zip(data: bytes, dest: Path, replace: bool) -> str:
         return "kept"
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile:
+    except (zipfile.BadZipFile, UnicodeDecodeError):
         raise AppError(400, "El archivo no es un ZIP válido.")
     with zf:
         members = _members(zf, MAX_RESTORE_BYTES)

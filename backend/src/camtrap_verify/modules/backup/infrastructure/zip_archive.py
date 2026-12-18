@@ -1,24 +1,22 @@
 """The backup as a zip file, built in memory and read without extracting anything to a folder."""
 import io
 import json
+import lzma
 import zipfile
 import zlib
 from datetime import datetime
 from pathlib import Path
 
 from camtrap_verify.modules.backup.domain.ports import Backup, BackupArchive
-from camtrap_verify.modules.backup.domain.records import FORMAT, MANIFEST, SETTINGS, VERSION, BackupSession, session_entry
+from camtrap_verify.modules.backup.domain.records import (
+    FORMAT, MANIFEST, MAX_BYTES, MAX_JSON_BYTES, MAX_SESSION_BYTES, MAX_SESSIONS, SETTINGS, VERSION, BackupSession, session_entry)
 from camtrap_verify.modules.sessions.domain.ports import SessionArchive
 from camtrap_verify.modules.sessions.domain.records import is_folder_name
 from camtrap_verify.shared.documents import Document
 from camtrap_verify.shared.errors import AppError
 
-MAX_JSON_BYTES = 1024 * 1024                    # the manifest and the settings are small: more than this is not a backup
-MAX_SESSION_BYTES = 64 * 1024**2                # a session zip (the review state of a session is small)
-MAX_BYTES = 256 * 1024**2                       # the whole file, and all of it opened: it is read once into memory
-MAX_SESSIONS = 200
 MAX_TEXT = 200
-BROKEN = (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read
+BROKEN = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, OSError, UnicodeDecodeError, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read: bzip2 says OSError, lzma its own, a name that is not UTF-8 says UnicodeDecodeError
 
 
 class ZipBackupArchive(BackupArchive):
@@ -78,7 +76,7 @@ class ZipBackupArchive(BackupArchive):
             raise AppError(400, f"No se pudo leer el archivo: {exc.strerror or exc}") from None
         try:
             return zipfile.ZipFile(io.BytesIO(raw))
-        except zipfile.BadZipFile:
+        except (zipfile.BadZipFile, UnicodeDecodeError):
             raise AppError(400, "El archivo no es un ZIP válido.") from None
 
     @staticmethod
