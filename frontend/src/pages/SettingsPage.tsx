@@ -184,7 +184,7 @@ type Update = { kind: 'idle' } | { kind: 'checking' } | { kind: 'error'; message
   | { kind: 'result'; current: string; latest: string | null; available: boolean; url: string | null }
 
 /** One button that walks through the update check: "Check for updates", then (if a newer release exists) "Tap to
- * download vX", or "Tap to retry" when it could not tell. It asks only when pressed: the app works offline. */
+ * download vX", or "Tap to retry" when it could not tell (offline: the app works the same). */
 function UpdateCheckButton() {
   const { t } = useTranslation()
   const [state, setState] = useState<Update>({ kind: 'idle' })
@@ -193,6 +193,10 @@ function UpdateCheckButton() {
     setState({ kind: 'checking' })
     try {
       const v = await api.checkVersion()
+      if (v.latest === null && v.current !== 'dev') {      // the server answers 200 with no release when it could not look: that is "could not tell", not "up to date"
+        setState({ kind: 'error', message: t('settings.update_error') })
+        return
+      }
       setState({ kind: 'result', current: v.current, latest: v.latest, available: v.update_available, url: v.release_url })
     } catch (e) {
       setState({ kind: 'error', message: e instanceof Error ? e.message : t('settings.update_error') })
@@ -345,13 +349,17 @@ function ConfigsEditor({ onSwitched, onBusy, onError }: { onSwitched: () => Prom
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const creating = useRef(false)      // Enter and the button must not send the same name twice: the second would answer "already there"
   async function create() {
-    if (!adding?.name.trim()) return
+    if (!adding?.name.trim() || creating.current) return
+    creating.current = true
     try {
       setConfigs(await api.addConfig(adding.name))
       closeDialog()
     } catch (e) {
       setAdding({ ...adding, error: e instanceof Error ? e.message : t('settings.config_create_error') })
+    } finally {
+      creating.current = false
     }
   }
 
@@ -468,7 +476,11 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
     void loadLog()
     return api.getPreferences()
       .then((p) => { setSaved(p); setDraft(p); setStatus({ kind: 'idle' }); onWelcomeHiddenChange(p.show_welcome === false) })
-      .catch((e) => setStatus({ kind: 'error', message: e instanceof Error ? e.message : String(e) }))
+      .catch((e) => {
+        setSaved(null)      // when it fails after a switch, the form on the page is of the config left: it must not be saved into the new one
+        setDraft(null)
+        setStatus({ kind: 'error', message: e instanceof Error ? e.message : String(e) })
+      })
   }
 
   useEffect(() => { void reload() }, [])

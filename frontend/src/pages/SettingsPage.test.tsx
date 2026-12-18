@@ -400,6 +400,50 @@ describe('what the reviews of round 2 found', () => {
   })
 })
 
+describe('what CodeRabbit found on the pull request (#160)', () => {
+  it('says it could not tell, and offers to retry, when the server found no release to compare', async () => {
+    api.checkVersion.mockResolvedValueOnce({ current: '1.2.3', latest: null, update_available: false, release_url: null })
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Check for updates' }))
+    expect(await screen.findByText(/Could not check for updates/)).toBeInTheDocument()
+    expect(screen.queryByText(/up to date/)).toBeNull()
+  })
+
+  it('does not call a development build out of date or broken for having no release to compare', async () => {
+    api.checkVersion.mockResolvedValueOnce({ current: 'dev', latest: null, update_available: false, release_url: null })
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Check for updates' }))
+    expect(screen.queryByText(/Could not check for updates/)).toBeNull()
+  })
+
+  it('creates a config once, however many times Enter and the button are pressed', async () => {
+    let answer: (v: unknown) => void = () => {}
+    api.configs.mockResolvedValue(configs)
+    api.addConfig.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Config' }))
+    await userEvent.click(await screen.findByRole('button', { name: /New config/ }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'field{Enter}{Enter}')
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }))
+    answer([...configs, { id: 'field', name: 'field', path: '/app/configs/field.json', active: false }])
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(api.addConfig).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves nothing to save when the settings of the config switched to cannot be read', async () => {
+    api.configs.mockResolvedValue(configs)
+    api.activateConfig.mockResolvedValue([{ ...configs[0], active: false }, { ...configs[1], active: true }])
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Config' }))
+    api.getPreferences.mockRejectedValue(new Error('Cannot read the settings.'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Use lab' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot read the settings.')
+    await userEvent.click(screen.getByRole('button', { name: 'General' }))
+    expect(screen.queryByRole('textbox', { name: 'Folder for new sessions' })).toBeNull()      // the old form is gone
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  })
+})
+
 describe('the defaults', () => {
   async function openDefaults() {
     renderSettings()

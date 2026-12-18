@@ -231,6 +231,7 @@ def test_saving_the_log_level_applies_it_at_once(tmp_path, monkeypatch):
     from camtrap_verify.shared.infrastructure import logging_setup
     from camtrap_verify.web.main import app
     monkeypatch.setattr(settings, "app_dir", tmp_path / "level")
+    monkeypatch.setattr(logging_setup, "env_override", lambda: None)      # CAMTRAP_LOG_LEVEL of whoever runs the tests wins otherwise
     root = logging.getLogger()
     before = root.level
     try:
@@ -368,8 +369,10 @@ def test_a_key_that_does_not_exist_or_a_wrong_type_is_refused_over_http(tmp_path
 
 def test_activating_a_config_applies_its_log_level(tmp_path, monkeypatch):
     import logging
+    from camtrap_verify.shared.infrastructure import logging_setup
     from camtrap_verify.web.main import app
     monkeypatch.setattr(settings, "app_dir", tmp_path / "act")
+    monkeypatch.setattr(logging_setup, "env_override", lambda: None)
     root = logging.getLogger()
     before = root.level
     try:
@@ -401,3 +404,45 @@ def test_a_number_over_http_must_be_a_number(tmp_path, monkeypatch):
         assert client.post("/api/preferences", json={"min_score": bad}).status_code == 422, bad
     assert client.post("/api/preferences", json={"min_score": 1}).json()["min_score"] == 1.0
     assert client.post("/api/preferences", json={"min_score": 0.25}).json()["min_score"] == 0.25
+
+
+# ── What CodeRabbit found on the pull request (#160) ─────────────────────
+
+def test_a_url_that_is_not_one_is_refused_and_never_breaks_a_read(preferences, tmp_path):
+    for bad in ("https://alice:secret@[bad/", "https://u:p@[::1/x"):
+        with pytest.raises(AppError) as caught:
+            preferences.update({"trapper_url": bad})
+        assert caught.value.status_code == 422 and "secret" not in caught.value.detail and "valid URL" in caught.value.detail
+    (tmp_path / "app").mkdir(exist_ok=True)
+    (tmp_path / "app" / "preferences.json").write_text('{"trapper_url": "https://alice:secret@[bad/"}')
+    assert preferences.get()["trapper_url"] == ""                          # the default, not a 500
+
+
+def test_an_update_writes_in_the_config_it_read_even_if_another_is_activated_meanwhile(tmp_path):
+    store = PreferencesFile(lambda: tmp_path / "app")
+    service = PreferencesUseCases(store)
+    service.create_config("lab")
+    service.update({"trapper_user": "in-default"})
+
+    class Racing(PreferencesFile):
+        """Another instance activates `lab` right after the update has chosen the config it works on."""
+        def read(self, config_id=None):
+            answer = super().read(config_id)
+            if config_id == "default":
+                self.set_active("lab")
+            return answer
+
+    racing = PreferencesUseCases(Racing(lambda: tmp_path / "app"))
+    racing.update({"gap_seconds": 20})
+    assert store.read("default") == {"trapper_user": "in-default", "gap_seconds": 20}
+    assert store.read("lab") == {}                                         # nothing of the default was copied into it
+
+
+def test_a_config_that_exists_is_never_replaced_by_a_second_creation(tmp_path):
+    store = PreferencesFile(lambda: tmp_path / "app")
+    store.create("lab", {})
+    store.write({"trapper_user": "kept"}, "lab")
+    with pytest.raises(AppError) as caught:
+        store.create("lab", {})                                            # what the second instance does after passing the check
+    assert caught.value.status_code == 422 and "already" in caught.value.detail
+    assert store.read("lab") == {"trapper_user": "kept"}

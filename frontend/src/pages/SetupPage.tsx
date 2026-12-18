@@ -98,6 +98,9 @@ export default function SetupPage({ onSetup }: Props) {
   const [inspecting, setInspecting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [stepError, setStepError] = useState<string | null>(null)
+  // The user has begun (chose a source or moved on): the settings arriving late must not undo what was done.
+  const begun = useRef(false)
+  useEffect(() => { if (sourceType !== null || step > 0) begun.current = true }, [sourceType, step])
   const [imageCheck, setImageCheck] = useState<{ total: number; missing: number; permission_denied: number; ambiguous: { fileName: string }[] } | null>(null)
   const [checkingImages, setCheckingImages] = useState(false)
 
@@ -108,11 +111,14 @@ export default function SetupPage({ onSetup }: Props) {
       const prefs = preferences.status === 'fulfilled' ? preferences.value : null
       if (prefs) {
         setDataDir(prefs.data_dir)
-        setTrapperForm((f) => ({
-          ...f, url: f.url || prefs.trapper_url, user: f.user || prefs.trapper_user, verifySsl: prefs.trapper_verify_ssl,
-        }))
+        if (!begun.current) {
+          setTrapperForm((f) => ({
+            ...f, url: f.url || prefs.trapper_url, user: f.user || prefs.trapper_user, verifySsl: prefs.trapper_verify_ssl,
+          }))
+        }
       }
       if (state.status === 'fulfilled' && state.value?.default_output_dir) setDefaultOutputDir(state.value.default_output_dir)
+      if (begun.current) return            // the form, the species and the period are the user's now
       const config = state.status === 'fulfilled' ? state.value?.config : null
       setForm((f) => ({ ...f, ...sessionStart(config, prefs) }))
       if (config) {

@@ -50,12 +50,13 @@ class PreferencesStore(ABC):
     """Several configs, one of them active: ``read`` and ``write`` are of the active one."""
 
     @abstractmethod
-    def read(self) -> Document:
-        """What was saved in the active config, or nothing when there is no file or it cannot be read."""
+    def read(self, config_id: str | None = None) -> Document:
+        """What was saved in a config (the active one when none is named), or nothing when there is no file or it cannot be read."""
 
     @abstractmethod
-    def write(self, preferences: Document) -> None:
-        """Saves the preferences, all of them, in the active config."""
+    def write(self, preferences: Document, config_id: str | None = None) -> None:
+        """Saves the preferences, all of them, in a config (the active one when none is named): an update names the config it read, so
+        that another instance switching config in between cannot make it write into another."""
 
     @abstractmethod
     def ids(self) -> list[str]:
@@ -75,4 +76,4 @@ class PreferencesStore(ABC):
 
     @abstractmethod
     def create(self, config_id: str, preferences: Document) -> None:
-        """Writes a new config."""
+        """Writes a new config; AppError 422 when there is one with that id already (two instances creating the same name)."""

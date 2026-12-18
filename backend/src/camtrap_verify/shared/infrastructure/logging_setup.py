@@ -106,24 +106,30 @@ def apply_level(level: str) -> None:
 def clear_log() -> int:
     """Deletes the log file and its rotated copies, closing the file first (Windows cannot delete an open file);
     it is reopened on the next line logged. Returns how many files were deleted."""
-    for handler in logging.getLogger().handlers:
-        if _ours(handler) and isinstance(handler, RotatingFileHandler):
-            handler.acquire()
-            try:
-                handler.close()
-            finally:
-                handler.release()
+    handlers = [h for h in logging.getLogger().handlers if _ours(h) and isinstance(h, RotatingFileHandler)]
+    for handler in handlers:        # locked from the close to the last delete: no thread reopens the file (and writes to a deleted one) in between
+        handler.acquire()
     path = log_file()
     deleted = 0
-    for candidate in [path, *(path.with_name(f"{path.name}.{i}") for i in range(1, BACKUP_COUNT + 1))]:
-        try:
-            candidate.unlink()
-            deleted += 1
-        except FileNotFoundError:
-            pass
-        except OSError as exc:      # in use by another program (Windows), or not ours to delete
-            logging.getLogger(__name__).warning("Cannot delete the log file %s: %s", candidate, exc)
-            raise AppError(409, f"The log file could not be deleted ({exc.strerror or exc}). "
-                                "Close what uses it, or try again.") from exc
+    failure: OSError | None = None
+    try:
+        for handler in handlers:
+            handler.close()
+        for candidate in [path, *(path.with_name(f"{path.name}.{i}") for i in range(1, BACKUP_COUNT + 1))]:
+            try:
+                candidate.unlink()
+                deleted += 1
+            except FileNotFoundError:
+                pass
+            except OSError as exc:      # in use by another program (Windows), or not ours to delete
+                failure = exc
+                break
+    finally:
+        for handler in reversed(handlers):
+            handler.release()
+    if failure is not None:             # said out of the lock: logging reopens the file
+        logging.getLogger(__name__).warning("Cannot delete the log file: %s", failure)
+        raise AppError(409, f"The log file could not be deleted ({failure.strerror or failure}). "
+                            "Close what uses it, or try again.") from failure
     logging.getLogger(__name__).info("Log cleared (%d file(s) deleted)", deleted)
     return deleted

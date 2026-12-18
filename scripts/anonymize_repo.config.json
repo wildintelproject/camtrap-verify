@@ -51,6 +51,7 @@
     { "old": "wildintel-trapper-sdk", "new": "anon-trapper-sdk" },
 
     { "_section": "this repo's identity" },
+    { "old": "export const DOCS_URL = 'https://wildintelproject.github.io/camtrap-verify/'", "new": "export const DOCS_URL = '/docs/'" },
     { "old": "href=\"https://wildintelproject.github.io/camtrap-verify/\"", "new": "href=\"/docs/\"" },
     { "old": "https://wildintelproject.github.io/camtrap-verify/", "new": "https://anon-org.github.io/anon-repo/" },
     { "old": "https://wildintelproject.github.io/wildintel-trap-verify/", "new": "https://anon-org.github.io/anon-repo/" },

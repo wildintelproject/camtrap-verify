@@ -11,8 +11,11 @@ from camtrap_verify.shared.infrastructure.settings import settings
 @pytest.fixture
 def logs(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "app_dir", tmp_path)
+    import camtrap_verify.web.main  # noqa: F401  (installs the real callback of the saved level: the snapshot is taken after it)
     root = logging.getLogger()
     before, level = list(root.handlers), root.level
+    saved_level = logging_setup._saved_level
+    noisy = {name: logging.getLogger(name).level for name in logging_setup._NOISY}
     for h in before:
         if logging_setup._ours(h):
             root.removeHandler(h)
@@ -27,6 +30,9 @@ def logs(tmp_path, monkeypatch):
         if h not in root.handlers:
             root.addHandler(h)
     root.setLevel(level)
+    logging_setup.use_saved_level(saved_level)
+    for name, noisy_level in noisy.items():
+        logging.getLogger(name).setLevel(noisy_level)
 
 
 def test_the_log_goes_to_a_file_in_the_app_folder(logs):
@@ -136,3 +142,29 @@ def test_the_poll_of_health_stays_out_of_the_log():
     other = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d', ("127.0.0.1:1", "GET", "/api/state", "1.1", 200), None)
     filtering = logging_setup._HealthCheckFilter()
     assert filtering.filter(record) is False and filtering.filter(other) is True
+
+
+def test_clearing_keeps_the_handlers_locked_until_the_last_file_is_deleted(logs, monkeypatch):
+    """No other thread may reopen the file between the close and the delete: it would write into a deleted file."""
+    import threading
+    from pathlib import Path
+    logging.getLogger("camtrap_verify.test").info("something")
+    handler = next(h for h in logging.getLogger().handlers if logging_setup._ours(h) and isinstance(h, logging.handlers.RotatingFileHandler))
+    free_for_others = []
+    real_unlink = Path.unlink
+
+    def watching(self, *args, **kwargs):
+        def another_thread():
+            got = handler.lock.acquire(blocking=False)         # the lock is re-entrant: only a thread of its own tells
+            free_for_others.append(got)
+            if got:
+                handler.lock.release()
+        thread = threading.Thread(target=another_thread)
+        thread.start()
+        thread.join()
+        return real_unlink(self, *args, **kwargs)
+    monkeypatch.setattr(Path, "unlink", watching)
+    logging_setup.clear_log()
+    assert free_for_others and not any(free_for_others)
+    assert handler.lock.acquire(blocking=False)                # and it is let go afterwards
+    handler.lock.release()

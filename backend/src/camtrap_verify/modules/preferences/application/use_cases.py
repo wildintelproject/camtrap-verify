@@ -50,7 +50,7 @@ def _without_login(url):
     """The URL without a user or a password in it: a login in a URL would be kept in the file and sent back and downloaded."""
     if not isinstance(url, str) or "@" not in url:
         return url
-    parts = urlsplit(url)
+    parts = urlsplit(url)                  # ValueError when it is not a URL (e.g. a bad IPv6 host)
     if parts.username is None and parts.password is None:
         return url
     host = parts.netloc.rsplit("@", 1)[1]
@@ -60,6 +60,11 @@ def _without_login(url):
 def _valid(key: str, value: object) -> bool:
     if not _kind_fits(key, value):
         return False
+    if key == "trapper_url":
+        try:
+            _without_login(value)          # type: ignore[arg-type]
+        except ValueError:
+            return False                   # a hand-edited file with a malformed URL: the default
     if key in CHOICES and value not in CHOICES[key]:
         return False
     if key in RANGES and not RANGES[key][0] <= value <= RANGES[key][1]:  # type: ignore[operator]
@@ -74,8 +79,11 @@ class PreferencesUseCases(PreferencesService):
         self._store = store
 
     def get(self) -> dict:
-        saved = self._store.read()
-        return {key: self._clean(key, saved[key]) if key in saved and _valid(key, saved[key]) else default
+        return self._view(self._store.read())
+
+    @staticmethod
+    def _view(saved: dict) -> dict:
+        return {key: PreferencesUseCases._clean(key, saved[key]) if key in saved and _valid(key, saved[key]) else default
                 for key, default in DEFAULTS.items()}
 
     @staticmethod
@@ -97,13 +105,21 @@ class PreferencesUseCases(PreferencesService):
                 raise AppError(422, f"The preference {key} must be one of {', '.join(CHOICES[key])}")
             if key in RANGES and not RANGES[key][0] <= value <= RANGES[key][1]:
                 raise AppError(422, f"The preference {key} must be between {RANGES[key][0]} and {RANGES[key][1]}")
-            if key == "trapper_url" and _without_login(value.strip()) != value.strip():
-                raise AppError(422, "The Trapper URL must not hold a user or a password: they are asked apart, and never kept.")
+            if key == "trapper_url":
+                try:
+                    clean = _without_login(value.strip())
+                except ValueError:
+                    raise AppError(422, "The Trapper URL is not a valid URL.") from None      # never with the URL: it may hold a password
+                if clean != value.strip():
+                    raise AppError(422, "The Trapper URL must not hold a user or a password: they are asked apart, and never kept.")
             if key == "classified_by" and not 0 < len(value.strip()) <= MAX_TEXT:
                 raise AppError(422, f"The preference {key} must have 1 to {MAX_TEXT} characters")
-        # only what was said is written: the preferences never said keep following the defaults of each release
-        self._store.write({**self._store.read(), **{k: self._clean(k, v) for k, v in changes.items()}})
-        return self.get()
+        # only what was said is written: the preferences never said keep following the defaults of each release; the config
+        # read is the config written (another instance may activate another one meanwhile)
+        config_id = self._store.active()
+        merged = {**self._store.read(config_id), **{k: self._clean(k, v) for k, v in changes.items()}}
+        self._store.write(merged, config_id)
+        return self._view(merged)
 
     # ── Configs ──────────────────────────────────────────────────────────────
 
