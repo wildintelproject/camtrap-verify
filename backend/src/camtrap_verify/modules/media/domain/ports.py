@@ -28,7 +28,7 @@ class MediaService(ABC):
     """The photos of the data on this computer."""
 
     @abstractmethod
-    def locator(self, image_base_dir: str, fallback_base: Path, flat_search: bool, extra_bases: tuple) -> MediaLocator:
+    def locator(self, image_base_dir: str, fallback_base: Path, flat_search: bool, extra_bases: tuple[str, ...]) -> MediaLocator:
         """A locator for those folders (it keeps the folder listings it reads)."""
 
     @abstractmethod
@@ -52,7 +52,7 @@ class MediaService(ABC):
         """Forget the folder listings (the folders changed)."""
 
     @abstractmethod
-    def with_boxes(self, path: Path, boxes: list) -> tuple[bytes, str]:
+    def with_boxes(self, path: Path, boxes: list[list[float]]) -> tuple[bytes, str]:
         """The photo with the boxes drawn, as ``(bytes, media type)``; raises when it cannot be drawn."""
 
 
@@ -60,7 +60,7 @@ class MediaFiles(ABC):
     """What the module needs from the disk."""
 
     @abstractmethod
-    def locator(self, image_base_dir: str, fallback_base: Path, flat_search: bool, extra_bases: tuple) -> MediaLocator:
+    def locator(self, image_base_dir: str, fallback_base: Path, flat_search: bool, extra_bases: tuple[str, ...]) -> MediaLocator:
         """A locator for those folders."""
 
     @abstractmethod
@@ -76,7 +76,7 @@ class MediaFiles(ABC):
         """Forget the cached listings."""
 
     @abstractmethod
-    def with_boxes(self, path: Path, boxes: list) -> tuple[bytes, str]:
+    def with_boxes(self, path: Path, boxes: list[list[float]]) -> tuple[bytes, str]:
         """The photo with the boxes drawn, as ``(bytes, media type)``."""
 
 

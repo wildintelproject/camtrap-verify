@@ -1,10 +1,11 @@
 """The contract of the updates module."""
 from abc import ABC, abstractmethod
+from camtrap_verify.shared.documents import Document
 
 
 class UpdatesService(ABC):
     @abstractmethod
-    async def version(self) -> dict:
+    async def version(self) -> Document:
         """The running version and whether a newer release exists."""
 
 

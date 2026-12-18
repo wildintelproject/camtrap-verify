@@ -1,11 +1,29 @@
 """The contract of the multiclassifier module."""
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
 from camtrap_verify.modules.multiclassifier.domain.config import ClassifierSource, PipelineConfig
 from camtrap_verify.modules.multiclassifier.domain.records import Log
 from camtrap_verify.shared.documents import Document
+
+
+@dataclass
+class RunOptions:
+    """How to combine, as chosen in the form."""
+
+    date_start: str
+    date_end: str
+    occasion_days: int
+    occasion_hours: int
+    gap_seconds: int
+    filter_mode: str
+    cell_retention: float
+    event_retention: float
+    tie_break: str
+    use_reference_in_output: bool
+    strict_taxonomy: bool
 
 
 class MulticlassifierService(ABC):
@@ -25,7 +43,7 @@ class MulticlassifierService(ABC):
         """Proposed groups, and what other labels meant the last time."""
 
     @abstractmethod
-    def start(self, options: Document, classifiers: list[ClassifierSource], groups: dict[str, list[str]],
+    def start(self, options: RunOptions, classifiers: list[ClassifierSource], groups: dict[str, list[str]],
               aliases: dict[str, str], media_source: Optional[str], output_dir: Optional[str],
               output_name: Optional[str]) -> Document:
         """Start a combination; returns the job id and the output folder."""

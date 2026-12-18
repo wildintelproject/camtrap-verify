@@ -62,6 +62,17 @@ def test_the_domain_and_the_use_cases_know_no_framework_and_no_adapter(path: Pat
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
+@pytest.mark.parametrize("path", _files("modules/*/infrastructure/**/*.py"), ids=_name)
+def test_an_adapter_does_not_use_the_use_cases(path: Path):
+    assert not [i for i in _imports(path) if ".application" in i], _name(path)
+
+
+@pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py"), ids=_name)
+def test_the_domain_does_not_touch_the_system(path: Path):
+    wrong = {i.split(".")[0] for i in _imports(path)} & {"shutil", "subprocess", "tempfile", "zipfile"}
+    assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
+
+
 @pytest.mark.parametrize("path", CORE, ids=_name)
 def test_the_contracts_say_their_types(path: Path):
     assert "typing.Any" not in _imports(path), f"{_name(path)} uses Any"
@@ -69,14 +80,14 @@ def test_the_contracts_say_their_types(path: Path):
 
 @pytest.mark.parametrize("path", _files("modules/*/domain/ports.py"), ids=_name)
 def test_the_ports_name_their_shapes(path: Path):
-    """A bare ``dict`` says nothing of what is passed: a record or ``Document`` does."""
+    """A bare ``dict``, ``list``, ``set`` or ``tuple`` says nothing of what is passed."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     annotations = [n.annotation for n in ast.walk(tree) if isinstance(n, (ast.arg, ast.AnnAssign)) and n.annotation]
-    annotations += [n.returns for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.returns]
+    annotations += [n.returns for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.returns]
     keyed = {id(n.value) for a in annotations for n in ast.walk(a) if isinstance(n, ast.Subscript)}
     bare = [n.lineno for a in annotations for n in ast.walk(a)
-            if isinstance(n, ast.Name) and n.id == "dict" and id(n) not in keyed]
-    assert not bare, f"{_name(path)} has a bare dict at lines {bare}"
+            if isinstance(n, ast.Name) and n.id in {"dict", "list", "set", "tuple"} and id(n) not in keyed]
+    assert not bare, f"{_name(path)} has a bare container at lines {bare}"
 
 
 @pytest.mark.parametrize("path", _files("modules/**/*.py"), ids=_name)
@@ -139,7 +150,7 @@ MAY_USE: dict[str, set[str]] = {
     "results": {"camtrapdp", "review", "sessions"},
     "review": {"camtrapdp", "media", "sessions"},
     "sessions": {"camtrapdp", "media"},
-    "trapper": {"sessions"},
+    "trapper": set(),
     "updates": set(),
     "workflow": {"camtrapdp", "media", "results", "review", "sessions"},
 }

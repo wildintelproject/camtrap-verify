@@ -10,15 +10,15 @@ class TrapperService(ABC):
     """Packages downloaded from a Trapper server."""
 
     @abstractmethod
-    async def login(self, url: str, username: str, password: str) -> dict:
+    async def login(self, url: str, username: str, password: str) -> Document:
         """Check the credentials and keep the connection."""
 
     @abstractmethod
-    async def research_projects(self) -> list[dict]:
+    async def research_projects(self) -> list[Document]:
         """Research projects of the user."""
 
     @abstractmethod
-    async def classification_projects(self, research_project_pk: int) -> list[dict]:
+    async def classification_projects(self, research_project_pk: int) -> list[Document]:
         """Classification projects of a research project."""
 
     @abstractmethod
@@ -34,15 +34,15 @@ class TrapperGateway(ABC):
     """A connection to Trapper; its errors are ``AppError`` with the status they stand for."""
 
     @abstractmethod
-    async def login(self, url: str, username: str, password: str) -> dict:
+    async def login(self, url: str, username: str, password: str) -> Document:
         """Check the credentials and keep the connection."""
 
     @abstractmethod
-    async def research_projects(self) -> list[dict]:
+    async def research_projects(self) -> list[Document]:
         """Research projects of the user."""
 
     @abstractmethod
-    async def classification_projects(self, research_project_pk: int) -> list[dict]:
+    async def classification_projects(self, research_project_pk: int) -> list[Document]:
         """Classification projects of a research project."""
 
     @abstractmethod

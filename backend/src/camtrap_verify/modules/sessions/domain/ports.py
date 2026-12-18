@@ -1,5 +1,4 @@
 """The contract of the sessions module and what it needs from outside."""
-import os
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,9 +16,36 @@ class Photo:
     """A photo to serve: its file, or the bytes made from it."""
 
     path: Path
-    stat: os.stat_result
     content: Optional[bytes] = None
     media_type: Optional[str] = None
+
+
+class PhotoService(ABC):
+    """The photos of the active session: where they are on this computer and how they are served."""
+
+    @abstractmethod
+    def resolver(self) -> Optional[MediaLocator]:
+        """Locator of the photos of the active session, kept while the session and its folders stay."""
+
+    @abstractmethod
+    def resolve_image_path(self, media_id: str) -> Optional[Path]:
+        """Local path of a candidate photo, or None when the ID is unknown."""
+
+    @abstractmethod
+    def photo(self, media_id: str, observation_id: Optional[str], boxes: bool) -> "Photo":
+        """A candidate photo, with the boxes of an observation drawn when asked."""
+
+    @abstractmethod
+    def media_lookup(self, media_id: str) -> Optional[Document]:
+        """``filePath``, ``deploymentID`` and ``fileName`` of a candidate photo."""
+
+    @abstractmethod
+    def observation_boxes(self, observation_id: str) -> Optional[str]:
+        """Raw ``bboxes`` text of an observation, or None."""
+
+    @abstractmethod
+    def image_token(self) -> str:
+        """Short token of the session for image URLs, so a browser can cache them."""
 
 
 class SessionService(ABC):
@@ -28,6 +54,10 @@ class SessionService(ABC):
     @abstractmethod
     def session_dir(self) -> Optional[Path]:
         """Folder of the active session, or None."""
+
+    @abstractmethod
+    def revision(self) -> int:
+        """Grows each time a session is made, opened or relinked: what was read before is stale."""
 
     @abstractmethod
     def config(self) -> Optional[Document]:
@@ -74,32 +104,8 @@ class SessionService(ABC):
         """Whether the marker is there."""
 
     @abstractmethod
-    def resolver(self) -> Optional[MediaLocator]:
-        """Locator of the photos of the active session, kept while the session and its folders stay."""
-
-    @abstractmethod
-    def resolve_image_path(self, media_id: str) -> Optional[Path]:
-        """Local path of a candidate photo, or None when the ID is unknown."""
-
-    @abstractmethod
     def state_summary(self) -> Document:
         """What the app needs to know when it starts."""
-
-    @abstractmethod
-    def photo(self, media_id: str, observation_id: Optional[str], boxes: bool) -> "Photo":
-        """A candidate photo, with the boxes of an observation drawn when asked."""
-
-    @abstractmethod
-    def media_lookup(self, media_id: str) -> Optional[Document]:
-        """``filePath``, ``deploymentID`` and ``fileName`` of a candidate photo."""
-
-    @abstractmethod
-    def observation_boxes(self, observation_id: str) -> Optional[str]:
-        """Raw ``bboxes`` text of an observation, or None."""
-
-    @abstractmethod
-    def image_token(self) -> str:
-        """Short token of the session for image URLs, so a browser can cache them."""
 
     @abstractmethod
     def default_output_dir(self) -> Path:
@@ -258,8 +264,8 @@ class SessionStore(ABC):
         """Whether that file is there."""
 
     @abstractmethod
-    def stat(self, path: Path) -> os.stat_result:
-        """Status of a file; raises OSError."""
+    def reach(self, path: Path) -> None:
+        """Check the file can be reached; raises OSError."""
 
     @abstractmethod
     def has_contents(self, folder: Path) -> bool:

@@ -64,15 +64,6 @@ class CamtrapService(ABC):
     def archive_stats(self, config: Document) -> Document:
         """Size of the classified archive of a session ({} when the data cannot be read)."""
 
-    @abstractmethod
-    def convert_deepfaune(self, df: pd.DataFrame, out_dir: Path, label_col: str, score_col: str, min_score: float) -> None:
-        """Write a DeepFaune CSV as a Camtrap DP folder."""
-
-    @abstractmethod
-    def convert_csv(self, df: pd.DataFrame, out_dir: Path, **columns) -> None:
-        """Write any classifier CSV as a Camtrap DP folder, with the column names given."""
-
-
 class CamtrapFolders(ABC):
     """What the module needs from the disk."""
 
@@ -125,7 +116,8 @@ class CamtrapFolders(ABC):
         """Write a DeepFaune CSV as a Camtrap DP folder."""
 
     @abstractmethod
-    def convert_csv(self, df: pd.DataFrame, out_dir: Path, **columns) -> None:
+    def convert_csv(self, df: pd.DataFrame, out_dir: Path, *, col_filename: str, col_datetime: str, col_label: str,
+                    col_score: Optional[str], col_site: Optional[str], species_map: dict[str, str]) -> None:
         """Write any classifier CSV as a Camtrap DP folder, with the column names given."""
 
     @abstractmethod

@@ -4,12 +4,13 @@ import re
 import threading
 import traceback
 import uuid
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
 from camtrap_verify.modules.multiclassifier.domain.config import ClassifierSource, PipelineConfig
-from camtrap_verify.modules.multiclassifier.domain.ports import Combiner, MulticlassifierService
+from camtrap_verify.modules.multiclassifier.domain.ports import Combiner, MulticlassifierService, RunOptions
 from camtrap_verify.modules.multiclassifier.domain.records import TaxonomyError
 from camtrap_verify.shared.errors import AppError
 
@@ -137,28 +138,26 @@ class MulticlassifierUseCases(MulticlassifierService):
             "aliases": {k: v for k, v in m["aliases"].items() if k in wanted},
         }
 
-    def start(self, options: dict, classifiers: list[ClassifierSource], groups: dict[str, list[str]],
+    def start(self, options: RunOptions, classifiers: list[ClassifierSource], groups: dict[str, list[str]],
               aliases: dict[str, str], media_source: Optional[str], output_dir: Optional[str],
               output_name: Optional[str]) -> dict:
         sources = self._sources(classifiers)
         cleaned = {g.strip(): [s.strip() for s in sps if s.strip()] for g, sps in groups.items() if g.strip()}
         cfg = PipelineConfig(
             classifiers=sources, groups=cleaned, aliases=self._aliases(aliases, cleaned),
-            media_source=self._media_source(media_source), **options,
+            media_source=self._media_source(media_source), **asdict(options),
         )
         try:
             cfg.validate()
         except ValueError as exc:
             raise AppError(400, str(exc)) from exc
         out_dir = self._output_folder(output_dir, output_name)
-        with self._lock:
-            busy = any(j["status"] == "running" and j["out_dir"] == str(out_dir) for j in self._jobs.values())
-        if busy:
-            raise AppError(400, f"{out_dir} is already being written by another combination.")
-        self._remember(cleaned, {k.strip(): (v or "").strip() for k, v in aliases.items() if k.strip()})
         job_id = uuid.uuid4().hex[:12]
-        with self._lock:
+        with self._lock:                       # checked and taken in one step: two starts cannot share a folder
+            if any(j["status"] == "running" and j["out_dir"] == str(out_dir) for j in self._jobs.values()):
+                raise AppError(400, f"{out_dir} is already being written by another combination.")
             self._jobs[job_id] = {"status": "running", "log": [], "out_dir": str(out_dir)}
+        self._remember(cleaned, {k.strip(): (v or "").strip() for k, v in aliases.items() if k.strip()})
         threading.Thread(target=self._run, args=(job_id, cfg, out_dir), daemon=True).start()
         logger.info("multiclassifier job %s started -> %s", job_id, out_dir)
         return {"job_id": job_id, "out_dir": str(out_dir)}

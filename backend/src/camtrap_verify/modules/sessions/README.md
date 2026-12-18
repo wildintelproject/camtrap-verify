@@ -4,7 +4,9 @@ The review of one dataset, kept in its folder so it can be resumed, moved to ano
 
 ## Its contract
 
-`SessionService` (`domain/ports.py`): `session_dir`, `config`, `candidates`, `rejected_media`, `paths`, `tables`, `decisions`, `outputs`, `has_outputs`, `mark`, `unmark`, `marked`, `resolver`, `resolve_image_path`, `state_summary`, `photo`, `media_lookup`, `observation_boxes`, `image_token`, `default_output_dir`, `create`, `open`, `open_existing`, `reload`, `recent`, `rename`, `set_classified_by`, `save_config`, `relink`, `relink_status`, `auto_relink`, `add_rejected_media`, `discard_rejected_media`, `export_zip`, `import_zip`.
+`SessionService` (`domain/ports.py`): `session_dir`, `revision`, `config`, `candidates`, `rejected_media`, `paths`, `tables`, `decisions`, `outputs`, `has_outputs`, `mark`, `unmark`, `marked`, `state_summary`, `default_output_dir`, `create`, `open`, `open_existing`, `reload`, `recent`, `rename`, `set_classified_by`, `save_config`, `relink`, `relink_status`, `auto_relink`, `add_rejected_media`, `discard_rejected_media`, `export_zip`, `import_zip`.
+
+`PhotoService`: `resolver`, `resolve_image_path`, `photo`, `media_lookup`, `observation_boxes`, `image_token`. The photos of the active session.
 
 It needs `SessionStore` from outside.
 

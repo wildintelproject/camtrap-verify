@@ -1,6 +1,5 @@
 """Sessions kept as folders on disk, and the app's own list of them."""
 import json
-import os
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -110,8 +109,8 @@ class SessionFolders(SessionStore):
     def is_file(self, path: Path) -> bool:
         return path.is_file()
 
-    def stat(self, path: Path) -> os.stat_result:
-        return path.stat()
+    def reach(self, path: Path) -> None:
+        path.stat()
 
     def has_contents(self, folder: Path) -> bool:
         return folder.is_dir() and any(folder.iterdir())

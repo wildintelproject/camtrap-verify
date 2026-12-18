@@ -131,8 +131,3 @@ class CamtrapUseCases(CamtrapService):
             return {}
         return compute_archive_stats(names, config.get("target_species", []))
 
-    def convert_deepfaune(self, df: pd.DataFrame, out_dir: Path, label_col: str, score_col: str, min_score: float) -> None:
-        self._folders.convert_deepfaune(df, out_dir, label_col, score_col, min_score)
-
-    def convert_csv(self, df: pd.DataFrame, out_dir: Path, **columns) -> None:
-        self._folders.convert_csv(df, out_dir, **columns)

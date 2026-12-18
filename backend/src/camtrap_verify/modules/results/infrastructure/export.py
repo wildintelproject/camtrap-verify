@@ -94,8 +94,12 @@ class DiskVerifiedPackage(VerifiedPackage):
     def __init__(self, camtrap: CamtrapService) -> None:
         self._camtrap = camtrap
 
-    def write(self, camtrap_dir: Path, out_dir: Path, decisions: Tables, rejected_media: set, **options) -> None:
-        export_verified_camtrapdp(self._camtrap, camtrap_dir, out_dir, decisions, rejected_media, **options)
+    def write(self, camtrap_dir: Path, out_dir: Path, decisions: Tables, *, classified_by_label: str,
+              extended_confirmation: bool, candidates: pd.DataFrame, corrections: dict[str, str]) -> None:
+        export_verified_camtrapdp(
+            self._camtrap, camtrap_dir, out_dir, decisions, set(), classified_by_label=classified_by_label,
+            extended_confirmation=extended_confirmation, candidates=candidates, corrections=corrections,
+        )
 
     def marker(self, out_dir: Path) -> tuple[bool, list[str]]:
         dp_path = out_dir / "datapackage.json"

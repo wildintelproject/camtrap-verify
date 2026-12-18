@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from camtrap_verify.modules.media.domain.paths import _norm_name, _path_parts
+from camtrap_verify.modules.media.domain.paths import norm_name, path_parts
 from camtrap_verify.modules.media.domain.urls import gallery_frame_img_url
 from camtrap_verify.modules.media.infrastructure.resolver import MediaResolver, _suffix_match, clear_media_caches, media_extra_bases, resolve_media_path
 
@@ -33,14 +33,14 @@ def resolve(file_path, dep, name, images, fallback=None, flat=False, extra=()):
 # ─── small helpers ────────────────────────────────────────────────────────────
 
 def test_norm_name_folds_case_and_equivalent_extensions():
-    assert _norm_name("IMG_1.JPEG") == _norm_name("img_1.jpg") == "img_1.jpg"
-    assert _norm_name("a.TIFF") == "a.tif" and _norm_name("a.png") == "a.png"
+    assert norm_name("IMG_1.JPEG") == norm_name("img_1.jpg") == "img_1.jpg"
+    assert norm_name("a.TIFF") == "a.tif" and norm_name("a.png") == "a.png"
 
 
 def test_path_parts_reads_any_operating_system_and_drops_the_drive():
-    assert _path_parts("/Volumes/Disk/2023/R0025/x.jpg") == ["Volumes", "Disk", "2023", "R0025", "x.jpg"]
-    assert _path_parts("D:\\fotos\\R0025\\x.jpg") == ["fotos", "R0025", "x.jpg"]
-    assert _path_parts("./a/../b//c.jpg") == ["a", "b", "c.jpg"]
+    assert path_parts("/Volumes/Disk/2023/R0025/x.jpg") == ["Volumes", "Disk", "2023", "R0025", "x.jpg"]
+    assert path_parts("D:\\fotos\\R0025\\x.jpg") == ["fotos", "R0025", "x.jpg"]
+    assert path_parts("./a/../b//c.jpg") == ["a", "b", "c.jpg"]
 
 
 # ─── end of filePath ──────────────────────────────────────────────────────────

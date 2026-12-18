@@ -94,4 +94,4 @@ def relink_session(req: RelinkRequest, workflow: FromDishka[WorkflowService]) ->
 def setup(req: SetupRequest, workflow: FromDishka[WorkflowService]) -> dict:
     """Create a new verification session."""
     logger.info("Setup requested: camtrap_dir=%s", req.camtrap_dir)
-    return workflow.setup(SetupParams(req.model_dump()))
+    return workflow.setup(SetupParams(**req.model_dump()))

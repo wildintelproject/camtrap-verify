@@ -9,10 +9,10 @@ from typing import Optional
 import pandas as pd
 
 from camtrap_verify.modules.media.domain.paths import (
-    _DEPLOYMENT_DIR_DEPTH,
-    _MAX_SUFFIX_PARTS,
-    _norm_name,
-    _path_parts,
+    DEPLOYMENT_DIR_DEPTH,
+    MAX_SUFFIX_PARTS,
+    norm_name,
+    path_parts,
     is_remote_path,
 )
 
@@ -53,10 +53,10 @@ def _flat_image_index(image_base_dir: str) -> dict[str, tuple[str, ...]]:
 
 @lru_cache(maxsize=8)
 def _flat_image_index_norm(image_base_dir: str) -> dict[str, tuple[str, ...]]:
-    """The flat index keyed by :func:`_norm_name` (``x.JPEG`` finds ``x.jpg``)."""
+    """The flat index keyed by :func:`norm_name` (``x.JPEG`` finds ``x.jpg``)."""
     index: dict[str, list[str]] = {}
     for name, paths in _flat_image_index(image_base_dir).items():
-        index.setdefault(_norm_name(name), []).extend(paths)
+        index.setdefault(norm_name(name), []).extend(paths)
     return {k: tuple(v) for k, v in index.items()}
 
 
@@ -91,8 +91,8 @@ def _suffix_match(file_path: str, base: Path, is_file=None) -> Optional[Path]:
         return None
     if is_file is None:
         is_file = _is_file
-    parts = _path_parts(file_path)
-    for k in range(min(len(parts), _MAX_SUFFIX_PARTS), 1, -1):
+    parts = path_parts(file_path)
+    for k in range(min(len(parts), MAX_SUFFIX_PARTS), 1, -1):
         candidate = base.joinpath(*parts[-k:])
         if is_file(candidate):
             return candidate
@@ -184,7 +184,7 @@ def resolve_media_path(
         if flat_search and file_name:
             hits = _flat_image_index(str(image_base_dir)).get(file_name.lower(), ())
             if not hits:
-                hits = _flat_image_index_norm(str(image_base_dir)).get(_norm_name(file_name), ())
+                hits = _flat_image_index_norm(str(image_base_dir)).get(norm_name(file_name), ())
             if len(hits) == 1:
                 return Path(hits[0])
             if len(hits) > 1:
@@ -299,18 +299,18 @@ class MediaResolver:
         """
         if not file_path or is_remote_path(file_path):
             return None
-        parts = _path_parts(file_path)
+        parts = path_parts(file_path)
         if len(parts) < 2:
             return None
         name = parts[-1]
         base_str = self._base_strs.get(base)
         if base_str is None:
             base_str = self._base_strs[base] = str(base)
-        key = (base_str, *parts[-_MAX_SUFFIX_PARTS:-1])
+        key = (base_str, *parts[-MAX_SUFFIX_PARTS:-1])
         dirs = self._suffix_dirs.get(key)
         if dirs is None:
             dirs = []
-            for k in range(min(len(parts), _MAX_SUFFIX_PARTS), 1, -1):
+            for k in range(min(len(parts), MAX_SUFFIX_PARTS), 1, -1):
                 d = os.path.join(base_str, *parts[-k:-1])
                 listing = self._listing(d)
                 if listing is not None and listing[0]:
@@ -334,9 +334,9 @@ class MediaResolver:
         if names is None:
             names = {}
             for n in sorted(listing[0]):
-                names.setdefault(_norm_name(n), n)
+                names.setdefault(norm_name(n), n)
             self._norm_names[key] = names
-        return names.get(_norm_name(file_name))
+        return names.get(norm_name(file_name))
 
     def _child_dirs(self, directory: str) -> tuple[str, ...]:
         key = os.path.normcase(directory)
@@ -350,7 +350,7 @@ class MediaResolver:
 
     def deployment_dirs(self, deployment_id: str) -> list[str]:
         """Folders named like ``deployment_id`` (any case) up to
-        ``_DEPLOYMENT_DIR_DEPTH`` levels below the images folder.
+        ``DEPLOYMENT_DIR_DEPTH`` levels below the images folder.
 
         The tree is explored one level at a time and only as deep as needed,
         so an archive laid out as ``images/<group>/<deploymentID>/`` costs a
@@ -359,7 +359,7 @@ class MediaResolver:
         want = (deployment_id or "").lower()
         if not want:
             return []
-        while want not in self._dep_dirs and self._dep_frontier and self._dep_depth < _DEPLOYMENT_DIR_DEPTH:
+        while want not in self._dep_dirs and self._dep_frontier and self._dep_depth < DEPLOYMENT_DIR_DEPTH:
             level: list[str] = []
             for d in self._dep_frontier:
                 for sub in self._child_dirs(d):

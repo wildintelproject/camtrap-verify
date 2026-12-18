@@ -1,5 +1,6 @@
 """The workflow contract: sessions, review and results put to work together."""
 import logging
+from dataclasses import asdict
 from datetime import date, datetime
 from pathlib import Path
 
@@ -105,7 +106,7 @@ class WorkflowUseCases(WorkflowService):
                 "puntuación mínima). Revisa el periodo y baja la puntuación mínima, general o de la especie.",
             )
 
-        config = dict(req.values)
+        config = asdict(req)
         config["session_name"] = clean_session_name(req.session_name)
         config["dataset_fingerprint"] = self._camtrap.fingerprint(camtrap_dir)   # recognises the same data elsewhere
         config["archive_stats"] = compute_archive_stats(obs, req.target_species)     # sized once, not on every save

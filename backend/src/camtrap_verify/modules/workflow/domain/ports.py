@@ -7,15 +7,28 @@ from camtrap_verify.shared.documents import Document
 
 @dataclass
 class SetupParams:
-    """What the user chose for a new session, as it is kept in ``config.json``."""
+    """What the user chose for a new session; kept in ``config.json`` in this order."""
 
-    values: Document = field(default_factory=dict)
-
-    def __getattr__(self, name: str):
-        try:
-            return self.__dict__["values"][name]
-        except KeyError:
-            raise AttributeError(name) from None
+    camtrap_dir: str
+    image_base_dir: str
+    flat_search: bool
+    output_dir: str
+    target_species: list[str]
+    study_start: str
+    study_end: str
+    occasion_days: int
+    occasion_hours: int
+    total_iterations: int
+    gap_seconds: int
+    min_score: float
+    session_name: str
+    min_score_by_species: dict[str, float]
+    review_order: str
+    include_burst_context: bool
+    classified_by: str
+    extended_confirmation: bool
+    record_rejection_species: bool
+    review_idle_seconds: int
 
 
 @dataclass

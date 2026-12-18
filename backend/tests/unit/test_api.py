@@ -14,7 +14,7 @@ from camtrap_verify.modules.results.domain.ports import ResultsService
 from camtrap_verify.modules.sessions.infrastructure.transfer import extract_zip
 from camtrap_verify.shared.infrastructure.settings import settings
 from camtrap_verify.entrypoints.wiring.container import app_container
-from camtrap_verify.modules.sessions.domain.ports import SessionService
+from camtrap_verify.modules.sessions.domain.ports import PhotoService, SessionService
 
 
 @pytest.fixture(autouse=True)
@@ -2387,6 +2387,7 @@ def test_image_lookup_uses_the_index_and_still_404s_unknown_media(client, setup_
 
 
 def test_media_index_is_rebuilt_for_a_new_session(client, camtrap_dir, tmp_path):
+    photos = app_container().get(PhotoService)
     session_service = app_container().get(SessionService)
     for n in ("a", "b"):
         client.post("/api/setup", json={
@@ -2394,16 +2395,17 @@ def test_media_index_is_rebuilt_for_a_new_session(client, camtrap_dir, tmp_path)
             "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5, "total_iterations": 100_000,
             "gap_seconds": 60, "min_score": 0.5,
         })
-        assert session_service.media_lookup("m001")["filePath"].endswith("frame0.jpg")
-        first = session_service.state["_media_index"][0]
+        assert photos.media_lookup("m001")["filePath"].endswith("frame0.jpg")
+        first = photos._cache["_media_index"][0]
         assert first is session_service.candidates()
 
 
 def test_image_token_changes_when_the_photos_are_relinked(client, setup_session, camtrap_dir):
     session_service = app_container().get(SessionService)
-    before = session_service.image_token()
+    photos = app_container().get(PhotoService)
+    before = photos.image_token()
     session_service._update_paths(str(camtrap_dir), "/somewhere/else", False)
-    assert session_service.image_token() != before
+    assert photos.image_token() != before
 
 
 # ─── Datasets made by "Classifiers and reference" ─────────────────────────────

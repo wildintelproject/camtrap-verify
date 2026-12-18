@@ -13,12 +13,12 @@ def is_remote_path(file_path: str) -> bool:
     return file_path.startswith("http://") or file_path.startswith("https://")
 
 
-_MAX_SUFFIX_PARTS = 6
+MAX_SUFFIX_PARTS = 6
 
 
 # How deep below the images folder a folder named like a deployment is looked
 # for (``images/R0025/dep_0011`` is 2 levels down).
-_DEPLOYMENT_DIR_DEPTH = 3
+DEPLOYMENT_DIR_DEPTH = 3
 
 
 # Extensions that name the same kind of file: a classifier export may call a
@@ -26,13 +26,13 @@ _DEPLOYMENT_DIR_DEPTH = 3
 _EXT_ALIASES = {".jpeg": ".jpg", ".jpe": ".jpg", ".tiff": ".tif"}
 
 
-def _norm_name(name: str) -> str:
+def norm_name(name: str) -> str:
     """File name in lower case with equivalent image extensions folded."""
     stem, ext = os.path.splitext(name.lower())
     return stem + _EXT_ALIASES.get(ext, ext)
 
 
-def _path_parts(file_path: str) -> list[str]:
+def path_parts(file_path: str) -> list[str]:
     """Components of a path written on any OS (drive letter dropped)."""
     parts = [p for p in re.split(r"[\\/]+", file_path) if p and p not in (".", "..")]
     if parts and re.fullmatch(r"[A-Za-z]:", parts[0]):

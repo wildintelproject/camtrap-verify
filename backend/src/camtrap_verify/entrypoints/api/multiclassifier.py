@@ -9,7 +9,7 @@ from fastapi import APIRouter
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 
 from camtrap_verify.modules.multiclassifier.domain.config import ClassifierSource
-from camtrap_verify.modules.multiclassifier.domain.ports import MulticlassifierService
+from camtrap_verify.modules.multiclassifier.domain.ports import MulticlassifierService, RunOptions
 from camtrap_verify.modules.multiclassifier.infrastructure.api_schemas import (
     DefaultsAnswer,
     GroupsAnswer,
@@ -54,7 +54,7 @@ def groups(req: GroupsRequest, multiclassifier: FromDishka[MulticlassifierServic
 @router.post("/run", response_model=JobStartedAnswer,
             response_model_exclude_unset=True)
 def start(req: RunRequest, multiclassifier: FromDishka[MulticlassifierService]) -> dict:
-    options = dict(
+    options = RunOptions(
         date_start=req.date_start, date_end=req.date_end,
         occasion_days=req.occasion_days, occasion_hours=req.occasion_hours, gap_seconds=req.gap_seconds,
         filter_mode=req.filter_mode, cell_retention=req.retention, event_retention=req.retention,

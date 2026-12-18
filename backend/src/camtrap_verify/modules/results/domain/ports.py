@@ -2,6 +2,8 @@
 from abc import ABC, abstractmethod
 from pathlib import Path
 
+import pandas as pd
+
 from camtrap_verify.shared.tables import Tables
 from camtrap_verify.shared.documents import Document
 
@@ -42,7 +44,8 @@ class VerifiedPackage(ABC):
     """``camtrap_dp_verified/``."""
 
     @abstractmethod
-    def write(self, camtrap_dir: Path, out_dir: Path, decisions: Tables, rejected_media: set, **options) -> None:
+    def write(self, camtrap_dir: Path, out_dir: Path, decisions: Tables, *, classified_by_label: str,
+              extended_confirmation: bool, candidates: pd.DataFrame, corrections: dict[str, str]) -> None:
         """Write it from the source package and the decisions."""
 
     @abstractmethod

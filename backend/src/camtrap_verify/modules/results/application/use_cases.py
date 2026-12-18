@@ -37,7 +37,7 @@ class ResultsUseCases(ResultsService):
         config = self._session.config()
         corr = load_rejection_corrections(self._session.tables())
         self._package.write(
-            Path(config["camtrap_dir"]), p["camtrap_out"], self._session.decisions(), self._session.rejected_media(),
+            Path(config["camtrap_dir"]), p["camtrap_out"], self._session.decisions(),
             classified_by_label=config.get("classified_by", "expert_review"),
             extended_confirmation=bool(config.get("extended_confirmation", False)),
             candidates=self._session.candidates(),

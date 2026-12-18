@@ -25,7 +25,7 @@ class Tables(ABC):
         """Whether a table is there."""
 
     @abstractmethod
-    def read(self, name: str, **options) -> pd.DataFrame:
+    def read(self, name: str, *, dtype: type | None = str, **options) -> pd.DataFrame:
         """The table, with the options of ``pandas.read_csv`` (text columns unless told otherwise)."""
 
     @abstractmethod
@@ -59,7 +59,7 @@ class MemoryTables(Tables):
     def has(self, name: str) -> bool:
         return name in self.tables
 
-    def read(self, name: str, **options) -> pd.DataFrame:
+    def read(self, name: str, *, dtype: type | None = str, **options) -> pd.DataFrame:
         return self.tables[name].copy()
 
     def write(self, name: str, table: pd.DataFrame) -> None:

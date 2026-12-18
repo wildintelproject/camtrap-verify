@@ -3,8 +3,8 @@ import asyncio
 import logging
 import uuid
 from pathlib import Path
+from typing import Callable
 
-from camtrap_verify.modules.sessions.domain.ports import SessionService
 from camtrap_verify.modules.trapper.domain.ports import TrapperGateway, TrapperService
 from camtrap_verify.shared.errors import AppError
 
@@ -12,9 +12,9 @@ logger = logging.getLogger(__name__)
 
 
 class TrapperUseCases(TrapperService):
-    def __init__(self, gateway: TrapperGateway, session: SessionService) -> None:
+    def __init__(self, gateway: TrapperGateway, imports_dir: Callable[[], Path]) -> None:
         self._gateway = gateway
-        self._session = session
+        self._imports_dir = imports_dir          # used when the request names no folder
         self._tasks: dict[str, dict] = {}
         self._running: set[asyncio.Task] = set()
 
@@ -30,7 +30,7 @@ class TrapperUseCases(TrapperService):
 
     async def generate(self, classification_project_pk: int, output_dir: str, clear_cache: bool) -> str:
         logger.info("Generate requested: project_pk=%d clear_cache=%s", classification_project_pk, clear_cache)
-        folder = Path(output_dir) if output_dir else self._session.default_output_dir() / "trapper_imports"
+        folder = Path(output_dir) if output_dir else self._imports_dir()
         task_id = str(uuid.uuid4())
         self._tasks[task_id] = {"status": "running", "path": None, "error": None}
         logger.info("Started generation task %s for project %d", task_id, classification_project_pk)

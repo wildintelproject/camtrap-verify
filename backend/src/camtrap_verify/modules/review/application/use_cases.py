@@ -9,20 +9,21 @@ from camtrap_verify.modules.review.domain import progress as saved
 from camtrap_verify.modules.review.domain.decisions import rounds_completed
 from camtrap_verify.modules.review.domain.log import NO_ANIMAL_LABEL, load_rejection_corrections
 from camtrap_verify.modules.review.domain.ports import ReviewService
-from camtrap_verify.modules.sessions.domain.ports import SessionService
+from camtrap_verify.modules.sessions.domain.ports import PhotoService, SessionService
 from camtrap_verify.shared.errors import AppError
 
 logger = logging.getLogger(__name__)
 
 
 class ReviewUseCases(ReviewService):
-    def __init__(self, session: SessionService, camtrap: CamtrapService) -> None:
+    def __init__(self, session: SessionService, photos: PhotoService, camtrap: CamtrapService) -> None:
         self._session = session
+        self._photo_service = photos
         self._camtrap = camtrap
         self._taxa: dict[str, list[str]] = {}
 
     def _with_image_token(self, events: list[dict]) -> list[dict]:
-        token = self._session.image_token()
+        token = self._photo_service.image_token()
         for ev in events:
             for fr in ev["frames"]:
                 if fr["img"].startswith("/api/image/") and "?" not in fr["img"]:
@@ -32,7 +33,7 @@ class ReviewUseCases(ReviewService):
     def _photos(self) -> dict:
         """Where the photos of the session are looked up, matching how they are served."""
         return {"image_base_dir": self._session.config().get("image_base_dir", ""),
-                "resolver": self._session.resolver()}
+                "resolver": self._photo_service.resolver()}
 
     def _species_candidates(self, species_safe: str):
         candidates = self._session.candidates()

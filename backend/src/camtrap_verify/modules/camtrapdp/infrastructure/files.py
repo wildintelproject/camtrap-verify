@@ -229,5 +229,7 @@ class DiskCamtrapFolders(CamtrapFolders):
         deepfaune_to_camtrapdp(df=df, species_map=DEEPFAUNE_LABEL_MAP, out_dir=out_dir, label_col=label_col,
                                score_col=score_col, min_score=min_score)
 
-    def convert_csv(self, df: pd.DataFrame, out_dir: Path, **columns) -> None:
-        generic_csv_to_camtrapdp(df=df, out_dir=out_dir, **columns)
+    def convert_csv(self, df: pd.DataFrame, out_dir: Path, *, col_filename: str, col_datetime: str, col_label: str,
+                    col_score: Optional[str], col_site: Optional[str], species_map: dict[str, str]) -> None:
+        generic_csv_to_camtrapdp(df=df, out_dir=out_dir, col_filename=col_filename, col_datetime=col_datetime,
+                                 col_label=col_label, col_score=col_score, col_site=col_site, species_map=species_map)

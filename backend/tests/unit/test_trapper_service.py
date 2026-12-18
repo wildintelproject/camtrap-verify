@@ -28,7 +28,7 @@ class _Trapper:
 
     def __init__(self):
         self.gateway = SdkTrapper()
-        self.service = TrapperUseCases(self.gateway, session=None)
+        self.service = TrapperUseCases(self.gateway, imports_dir=None)
 
 
 @pytest.fixture

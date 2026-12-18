@@ -4,7 +4,7 @@ Camtrap DP packages: looking into them, reading them and making them from a clas
 
 ## Its contract
 
-`CamtrapService` (`domain/ports.py`): `read_resource`, `folder_exists`, `resource`, `datapackage`, `load`, `deployments`, `validate`, `fingerprint`, `observed_species`, `inspect`, `convert_deepfaune_file`, `convert_csv_file`, `archive_stats`, `convert_deepfaune`, `convert_csv`.
+`CamtrapService` (`domain/ports.py`): `read_resource`, `folder_exists`, `resource`, `datapackage`, `load`, `deployments`, `validate`, `fingerprint`, `observed_species`, `inspect`, `convert_deepfaune_file`, `convert_csv_file`, `archive_stats`, `convert_csv`.
 
 It needs `CamtrapFolders` from outside.
 

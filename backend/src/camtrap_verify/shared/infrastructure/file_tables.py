@@ -22,9 +22,8 @@ class FileTables(Tables):
     def has(self, name: str) -> bool:
         return (self.folder / name).exists()
 
-    def read(self, name: str, **options) -> pd.DataFrame:
-        options.setdefault("dtype", str)
-        return pd.read_csv(self.folder / name, **options)
+    def read(self, name: str, *, dtype: type | None = str, **options) -> pd.DataFrame:
+        return pd.read_csv(self.folder / name, dtype=dtype, **options)
 
     def write(self, name: str, table: pd.DataFrame) -> None:
         target = self.folder / name
