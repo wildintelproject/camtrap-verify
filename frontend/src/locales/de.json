@@ -5,7 +5,8 @@
     "dismiss": "Schließen"
   },
   "connection": {
-    "lost": "Die Verbindung zum Server wurde unterbrochen. Erneuter Versuch…"
+    "lost": "Die Verbindung zum Server wurde unterbrochen. Erneuter Versuch…",
+    "not_opened_by_the_app": "Diese Seite wurde nicht von der App geöffnet. Schließen Sie sie und öffnen Sie die App erneut, oder öffnen Sie die Adresse, die die App beim Start ausgegeben hat."
   },
   "nav": {
     "brand": "CamTrap Verify",

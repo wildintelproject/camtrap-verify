@@ -151,6 +151,8 @@ uv run cli backend test integration
 uv run cli frontend lint          # oxlint
 ```
 
+**Who may use the API** (`web/access.py`, #156). The server listens on `127.0.0.1` only, and answers only requests whose `Host` is a name of this computer (`CAMTRAP_ALLOWED_HOSTS`, whatever the port): what stops a page of another site made to resolve to `127.0.0.1` (DNS rebinding). The packaged app (`web/app_entry.py`) also makes a token each time it starts and opens the browser at `/?token=…`: that first load gets an `HttpOnly`, `SameSite=Strict` cookie and goes on to the address without it, and from then on every `/api/…` but `/api/health` asks for the cookie (401 with the code `access_refused` without it; the page then says it was not opened by the app). A cookie, not a header: the images and the downloads are links the page does not fetch itself. `uv run cli backend serve dev` starts the server with no token, and the Vite proxy says `Host: localhost:8765`, so neither needs anything; the tests add `testserver`, TestClient's name (`backend/tests/conftest.py`).
+
 ---
 
 ## 5. Configuration
@@ -162,6 +164,7 @@ All backend settings use the `CAMTRAP_` prefix and can be set via environment va
 | `CAMTRAP_PORT` | `8765` | Backend API port |
 | `CAMTRAP_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` / `CRITICAL` |
 | `CAMTRAP_CORS_ORIGINS` | `["http://localhost:5173",…]` | Allowed browser origins |
+| `CAMTRAP_ALLOWED_HOSTS` | `["127.0.0.1","localhost","[::1]"]` | Names a request may say in its `Host` header (whatever the port); anything else gets a 400 |
 | `CAMTRAP_APP_DIR` | `~/.config/camtrap_verify` | Session pointer and config storage |
 | `CAMTRAP_DEFAULT_OUTPUT_DIR` | `~/Documents/camtrap_verify` | Default output directory |
 

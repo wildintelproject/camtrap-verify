@@ -5,7 +5,8 @@
     "dismiss": "Dismiss"
   },
   "connection": {
-    "lost": "Connection to the server was lost. Retrying…"
+    "lost": "Connection to the server was lost. Retrying…",
+    "not_opened_by_the_app": "This page was not opened by the app. Close it and open the app again, or open the address the app printed when it started."
   },
   "nav": {
     "brand": "CamTrap Verify",

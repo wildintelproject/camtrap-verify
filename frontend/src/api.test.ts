@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError } from './api'
+import { ACCESS_REFUSED, api, ApiError } from './api'
 
 function mockFetchOnce(response: Partial<Response> & { json?: () => unknown }) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -98,5 +98,19 @@ describe('api', () => {
 
     mockFetchOnce({ ok: false, status: 401, text: async () => JSON.stringify({ detail: 'no' }) })
     expect((await api.trapperLogin('https://t', 'u', 'p').catch((e) => e)).code).toBeUndefined()
+  })
+})
+
+describe('a request the API refuses because the app did not open the page (#156)', () => {
+  it('tells the app, once, only for that refusal', async () => {
+    const told = vi.fn()
+    window.addEventListener(ACCESS_REFUSED, told)
+    mockFetchOnce({ ok: false, status: 401, text: async () => JSON.stringify({ detail: 'wrong credentials' }) })   // Trapper's 401
+    await api.trapperLogin('https://t', 'u', 'p').catch(() => {})
+    expect(told).not.toHaveBeenCalled()
+    mockFetchOnce({ ok: false, status: 401, text: async () => JSON.stringify({ detail: 'not opened', code: 'access_refused' }) })
+    await api.trapperLogin('https://t', 'u', 'p').catch(() => {})
+    window.removeEventListener(ACCESS_REFUSED, told)
+    expect(told).toHaveBeenCalledTimes(1)
   })
 })

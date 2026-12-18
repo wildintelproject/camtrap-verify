@@ -1,5 +1,8 @@
 import type { CrossSpecies, McClassifier, McJob, McLabels, McRunRequest, DetectionEvent, OccupancyRow, RecentSession, RelinkStatus, SavedProgress, SpeciesStats, WorkflowConfig } from './types'
 
+/** Told on window when the API refuses the page because the app did not open it (#156): App says so above everything. */
+export const ACCESS_REFUSED = 'camtrap-access-refused'
+
 /** An error answered by the backend: ``status`` is its HTTP status, ``message`` what it said and ``code``, when
  *  it has one, which case it is (``ssl_certificate``: the certificate of a Trapper server cannot be verified). */
 export class ApiError extends Error {
@@ -24,6 +27,7 @@ async function req<T>(url: string, options?: RequestInit): Promise<T> {
       message = body.detail ?? text
       code = typeof body.code === 'string' ? body.code : undefined
     } catch { /* not JSON */ }
+    if (code === 'access_refused') window.dispatchEvent(new Event(ACCESS_REFUSED))
     throw new ApiError(message, r.status, code)
   }
   return r.json() as Promise<T>
