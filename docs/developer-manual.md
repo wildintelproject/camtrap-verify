@@ -163,7 +163,7 @@ uv run cli backend test integration
 uv run cli frontend lint          # oxlint
 ```
 
-**Who may use the API** (`web/access.py`, #156). The server listens on `127.0.0.1` only, and answers only requests whose `Host` is a name of this computer (`CAMTRAP_ALLOWED_HOSTS`, whatever the port): what stops a page of another site made to resolve to `127.0.0.1` (DNS rebinding). The packaged app (`web/app_entry.py`) also makes a token each time it starts and opens the browser at `/?token=…`: that first load gets an `HttpOnly`, `SameSite=Strict` cookie and goes on to the address without it, and from then on every `/api/…` but `/api/health` asks for the cookie (401 with the code `access_refused` without it; the page then says it was not opened by the app). A cookie, not a header: the images and the downloads are links the page does not fetch itself. `uv run cli backend serve dev|prod|debug` start the server with no token (only the packaged app makes one), and the Vite proxy says `Host: localhost:8765`, so neither needs anything; the tests add `testserver`, TestClient's name (`tests/conftest.py`).
+**Who may use the API** (`web/access.py`, #156). The server listens on `127.0.0.1` only, and answers only requests whose `Host` is a name of this computer (`CAMTRAP_ALLOWED_HOSTS`, whatever the port): what stops a page of another site made to resolve to `127.0.0.1` (DNS rebinding). The packaged app (`web/app_entry.py`) also makes a token each time it starts and opens the browser at `/?token=…`: that first load gets an `HttpOnly`, `SameSite=Strict` cookie and goes on to the address without it, and from then on every `/api/…` but `/api/health` asks for the cookie (401, a problem of the kind `not-opened-by-the-app`, without it; the page then says it was not opened by the app). A cookie, not a header: the images and the downloads are links the page does not fetch itself. `uv run cli backend serve dev|prod|debug` start the server with no token (only the packaged app makes one), and the Vite proxy says `Host: localhost:8765`, so neither needs anything; the tests add `testserver`, TestClient's name (`tests/conftest.py`).
 
 ---
 
@@ -352,6 +352,20 @@ uv run cli frontend types      # frontend/openapi.json and frontend/src/api.gene
 (cd frontend && npm run api:types)                                # frontend/src/api.generated.ts
 ```
 
+### The errors
+
+Every error of the API is a problem detail (RFC 9457, `application/problem+json`), as in wildintel-uploader and wildintel-zooniverse. It is
+all in `entrypoints/api/problems.py`, installed by `web/main.py` (`problems.install(app)`, and `responses=problems.RESPONSES` so that the
+OpenAPI says every route can answer one). The people who read the answers are in `docs/errors.md`: one entry per kind.
+
+- A use case refuses with `AppError(status, detail)`. If a page has to tell the error from the others, or a person will look it up, it also
+  says a `code` (the constants are in `shared/errors.py`) and `KINDS` gives that code its `Kind`: its `slug`, which is the end of the `type`
+  (`…/errors/#no-session`), and its `title`. An error with no kind is `about:blank`, titled as its status.
+- FastAPI's own errors (a request that does not match its schema: each wrong field in `errors`, `detail` a sentence), the ones of
+  `HTTPException` and what fails unforeseen (a 500 that says nothing of the error; the traceback goes to the log) are problems too, and so
+  are the 400, the 401 and the 403 of `web/access.py`.
+- A new kind needs: its code in `shared/errors.py`, its entry in `KINDS`, its entry in `docs/errors.md` (a test checks that the two agree).
+
 ---
 
 ## 10. Frontend Architecture
@@ -388,7 +402,9 @@ Edit both `frontend/src/locales/en.json` and `frontend/src/locales/es.json`. Use
 
 ### API client
 
-All HTTP calls go through `frontend/src/api.ts`. The base URL is `/api` in production (same origin) and `http://localhost:8765/api` in development (configured in `vite.config.ts` via proxy).
+All HTTP calls go through `frontend/src/api.ts`. A failed answer is an `ApiError`: its `message` is the `detail` of the problem the API answered
+(what the page shows), `problem` is the problem and `kind` the end of its `type` (`'trapper-certificate'`), which is what a page reads to tell one
+error from another. The base URL is `/api` in production (same origin) and `http://localhost:8765/api` in development (configured in `vite.config.ts` via proxy).
 
 ---
 

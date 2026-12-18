@@ -25,7 +25,7 @@ import httpx
 from trapper_client import TrapperClient, err
 
 from camtrap_verify.modules.trapper.domain.ports import TrapperGateway
-from camtrap_verify.shared.errors import AppError
+from camtrap_verify.shared.errors import TRAPPER_CERTIFICATE, AppError
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +53,7 @@ def _is_certificate_error(exc: BaseException | None) -> bool:
     return False
 
 
-CERTIFICATE_CODE = "ssl_certificate"      # what the frontend reads to explain the self-signed option
+CERTIFICATE_CODE = TRAPPER_CERTIFICATE      # answered as the kind ``trapper-certificate``: the page explains the self-signed option
 _CERTIFICATE_DETAIL = ("No se pudo verificar el certificado del servidor (autofirmado o de una autoridad desconocida). "
                        "Si es un servidor tuyo, marca que usa un certificado autofirmado.")
 

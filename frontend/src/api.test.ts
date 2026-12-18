@@ -92,12 +92,16 @@ describe('api', () => {
     expect(error.message).toBe('certificado')
   })
 
-  it('keeps the code of an error of the backend, when it has one', async () => {
-    mockFetchOnce({ ok: false, status: 502, text: async () => JSON.stringify({ detail: 'certificado', code: 'ssl_certificate' }) })
-    expect((await api.trapperLogin('https://t', 'u', 'p').catch((e) => e)).code).toBe('ssl_certificate')
+  it('keeps the problem of an error of the backend and its kind, when it has one', async () => {
+    const problem = { type: 'https://x/errors/#trapper-certificate', title: 'The certificate can\'t be verified', status: 502, detail: 'certificado' }
+    mockFetchOnce({ ok: false, status: 502, text: async () => JSON.stringify(problem) })
+    const error = await api.trapperLogin('https://t', 'u', 'p').catch((e) => e)
+    expect(error.kind).toBe('trapper-certificate')
+    expect(error.problem).toEqual(problem)
+    expect(error.message).toBe('certificado')                                           // what the page shows is the detail
 
-    mockFetchOnce({ ok: false, status: 401, text: async () => JSON.stringify({ detail: 'no' }) })
-    expect((await api.trapperLogin('https://t', 'u', 'p').catch((e) => e)).code).toBeUndefined()
+    mockFetchOnce({ ok: false, status: 401, text: async () => JSON.stringify({ type: 'about:blank', title: 'Unauthorized', status: 401, detail: 'no' }) })
+    expect((await api.trapperLogin('https://t', 'u', 'p').catch((e) => e)).kind).toBeUndefined()
   })
 })
 
@@ -108,7 +112,7 @@ describe('a request the API refuses because the app did not open the page (#156)
     mockFetchOnce({ ok: false, status: 401, text: async () => JSON.stringify({ detail: 'wrong credentials' }) })   // Trapper's 401
     await api.trapperLogin('https://t', 'u', 'p').catch(() => {})
     expect(told).not.toHaveBeenCalled()
-    mockFetchOnce({ ok: false, status: 401, text: async () => JSON.stringify({ detail: 'not opened', code: 'access_refused' }) })
+    mockFetchOnce({ ok: false, status: 401, text: async () => JSON.stringify({ type: 'https://x/errors/#not-opened-by-the-app', title: 'The page was not opened by the app', status: 401, detail: 'not opened' }) })
     await api.trapperLogin('https://t', 'u', 'p').catch(() => {})
     window.removeEventListener(ACCESS_REFUSED, told)
     expect(told).toHaveBeenCalledTimes(1)
@@ -122,7 +126,7 @@ describe('reportAccessRefused, for the fetches that do not go through req (#156)
     reportAccessRefused('not json')
     reportAccessRefused(JSON.stringify({ detail: 'wrong credentials' }))
     expect(told).not.toHaveBeenCalled()
-    reportAccessRefused(JSON.stringify({ detail: 'x', code: 'access_refused' }))
+    reportAccessRefused(JSON.stringify({ type: 'https://x/errors/#not-opened-by-the-app', title: 'x', detail: 'x' }))
     window.removeEventListener(ACCESS_REFUSED, told)
     expect(told).toHaveBeenCalledTimes(1)
   })

@@ -104,4 +104,5 @@ nav:
       - Workflow: backend/workflow.md
       - API reference: backend/api.md
       - Developer guide: backend/developer.md
+  - API errors: errors.md
   - About: about.md

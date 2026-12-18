@@ -9,18 +9,17 @@ from pathlib import Path
 
 from dishka import Container
 from dishka.integrations.fastapi import setup_dishka
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from camtrap_verify.entrypoints.api import (
     backup, convert, cross, decisions, fs, health, log, media, multiclassifier, preferences, results, session, species, trapper,
 )
+from camtrap_verify.entrypoints.api import problems
 from camtrap_verify.entrypoints.wiring.container import app_container
 from camtrap_verify.entrypoints.wiring.preferences import configure_logging
 from camtrap_verify.modules.sessions.domain.ports import SessionService
-from camtrap_verify.shared.errors import AppError
 from camtrap_verify.shared.infrastructure.settings import settings
 from camtrap_verify.web.access import LocalAccess
 
@@ -34,18 +33,14 @@ def _static_dir() -> Path | None:
     return None
 
 
-async def _app_error(_request: Request, exc: AppError) -> JSONResponse:
-    body = {"detail": exc.detail, **({"code": exc.code} if exc.code else {})}
-    return JSONResponse(body, status_code=exc.status_code)
-
-
 def create_app(container: Container) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         container.get(SessionService).reload()     # the last session, as it was left
         yield
 
-    app = FastAPI(title="Camera Trap Verification API", lifespan=lifespan)
+    app = FastAPI(title="Camera Trap Verification API", lifespan=lifespan, responses=problems.RESPONSES)
+    problems.install(app)         # every error as a problem detail (RFC 9457): see entrypoints/api/problems.py
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -54,7 +49,6 @@ def create_app(container: Container) -> FastAPI:
     )
     # Added last, so it runs first: only this computer's names and, when the app was started with a token, only who has its
     # cookie (#156). The CORS middleware is added before it, so a refusal carries no CORS headers.
-    app.add_exception_handler(AppError, _app_error)
     app.add_middleware(LocalAccess, allowed_hosts=settings.allowed_hosts)
     for module in (health, fs, session, species, decisions, media, results, trapper, convert, multiclassifier, cross, preferences, log, backup):
         app.include_router(module.router)

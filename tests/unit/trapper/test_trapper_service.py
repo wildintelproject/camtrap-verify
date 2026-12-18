@@ -20,7 +20,7 @@ from trapper_client import err
 
 from camtrap_verify.modules.trapper.application.use_cases import TrapperUseCases
 from camtrap_verify.modules.trapper.infrastructure.client import SdkTrapper
-from camtrap_verify.shared.errors import AppError
+from camtrap_verify.shared.errors import TRAPPER_CERTIFICATE, AppError
 
 
 class _Trapper:
@@ -122,7 +122,7 @@ def test_an_unverifiable_certificate_is_a_clear_error_that_the_user_can_act_on(t
             asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw"))
 
     assert caught.value.status_code == 502 and "autofirmado" in caught.value.detail
-    assert caught.value.code == "ssl_certificate"
+    assert caught.value.code == TRAPPER_CERTIFICATE
     assert trapper.gateway._client is None
 
 
@@ -354,7 +354,7 @@ def test_a_certificate_error_while_downloading_the_package_is_a_502(tmp_path, tr
     with pytest.raises(AppError) as caught:
         asyncio.run(trapper.gateway.download_package(1, tmp_path, False))
 
-    assert caught.value.status_code == 502 and caught.value.code == "ssl_certificate"
+    assert caught.value.status_code == 502 and caught.value.code == TRAPPER_CERTIFICATE
 
 
 def test_the_download_url_is_logged_without_its_query(tmp_path, trapper, caplog):

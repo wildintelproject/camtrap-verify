@@ -20,7 +20,7 @@ from camtrap_verify.modules.sessions.domain.records import (
     folders_of,
     is_folder_name,
 )
-from camtrap_verify.shared.errors import AppError
+from camtrap_verify.shared.errors import NO_SESSION, AppError
 from camtrap_verify.shared.tables import Tables
 
 logger = logging.getLogger(__name__)
@@ -54,7 +54,7 @@ class SessionUseCases(SessionService):
     def paths(self) -> dict[str, Path]:
         sd = self.session_dir()
         if sd is None:
-            raise AppError(400, "No hay sesión activa. POST /api/setup primero.")
+            raise AppError(400, "No hay sesión activa. POST /api/setup primero.", NO_SESSION)
         return folders_of(sd)
 
     def tables(self) -> Tables:
@@ -198,7 +198,7 @@ class SessionUseCases(SessionService):
         active = self.state.get("session_dir")
         target = Path(session_dir) if session_dir else active
         if target is None:
-            raise AppError(400, "No hay sesión activa.")
+            raise AppError(400, "No hay sesión activa.", NO_SESSION)
         known = {os.path.normcase(str(Path(e["session_dir"]))) for e in self._store.read_recent()}
         if active is not None:
             known.add(os.path.normcase(str(Path(active))))
@@ -222,7 +222,7 @@ class SessionUseCases(SessionService):
     def set_classified_by(self, value: str) -> str:
         """One value per session; an empty one goes back to the default label."""
         if self.config() is None or self.session_dir() is None:
-            raise AppError(400, "No hay sesión activa.")
+            raise AppError(400, "No hay sesión activa.", NO_SESSION)
         clean = " ".join((value or "").split()) or DEFAULT_CLASSIFIED_BY
         self.config()["classified_by"] = clean
         self.save_config()
@@ -232,7 +232,7 @@ class SessionUseCases(SessionService):
     def relink(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> dict:
         config = self.config()
         if config is None:
-            raise AppError(400, "No hay sesión activa.")
+            raise AppError(400, "No hay sesión activa.", NO_SESSION)
         folder = Path(camtrap_dir)
         if not self._store.is_dir(folder):
             raise AppError(400, f"Directorio no encontrado: {folder}")
@@ -250,7 +250,7 @@ class SessionUseCases(SessionService):
     def _update_paths(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> None:
         config = self.config()
         if config is None or self.session_dir() is None:
-            raise AppError(400, "No hay sesión activa.")
+            raise AppError(400, "No hay sesión activa.", NO_SESSION)
         config["camtrap_dir"] = camtrap_dir
         config["image_base_dir"] = image_base_dir
         config["flat_search"] = flat_search
@@ -346,7 +346,7 @@ class SessionUseCases(SessionService):
     def export_zip(self) -> tuple[str, bytes]:
         sd = self.session_dir()
         if sd is None:
-            raise AppError(400, "No hay sesión activa.")
+            raise AppError(400, "No hay sesión activa.", NO_SESSION)
         name = clean_session_name((self.config() or {}).get("session_name")) or sd.name
         safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in name) or "session"
         return f"{safe}.zip", self._store.export_zip(sd)

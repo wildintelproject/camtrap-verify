@@ -10,8 +10,8 @@ const api = vi.hoisted(() => ({
 }))
 const ApiError = vi.hoisted(() => class extends Error {
   status: number
-  code?: string
-  constructor(message: string, status: number, code?: string) { super(message); this.status = status; this.code = code }
+  kind?: string
+  constructor(message: string, status: number, kind?: string) { super(message); this.status = status; this.kind = kind }
 })
 vi.mock('../api', () => ({ api, ApiError }))
 
@@ -119,7 +119,7 @@ describe('Trapper connection', () => {
   })
 
   it('explains a certificate that cannot be verified instead of showing the raw answer', async () => {
-    api.trapperLogin.mockRejectedValue(new ApiError('raw openssl text', 502, 'ssl_certificate'))
+    api.trapperLogin.mockRejectedValue(new ApiError('raw openssl text', 502, 'trapper-certificate'))
     await openTrapper()
     await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
     expect(await screen.findByText(/certificate of the server could not be verified/)).toBeInTheDocument()
