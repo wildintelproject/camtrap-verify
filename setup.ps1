@@ -62,6 +62,11 @@ if ($LASTEXITCODE -ne 0) {
 }
 Ok "Dependencias del backend instaladas."
 
+Write-Host ""
+Write-Host "==> Copiando las habilidades para agentes que traen las librerias (.claude/skills)..."
+uv run cli skills
+if ($LASTEXITCODE -ne 0) { Warn "No se pudieron copiar. Puedes hacerlo luego con: uv run cli skills" }
+
 # -- Node.js / npm ----------------------------------------------------------------
 
 Write-Host ""
