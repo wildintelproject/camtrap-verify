@@ -213,6 +213,16 @@ A number out of its limits is marked in red and the page cannot be saved until i
 ![Settings — Config](./img/screenshots/settings-config.png)
 *Settings, Config section.*
 
+**Backup** — keep what you would hate to lose in a `.zip` file, and put it back from there: on this computer after a reinstall, or on another one. It has two choices, as cards:
+
+- **Make a backup** downloads the file. It holds your settings (not the folders, which belong to this computer, and never a password) and, if you tick **Include the review of the recent sessions**, the review of each of them: its candidates and your decisions. It never holds the photos or the CamtrapDP; the outputs are made again from the decisions.
+- **Restore a backup**: choose the file with the picker and the page shows when it was made, what it holds and how much of it is already here (settings new, the same or different from yours; each session *already here* or *not here*) before anything changes. **Restore** then adds what is missing and leaves the rest as it is. Tick **Replace what is already here too** (it asks you to confirm) and the backup wins: of a session only its review is replaced, so its folder and photos stay and its results are marked to be made again, and the session that is open is never replaced. A summary says how many were added, replaced and left, and which sessions could not be written. A restored session joins the recent list.
+
+A file that is not a backup, is damaged, is of a newer version of the application or holds a session that is not one is refused before anything is written. The restore is blocked while the settings page has changes you have not saved, because restoring would drop them.
+
+![Settings — Backup](./img/screenshots/settings-backup.png)
+*Settings, Backup section.*
+
 **Mode** (General) — *Normal* shows what most people need; *Expert* also shows the activity log and the Config section. It applies once saved.
 
 ---

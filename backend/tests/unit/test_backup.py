@@ -1,0 +1,339 @@
+"""The backup: the settings and the review state of the sessions in a .zip, and the way to put them back."""
+import io
+import json
+import os
+import zipfile
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from camtrap_verify.modules.preferences.application.use_cases import PreferencesUseCases
+from camtrap_verify.modules.preferences.infrastructure.file import PreferencesFile
+from camtrap_verify.modules.sessions.domain.records import folder_name_of, is_folder_name
+from camtrap_verify.modules.sessions.infrastructure import transfer
+from camtrap_verify.shared.errors import AppError
+from camtrap_verify.shared.infrastructure.settings import settings
+from tests.support import fresh_session
+
+
+@pytest.fixture(autouse=True)
+def this_computer(monkeypatch, tmp_path):
+    fresh_session(monkeypatch, tmp_path / "here")
+
+
+@pytest.fixture
+def client():
+    from camtrap_verify.web.main import app
+    return TestClient(app, raise_server_exceptions=True)
+
+
+def another_computer(monkeypatch, tmp_path) -> None:
+    fresh_session(monkeypatch, tmp_path / "there")
+
+
+def a_session(client, camtrap_dir, tmp_path, output_dir=None) -> dict:
+    answer = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(output_dir or tmp_path / "out"), "target_species": ["Vulpes vulpes"],
+        "study_start": "2025-11-01", "study_end": "2025-11-10", "occasion_days": 5, "total_iterations": 100_000,
+        "gap_seconds": 60, "min_score": 0.5})
+    assert answer.status_code == 200
+    return answer.json()
+
+
+def made(client, tmp_path, sessions=True, name="backup.zip") -> Path:
+    answer = client.get("/api/backup", params={"sessions": sessions})
+    assert answer.status_code == 200 and answer.headers["content-type"] == "application/zip"
+    assert "camtrap-verify-backup-" in answer.headers["content-disposition"]
+    path = tmp_path / name
+    path.write_bytes(answer.content)
+    return path
+
+
+def session_zip(config=None, manifest="a,b\n1,2\n", extra=None) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("config.json", json.dumps(config if config is not None else {"session_name": "Fox"}))
+        zf.writestr("candidate_manifest.csv", manifest)
+        for name, text in (extra or {}).items():
+            zf.writestr(name, text)
+    return buffer.getvalue()
+
+
+def backup_file(tmp_path, sessions=None, settings_=None, manifest=None, name="made.zip", raw=None) -> Path:
+    """A backup written by hand, so what is wrong with it can be whatever the test needs."""
+    sessions = sessions or {}
+    head = {"format": "camtrap-verify-backup", "version": 1, "app": "camtrap-verify", "app_version": "1.0", "created_at": "2026-12-18T10:00:00",
+            "sessions": [{"folder": f, "session_name": "Fox"} for f in sessions], **(manifest or {})}
+    path = tmp_path / name
+    with zipfile.ZipFile(path, "w") as zf:
+        for entry, text in (raw or {}).items():
+            zf.writestr(entry, text)
+        if raw is None:
+            zf.writestr("manifest.json", json.dumps(head))
+            zf.writestr("settings.json", json.dumps(settings_ or {}))
+        for folder, data in sessions.items():
+            zf.writestr(f"sessions/{folder}.zip", data)
+    return path
+
+
+# ── What goes in, and what never does ────────────────────────────────────────
+
+def test_a_backup_holds_the_settings_that_travel_and_never_a_folder_or_a_password(client, tmp_path):
+    client.post("/api/preferences", json={"trapper_url": "https://t.example", "trapper_user": "me", "log_level": "DEBUG",
+                                          "output_dir": str(tmp_path / "sessions"), "data_dir": str(tmp_path / "data")})
+    zf = zipfile.ZipFile(made(client, tmp_path, sessions=False))
+    assert sorted(zf.namelist()) == ["manifest.json", "settings.json"]
+    saved = json.loads(zf.read("settings.json"))
+    assert saved == {"trapper_url": "https://t.example", "trapper_user": "me", "log_level": "DEBUG"}      # not the folders, not the defaults
+    manifest = json.loads(zf.read("manifest.json"))
+    assert manifest["format"] == "camtrap-verify-backup" and manifest["version"] == 1 and manifest["sessions"] == []
+    assert "password" not in zf.read("settings.json").decode().lower()
+
+
+def test_the_sessions_go_in_only_when_asked_and_only_their_review_state(client, camtrap_dir, tmp_path):
+    a_session(client, camtrap_dir, tmp_path)
+    assert [n for n in zipfile.ZipFile(made(client, tmp_path, sessions=False)).namelist() if n.startswith("sessions/")] == []
+    zf = zipfile.ZipFile(made(client, tmp_path, sessions=True))
+    names = [n for n in zf.namelist() if n.startswith("sessions/")]
+    assert len(names) == 1
+    inner = zipfile.ZipFile(io.BytesIO(zf.read(names[0]))).namelist()
+    assert "config.json" in inner and "candidate_manifest.csv" in inner
+    assert not any(n.endswith((".jpg", ".png")) or "camtrap_dp" in n for n in inner)                   # no photos, no packages
+
+
+# ── The way back ─────────────────────────────────────────────────────────────
+
+def test_a_backup_is_put_back_on_another_computer(client, camtrap_dir, tmp_path, monkeypatch):
+    opened = a_session(client, camtrap_dir, tmp_path)
+    client.post("/api/preferences", json={"trapper_url": "https://t.example", "trapper_user": "me", "gap_seconds": 90})
+    path = made(client, tmp_path)
+    another_computer(monkeypatch, tmp_path)
+    assert client.get("/api/preferences").json()["trapper_url"] == ""
+    assert client.get("/api/session/recent").json() == []
+
+    read = client.post("/api/backup/read", json={"zip_path": str(path)}).json()
+    assert read["manifest"]["app"] == "camtrap-verify" and read["manifest"]["version"] == 1
+    assert read["settings"] == {"new": 3, "same": 0, "different": 0, "ignored": 0}
+    assert len(read["sessions"]) == 1 and read["sessions"][0]["exists"] is False
+
+    done = client.post("/api/backup/restore", json={"zip_path": str(path)}).json()
+    assert done["settings"] == {"added": 3, "replaced": 0, "kept": 0, "ignored": 0}
+    assert done["sessions"] == {"added": 1, "replaced": 0, "kept": 0, "failed": []}
+    preferences = client.get("/api/preferences").json()
+    assert (preferences["trapper_url"], preferences["trapper_user"], preferences["gap_seconds"]) == ("https://t.example", "me", 90)
+    recent = client.get("/api/session/recent").json()
+    assert len(recent) == 1 and recent[0]["session_dir"].startswith(str(settings.default_output_dir))
+    assert Path(recent[0]["session_dir"]).name == Path(opened["session_dir"]).name
+    config = json.loads((Path(recent[0]["session_dir"]) / "config.json").read_text())
+    assert config["session_dir"] == recent[0]["session_dir"]                                           # it points at where it is now
+    assert client.post("/api/session/load", json={"session_dir": recent[0]["session_dir"]}).status_code == 200
+
+
+def test_what_is_already_here_is_left_unless_the_user_asks_to_replace_it(client, camtrap_dir, tmp_path, monkeypatch):
+    a_session(client, camtrap_dir, tmp_path)
+    client.post("/api/preferences", json={"trapper_user": "from-the-backup", "gap_seconds": 90})
+    path = made(client, tmp_path)
+    another_computer(monkeypatch, tmp_path)
+    client.post("/api/backup/restore", json={"zip_path": str(path)})
+    client.post("/api/preferences", json={"trapper_user": "changed-here"})
+    folder = Path(client.get("/api/session/recent").json()[0]["session_dir"])
+    (folder / "kept-by-the-user.txt").write_text("notes")
+    (folder / "rejected_media.json").write_text('["changed-here"]')
+
+    read = client.post("/api/backup/read", json={"zip_path": str(path)}).json()
+    assert read["settings"] == {"new": 0, "same": 1, "different": 1, "ignored": 0} and read["sessions"][0]["exists"] is True
+
+    left = client.post("/api/backup/restore", json={"zip_path": str(path)}).json()
+    assert left["settings"] == {"added": 0, "replaced": 0, "kept": 2, "ignored": 0}
+    assert left["sessions"] == {"added": 0, "replaced": 0, "kept": 1, "failed": []}
+    assert client.get("/api/preferences").json()["trapper_user"] == "changed-here"
+    assert (folder / "rejected_media.json").read_text() == '["changed-here"]'
+
+    over = client.post("/api/backup/restore", json={"zip_path": str(path), "replace": True}).json()
+    assert over["settings"] == {"added": 0, "replaced": 1, "kept": 1, "ignored": 0}
+    assert over["sessions"] == {"added": 0, "replaced": 1, "kept": 0, "failed": []}
+    assert client.get("/api/preferences").json()["trapper_user"] == "from-the-backup"
+    assert not (folder / "rejected_media.json").exists() or (folder / "rejected_media.json").read_text() != '["changed-here"]'   # the review state is the backup's
+    assert (folder / "kept-by-the-user.txt").read_text() == "notes"                                    # the rest of the folder stays
+    assert (folder / ".outputs_all_stale").exists()                                                    # what was made from the old decisions is stale
+
+
+def test_the_session_that_is_open_is_never_replaced(client, camtrap_dir, tmp_path):
+    a_session(client, camtrap_dir, tmp_path, output_dir=settings.default_output_dir)      # open, in the folder the backup goes back to
+    path = made(client, tmp_path)
+    recent = client.get("/api/session/recent").json()
+    (Path(recent[0]["session_dir"]) / "rejected_media.json").write_text('["open"]')
+    done = client.post("/api/backup/restore", json={"zip_path": str(path), "replace": True}).json()
+    assert done["sessions"] == {"added": 0, "replaced": 0, "kept": 1, "failed": []}
+    assert (Path(recent[0]["session_dir"]) / "rejected_media.json").read_text() == '["open"]'
+
+
+def test_a_folder_that_is_not_a_session_is_never_touched(client, tmp_path):
+    folder = settings.default_output_dir / "2026-01-01_000000"
+    folder.mkdir(parents=True)
+    (folder / "mine.txt").write_text("not a session")
+    path = backup_file(tmp_path, sessions={"2026-01-01_000000": session_zip()})
+    done = client.post("/api/backup/restore", json={"zip_path": str(path), "replace": True}).json()
+    assert done["sessions"] == {"added": 0, "replaced": 0, "kept": 1, "failed": []}
+    assert sorted(p.name for p in folder.iterdir()) == ["mine.txt"]
+
+
+# ── What is refused ──────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("make_it", [
+    lambda t: t / "nowhere.zip",
+    lambda t: (t / "text.zip").write_text("not a zip") and t / "text.zip",
+    lambda t: backup_file(t, raw={"other.txt": "x"}),                                                    # a zip with no manifest
+    lambda t: backup_file(t, manifest={"format": "something-else"}),
+    lambda t: backup_file(t, manifest={"version": 2}),                                                   # of a newer version
+    lambda t: backup_file(t, manifest={"version": True}),
+    lambda t: backup_file(t, raw={"manifest.json": "{not json", "settings.json": "{}"}),
+    lambda t: backup_file(t, raw={"manifest.json": "[]", "settings.json": "{}"}),
+    lambda t: backup_file(t, manifest={"sessions": {"folder": "x"}}),                                    # a list that is not one
+    lambda t: backup_file(t, manifest={"sessions": [{"folder": "../escape"}]}),                          # a name that leaves the folder
+    lambda t: backup_file(t, manifest={"sessions": [{"folder": "con"}]}),                                # a name Windows cannot create
+    lambda t: backup_file(t, manifest={"sessions": [{"folder": "missing"}]}),                            # listed, but not in the zip
+    lambda t: backup_file(t, sessions={"one": session_zip()}, manifest={"sessions": [{"folder": "one"}, {"folder": "one"}]}),
+])
+def test_a_file_that_is_not_a_backup_is_refused_before_anything_is_written(client, tmp_path, make_it):
+    path = make_it(tmp_path)
+    for route, body in (("read", {}), ("restore", {"replace": True})):
+        answer = client.post(f"/api/backup/{route}", json={"zip_path": str(path), **body})
+        assert answer.status_code == 400 and answer.json()["detail"]
+    assert not settings.default_output_dir.exists() or list(settings.default_output_dir.iterdir()) == []
+
+
+def test_two_files_of_the_same_name_make_a_backup_that_is_refused(client, tmp_path):
+    path = tmp_path / "twice.zip"
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("manifest.json", json.dumps({"format": "camtrap-verify-backup", "version": 1}))
+        with pytest.warns(UserWarning):
+            zf.writestr("manifest.json", "{}")
+    assert client.post("/api/backup/read", json={"zip_path": str(path)}).status_code == 400
+
+
+def test_a_session_of_the_backup_that_is_not_one_stops_everything_before_anything_is_written(client, tmp_path):
+    bad = io.BytesIO()
+    with zipfile.ZipFile(bad, "w") as zf:
+        zf.writestr("readme.txt", "no config here")
+    path = backup_file(tmp_path, sessions={"good": session_zip(), "bad": bad.getvalue()}, settings_={"trapper_user": "me"})
+    answer = client.post("/api/backup/restore", json={"zip_path": str(path)})
+    assert answer.status_code == 400 and "bad" in answer.json()["detail"]
+    assert client.get("/api/preferences").json()["trapper_user"] == ""                                 # not the settings either
+    assert not (settings.default_output_dir / "good").exists()
+
+
+def test_the_members_of_a_session_that_would_leave_its_folder_are_left_out(client, tmp_path):
+    evil = session_zip(extra={"../../outside.txt": "x", "/abs.txt": "x", "decisions/../../up.csv": "x", "decisions/ok.csv": "a\n1\n"})
+    path = backup_file(tmp_path, sessions={"fox": evil})
+    assert client.post("/api/backup/restore", json={"zip_path": str(path)}).status_code == 200
+    folder = settings.default_output_dir / "fox"
+    assert sorted(p.name for p in folder.iterdir()) == ["candidate_manifest.csv", "config.json", "decisions"]
+    assert [p.name for p in (folder / "decisions").iterdir()] == ["ok.csv"]
+    assert not (settings.default_output_dir.parent / "outside.txt").exists()
+
+
+def test_a_session_that_cannot_be_written_is_said_and_the_others_still_come_back(client, tmp_path, monkeypatch):
+    path = backup_file(tmp_path, sessions={"one": session_zip(), "two": session_zip()})
+    real = transfer.restore_zip
+
+    def broken(data, dest, replace):
+        if dest.name == "one":
+            raise OSError("disk full")
+        return real(data, dest, replace)
+    monkeypatch.setattr("camtrap_verify.modules.sessions.infrastructure.folders.restore_zip", broken)
+    done = client.post("/api/backup/restore", json={"zip_path": str(path)}).json()
+    assert done["sessions"]["added"] == 1 and done["sessions"]["failed"] == [{"folder": "one", "error": "disk full"}]
+    assert (settings.default_output_dir / "two" / "config.json").is_file()
+
+
+# ── The settings of a backup ─────────────────────────────────────────────────
+
+@pytest.fixture
+def preferences(tmp_path):
+    return PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"))
+
+
+def test_only_what_the_user_chose_and_means_the_same_elsewhere_travels(preferences):
+    assert preferences.portable() == {}
+    preferences.update({"trapper_user": "me", "output_dir": "/somewhere", "data_dir": "/data", "min_score": 0.8, "expert": True})
+    assert preferences.portable() == {"trapper_user": "me", "min_score": 0.8, "expert": True}
+
+
+def test_a_value_of_a_backup_that_does_not_fit_is_ignored_not_kept(preferences):
+    values = {"trapper_user": "me", "gap_seconds": 0, "min_score": "high", "log_level": "LOUD", "unknown": 1, "output_dir": "/x",
+              "trapper_password": "secret", "include_burst_context": 1}
+    assert preferences.compare(values) == {"new": 1, "same": 0, "different": 0, "ignored": 7}
+    assert preferences.restore(values, replace=True) == {"added": 1, "replaced": 0, "kept": 0, "ignored": 7}
+    assert preferences.get()["trapper_user"] == "me" and preferences.get()["gap_seconds"] == 60 and preferences.get()["output_dir"] == ""
+
+
+def test_a_login_in_a_trapper_url_of_a_backup_is_not_kept(preferences):
+    preferences.restore({"trapper_url": "https://user:secret@trapper.example/path"}, replace=False)
+    assert preferences.get()["trapper_url"] == "https://trapper.example/path"
+    assert "secret" not in json.dumps(preferences.portable())
+
+
+def test_restoring_counts_what_it_added_replaced_and_left(preferences):
+    preferences.update({"trapper_user": "here", "gap_seconds": 60, "min_score": 0.5})
+    values = {"trapper_user": "there", "gap_seconds": 60, "min_score": 0.7, "review_order": "time"}
+    assert preferences.compare(values) == {"new": 1, "same": 1, "different": 2, "ignored": 0}
+    assert preferences.restore(values, replace=False) == {"added": 1, "replaced": 0, "kept": 3, "ignored": 0}
+    assert (preferences.get()["trapper_user"], preferences.get()["min_score"], preferences.get()["review_order"]) == ("here", 0.5, "time")
+    assert preferences.restore(values, replace=True) == {"added": 0, "replaced": 2, "kept": 2, "ignored": 0}
+    assert (preferences.get()["trapper_user"], preferences.get()["min_score"]) == ("there", 0.7)
+
+
+def test_a_backup_goes_into_the_config_in_use_not_in_another(preferences):
+    preferences.create_config("work")
+    preferences.activate_config("work")
+    preferences.restore({"trapper_user": "work-user"}, replace=False)
+    assert preferences.get()["trapper_user"] == "work-user"
+    preferences.activate_config("default")
+    assert preferences.get()["trapper_user"] == ""
+
+
+# ── The names of the folders, and the swap of a session's state ──────────────
+
+@pytest.mark.parametrize("name,fits", [("2026-12-18_101500", True), ("My session", False), ("a", True), ("..", False), ("../x", False),
+                                       (".hidden", False), ("end.", False), ("a" * 100, True), ("a" * 101, False), ("", False),
+                                       ("con", False), ("NUL.txt", False), ("com1", False), ("comet", True)])
+def test_what_a_session_folder_may_be_called(name, fits):
+    assert is_folder_name(name) is fits
+
+
+@pytest.mark.parametrize("name", ["My session", "ñandú 2026", "..", "con", "***", "a" * 300, "x.", ".y"])
+def test_any_folder_name_becomes_one_that_fits(name):
+    assert is_folder_name(folder_name_of(name))
+
+
+def test_a_swap_of_the_review_state_that_fails_puts_back_what_was_there(tmp_path, monkeypatch):
+    dest = tmp_path / "s"
+    dest.mkdir()
+    (dest / "config.json").write_text('{"session_name": "old"}')
+    (dest / "candidate_manifest.csv").write_text("old")
+    (dest / "photos.txt").write_text("not state")
+    real = os.replace
+    calls = []
+
+    def failing(source, target):
+        calls.append(target)
+        if len(calls) == 4:                      # half way: some are swapped, one is not
+            raise OSError("disk trouble")
+        return real(source, target)
+    monkeypatch.setattr(os, "replace", failing)
+    with pytest.raises(OSError, match="disk trouble"):
+        transfer.restore_zip(session_zip({"session_name": "new"}, manifest="new"), dest, True)
+    monkeypatch.undo()
+    assert json.loads((dest / "config.json").read_text())["session_name"] == "old"
+    assert (dest / "candidate_manifest.csv").read_text() == "old" and (dest / "photos.txt").exists()
+    assert [p.name for p in dest.parent.iterdir() if p.name.startswith(".")] == []                     # no staging left
+    assert [p.name for p in dest.iterdir() if p.name.startswith(".")] == []
+
+
+def test_a_zip_that_is_not_a_session_cannot_be_checked_in(tmp_path):
+    for data in (b"not a zip", session_zip({"x": 1}).replace(b"config.json", b"nothing.json"), session_zip(config=[1, 2])):
+        with pytest.raises(AppError):
+            transfer.check_zip(data)
+    transfer.check_zip(session_zip())
