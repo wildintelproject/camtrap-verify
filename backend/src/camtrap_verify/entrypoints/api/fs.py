@@ -4,12 +4,16 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
 from camtrap_verify.modules.files.domain.ports import FilesService
 from camtrap_verify.modules.media.domain.ports import MediaService
+from camtrap_verify.modules.camtrapdp.infrastructure.api_schemas import InspectAnswer
+from camtrap_verify.modules.files.infrastructure.api_schemas import BrowseAnswer, CsvHeadersAnswer, CsvLabelsAnswer
+from camtrap_verify.modules.media.infrastructure.api_schemas import ImageCheckAnswer
 
 
 router = APIRouter(prefix="/api/fs", tags=["filesystem"], route_class=DishkaSyncRoute)
 
 
-@router.get("/inspect")
+@router.get("/inspect", response_model=InspectAnswer,
+            response_model_exclude_unset=True)
 def fs_inspect(path: str, camtrap: FromDishka[CamtrapService]) -> dict:
     """Inspect a CamtrapDP directory for species and date range.
 
@@ -26,7 +30,8 @@ def fs_inspect(path: str, camtrap: FromDishka[CamtrapService]) -> dict:
     return camtrap.inspect(path)
 
 
-@router.get("/check-images")
+@router.get("/check-images", response_model=ImageCheckAnswer,
+            response_model_exclude_unset=True)
 def check_images(camtrap_dir: str, image_base_dir: str = "", flat_search: bool = False, *, media: FromDishka[MediaService]) -> dict:
     """Check how many media.csv entries resolve to an existing local file.
 
@@ -45,7 +50,8 @@ def check_images(camtrap_dir: str, image_base_dir: str = "", flat_search: bool =
     return media.check(camtrap_dir, image_base_dir, flat_search)
 
 
-@router.get("/browse")
+@router.get("/browse", response_model=BrowseAnswer,
+            response_model_exclude_unset=True)
 def fs_browse(path: str = "", show_files: bool = False, ext: str = "", *, files: FromDishka[FilesService]) -> dict:
     """Return subdirectories (and optionally files) of path for the filesystem picker.
 
@@ -55,13 +61,15 @@ def fs_browse(path: str = "", show_files: bool = False, ext: str = "", *, files:
     return files.browse(path, show_files, ext)
 
 
-@router.get("/csv-headers")
+@router.get("/csv-headers", response_model=CsvHeadersAnswer,
+            response_model_exclude_unset=True)
 def csv_headers(path: str, files: FromDishka[FilesService]) -> dict:
     """Return column names of a CSV file."""
     return files.csv_headers(path)
 
 
-@router.get("/csv-labels")
+@router.get("/csv-labels", response_model=CsvLabelsAnswer,
+            response_model_exclude_unset=True)
 def csv_labels(path: str, col: str, files: FromDishka[FilesService]) -> dict:
     """Return unique (lowercased) values of a column, pre-filled with DeepFaune map matches."""
     return files.csv_labels(path, col)

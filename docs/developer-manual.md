@@ -339,6 +339,16 @@ A layer only looks inwards, and a module uses another only through its domain.
 
 Each module has a `README.md` with its contract.
 
+### The API contract
+
+Every JSON route declares its `response_model`, a schema of its module's `api_schemas.py`. After changing a route
+or a schema, write the OpenAPI document again and regenerate the frontend's types (tests and CI fail otherwise):
+
+```bash
+(cd backend/src && uv run python -m camtrap_verify.web.openapi)   # frontend/openapi.json
+(cd frontend && npm run api:types)                                # frontend/src/api.generated.ts
+```
+
 ---
 
 ## 10. Frontend Architecture

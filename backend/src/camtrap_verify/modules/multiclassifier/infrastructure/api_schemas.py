@@ -1,7 +1,9 @@
-"""What the multiclassifier routes are asked."""
+"""What the multiclassifier routes are asked and answer."""
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
+
+from camtrap_verify.shared.answers import Answer, Document, Number, Scalar
 
 
 class ClassifierIn(BaseModel):
@@ -42,3 +44,35 @@ class RunRequest(BaseModel):
     # CONVERSIONS_DIR) and that folder's name (default multiclassifier_<time>).
     output_dir: Optional[str] = None
     output_name: Optional[str] = None
+
+
+class DefaultsAnswer(Answer):
+    output_dir: str
+
+
+class LabelsAnswer(Answer):
+    labels: list[Document]
+    families: list[object]
+    n_photos: int
+    date_min: Scalar
+    date_max: Scalar
+    remote_paths: Number
+
+
+class GroupsAnswer(Answer):
+    groups: Document
+    aliases: dict[str, str]
+
+
+class JobStartedAnswer(Answer):
+    job_id: str
+    out_dir: str
+
+
+class JobAnswer(Answer):
+    status: str
+    log: list[str]
+    out_dir: str
+    result: Document | None = None
+    error: str | None = None
+    unmapped: list[str] | None = None

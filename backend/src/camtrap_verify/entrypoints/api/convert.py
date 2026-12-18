@@ -2,13 +2,19 @@ from fastapi import APIRouter
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
-from camtrap_verify.modules.camtrapdp.infrastructure.api_schemas import CsvConvertRequest, DeepfauneConvertRequest
+from camtrap_verify.modules.camtrapdp.infrastructure.api_schemas import (
+    CsvConvertRequest,
+    CsvConvertedAnswer,
+    DeepfauneConvertRequest,
+    DeepfauneConvertedAnswer,
+)
 
 
 router = APIRouter(prefix="/api/convert", tags=["convert"], route_class=DishkaSyncRoute)
 
 
-@router.post("/deepfaune")
+@router.post("/deepfaune", response_model=DeepfauneConvertedAnswer,
+            response_model_exclude_unset=True)
 def convert_deepfaune(req: DeepfauneConvertRequest, camtrap: FromDishka[CamtrapService]) -> dict:
     """Convert a DeepFaune CSV to CamtrapDP format.
 
@@ -18,7 +24,8 @@ def convert_deepfaune(req: DeepfauneConvertRequest, camtrap: FromDishka[CamtrapS
     return camtrap.convert_deepfaune_file(req.csv_path, req.min_score)
 
 
-@router.post("/csv")
+@router.post("/csv", response_model=CsvConvertedAnswer,
+            response_model_exclude_unset=True)
 def convert_csv(req: CsvConvertRequest, camtrap: FromDishka[CamtrapService]) -> dict:
     """Convert any classifier CSV to CamtrapDP using user-supplied column mapping."""
     return camtrap.convert_csv_file(

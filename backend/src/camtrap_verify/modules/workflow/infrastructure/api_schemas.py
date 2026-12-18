@@ -1,7 +1,9 @@
-"""What the workflow routes are asked."""
+"""What the workflow routes are asked and answer."""
 from typing import Literal
 
 from pydantic import BaseModel, Field
+
+from camtrap_verify.shared.answers import Answer, Document, Scalar
 
 
 class SetupRequest(BaseModel):
@@ -66,3 +68,78 @@ class DecisionsRequest(BaseModel):
 
 class ReviewDecisionsRequest(BaseModel):
     confirmed_keys: list[str]
+
+
+class ClassifiedByAnswer(Answer):
+    classified_by: str
+
+
+class OpenedSessionAnswer(Answer):
+    ok: bool
+    session_dir: str
+    config: Document
+    relink: Document
+
+
+class RelinkedAnswer(Answer):
+    ok: bool
+    relink: Document
+
+
+class SetupAnswer(Answer):
+    ok: bool
+    session_dir: str
+    n_candidates: int
+    n_combos: int
+
+
+class RoundSavedAnswer(Answer):
+    success: bool
+    saved: int
+    done: bool
+    pending: int
+    next_iteration: int | None
+    remaining: int
+
+
+class PendingSettledAnswer(Answer):
+    success: bool
+    confirmed: int
+    rejected: int
+    pending: int
+
+
+class DecisionsReplacedAnswer(Answer):
+    success: bool
+    confirmed: int
+
+
+class ReopenedAnswer(Answer):
+    success: bool
+    iteration: int
+    restored: int
+
+
+class CrossSpecies(Answer):
+    scientificName: str
+    species_safe: str
+    status: str
+    has_candidates: bool
+    mediaID: Scalar = None
+    observationID: Scalar = None
+    source: Scalar = None
+
+
+class CrossStatusAnswer(Answer):
+    species: list[CrossSpecies]
+
+
+class CrossAddedAnswer(Answer):
+    success: bool
+    key: str
+    added: bool
+
+
+class CrossRemovedAnswer(Answer):
+    success: bool
+    removed: int
