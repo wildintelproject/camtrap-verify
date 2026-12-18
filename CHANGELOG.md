@@ -17,6 +17,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Nothing runs on `development` by itself**: tests, documentation and the `dev` pre-release are run by hand from GitHub Actions. CI and documentation still run on `main`.
 - **Releases are cut from `main`**: the release workflow rejects a `v*` tag that is not on `main`, and brings `main` up to date with `development` after publishing.
 
+#### Removed
+- **The Docker Compose deployment** (backend, frontend with nginx and Caddy), and `uv run cli prod up|down|logs`: CamTrap Verify is a desktop application, delivered as packages, like wildintel-uploader and wildintel-zooniverse. The Docker files that build the Linux packages stay.
+
 #### Fixed
 - The documentation workflow no longer fails on pushes to `main` (`version 'latest' already exists`): releases publish the documentation from their tag.
 
