@@ -30,26 +30,26 @@ reviews:
     - "!examples/**"
     - "!img/**"
   path_instructions:
-    - path: "backend/src/camtrap_verify/entrypoints/api/**/*.py"
+    - path: "src/camtrap_verify/entrypoints/api/**/*.py"
       instructions: |
         Routers of the FastAPI backend. A path that comes from the request (a directory to open, a file to serve)
         must be checked to stay inside what the user chose (the `files` and `media` modules). A decision (confirm, reject) must
         be saved before the answer is sent, and the same request sent twice must not change the result twice.
-    - path: "backend/src/**/*.py"
+    - path: "src/**/*.py"
       instructions: |
         The method is iterative: in each round the best unreviewed detection event of every site x sampling occasion
         x species is shown; confirming closes that cell, rejecting queues the next one. Check what a change does
         with a cell that has no events left, with ties in confidence, and with reopening a decision. Tokens and
         passwords of Trapper must not reach a log or an error message.
-    - path: "backend/src/camtrap_verify/modules/multiclassifier/**/*.py"
+    - path: "src/camtrap_verify/modules/multiclassifier/**/*.py"
       instructions: "Training and evaluation of the multi-classifier. Check that what is used to evaluate was not used to train, and that a taxonomy that does not match the data is refused with a message."
-    - path: "backend/src/camtrap_verify/modules/results/domain/{occupancy,histories}.py"
+    - path: "src/camtrap_verify/modules/results/domain/{occupancy,histories}.py"
       instructions: "The detection histories and the camera-operation matrices feed occupancy models: check the dimensions, the days a camera did not work (NA, not 0) and the order of sites and occasions."
     - path: "frontend/src/**/*.{ts,tsx}"
       instructions: |
         The interface has four languages (`frontend/src/locales`: en, es, de, pl). A new text goes in all four
         files, with the same keys. Check the state of a round after a reload and after an error.
-    - path: "backend/tests/**/*.py"
+    - path: "tests/**/*.py"
       instructions: "Ask for a test that fails without the change. Unit tests need no network and no Trapper server."
     - path: "docs/**/*.md"
       instructions: "The docs build with MkDocs. A feature a user sees belongs in the user manual and in the changelog."

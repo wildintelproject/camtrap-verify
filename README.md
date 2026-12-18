@@ -1,4 +1,4 @@
-# <img src="img/wildIntel_logo.webp" alt="WildINTEL Logo" height="60"> CamTrap Verify
+# <img src="docs/img/wildIntel_logo.webp" alt="WildINTEL Logo" height="60"> CamTrap Verify
 
 ![Python](https://img.shields.io/badge/python-3.13-blue.svg)
 ![License](https://img.shields.io/badge/license-GPLv3-blue.svg)
@@ -18,7 +18,7 @@ In each round, the tool presents the **highest-confidence detection event** not 
 
 Once the review is complete, **CamTrap Verify** exports a verified CamtrapDP package with confirmed observations tagged as human classifications, together with detection histories and camera-operation matrices ready to feed directly into species occupancy models.
 
-<img src="img/welcome-screen.png" alt="Welcome screen" height="200"> <img src="img/setup-step1-directory.png" alt="Setup wizard" height="200"> <img src="img/species-index.png" alt="Species index" height="200"> <img src="img/gallery-overview.png" alt="Image gallery" height="200">
+<img src="docs/img/welcome-screen.png" alt="Welcome screen" height="200"> <img src="docs/img/setup-step1-directory.png" alt="Setup wizard" height="200"> <img src="docs/img/species-index.png" alt="Species index" height="200"> <img src="docs/img/gallery-overview.png" alt="Image gallery" height="200">
 
 ## ✨ Features
 

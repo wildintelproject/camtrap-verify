@@ -60,4 +60,4 @@ wildintel-trapper-sdk = { git = "https://github.com/wildintelproject/wildintelpr
 cli = "manage:app"
 
 [tool.pytest.ini_options]
-testpaths = ["backend/tests/unit", "backend/tests/integration"]
+testpaths = ["tests/unit", "tests/integration"]

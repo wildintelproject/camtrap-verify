@@ -1,6 +1,6 @@
 # Instructions for Copilot code review
 
-This repository is CamTrap Verify: a FastAPI backend (`backend/src`) and a React frontend (`frontend/`) for the
+This repository is CamTrap Verify: a FastAPI backend (`src`) and a React frontend (`frontend/`) for the
 iterative verification of camera-trap classifications. It reads a Camtrap DP v1.0 directory and exports a verified
 package with the confirmed observations tagged as human classifications, plus detection histories and camera-operation
 matrices for occupancy models. Python 3.13.

@@ -22,7 +22,7 @@
   ],
 
   "strip_sections": [
-    { "file": "backend/docs/developer.md", "heading": "## Anonymized snapshot for double-blind review" },
+    { "file": "docs/backend/developer.md", "heading": "## Anonymized snapshot for double-blind review" },
     { "file": "docs/developer-manual.md", "heading": "## 11. Anonymized Snapshot for Double-Blind Review" }
   ],
 
@@ -99,10 +99,8 @@
   "renames": [
     {"old_path": "frontend/src/components/WildintelMark.tsx", "new_path": "frontend/src/components/ProjectMark.tsx"},
     {"old_path": "frontend/src/components/ToolOfWildintel.tsx", "new_path": "frontend/src/components/ToolOfProject.tsx"},
-    { "old_path": "img/wildIntel_logo.webp", "new_path": "img/project_logo.webp" },
     { "old_path": "docs/img/wildIntel_logo.webp", "new_path": "docs/img/project_logo.webp" },
-    { "old_path": "docs/img/WildINTEL_onlyCircle_25.png", "new_path": "docs/img/project_icon.png" },
-    { "old_path": "backend/docs/img/WildINTEL_onlyCircle_25.png", "new_path": "backend/docs/img/project_icon.png" }
+    { "old_path": "docs/img/WildINTEL_onlyCircle_25.png", "new_path": "docs/img/project_icon.png" }
   ],
 
   "skip_extensions": [

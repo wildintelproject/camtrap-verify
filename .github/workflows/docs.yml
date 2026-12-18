@@ -6,9 +6,7 @@ on:
     tags: ['v*']
     paths:
       - 'docs/**'
-      - 'backend/docs/**'
       - 'mkdocs.yml'
-      - 'backend/mkdocs.yml'
       - 'README.md'
   workflow_dispatch:
 
@@ -71,24 +69,3 @@ jobs:
       - name: Set default version
         if: steps.ver.outputs.set_default == 'true'
         run: uv run mike set-default --push latest
-
-      - name: Build API docs
-        run: uv run mkdocs build --config-file backend/mkdocs.yml
-
-      - name: Inject API docs into gh-pages
-        run: |
-          VERSION="${{ steps.ver.outputs.version }}"
-          ALIAS="${{ steps.ver.outputs.alias }}"
-
-          git fetch origin gh-pages
-          git worktree add /tmp/gh-pages gh-pages
-
-          cp -r backend/site/. "/tmp/gh-pages/$VERSION/api/"
-          if [ -n "$ALIAS" ]; then
-            cp -r backend/site/. "/tmp/gh-pages/$ALIAS/api/"
-          fi
-
-          cd /tmp/gh-pages
-          git add -A
-          git diff --cached --quiet || git commit -m "docs: inject API reference into $VERSION"
-          git push origin gh-pages

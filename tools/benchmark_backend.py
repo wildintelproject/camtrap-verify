@@ -3,7 +3,7 @@
 
     uv run python tools/benchmark_backend.py            # about 10 000 photos
     uv run python tools/benchmark_backend.py --scale 10 # about 100 000 photos
-    uv run python tools/benchmark_backend.py --src /other/checkout/backend/src   # compare versions
+    uv run python tools/benchmark_backend.py --src /other/checkout/src   # compare versions
 
 Generates 60 sites x 24 occasions of 3 days with one target species, then times, through the real
 API: creating the session, listing the events of round 1, saving that round's decisions, opening
@@ -54,7 +54,7 @@ def generate(out: Path, scale: int, seed: int = 11) -> int:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scale", type=int, default=1, help="1 = about 10 000 photos, 10 = about 100 000")
-    ap.add_argument("--src", default=str(Path(__file__).resolve().parent.parent / "backend" / "src"), help="backend/src to test")
+    ap.add_argument("--src", default=str(Path(__file__).resolve().parent.parent / "src"), help="src to test")
     args = ap.parse_args()
 
     logging.disable(logging.INFO)                                 # only the timings

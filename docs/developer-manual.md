@@ -42,7 +42,7 @@ CamTrap Verify is a **local-first web application**: the backend runs on the use
 └────────────────────────────────────────────────────────────┘
 ```
 
-In **production / packaged mode**, the backend also mounts the frontend's static build at `/` (see `backend/src/camtrap_verify/web/main.py`) and serves the API under `/api/*`.
+In **production / packaged mode**, the backend also mounts the frontend's static build at `/` (see `src/camtrap_verify/web/main.py`) and serves the API under `/api/*`.
 
 In **development mode**, the Vite dev server runs on port 5173 and proxies `/api` requests to the backend on port 8765.
 
@@ -163,7 +163,7 @@ uv run cli backend test integration
 uv run cli frontend lint          # oxlint
 ```
 
-**Who may use the API** (`web/access.py`, #156). The server listens on `127.0.0.1` only, and answers only requests whose `Host` is a name of this computer (`CAMTRAP_ALLOWED_HOSTS`, whatever the port): what stops a page of another site made to resolve to `127.0.0.1` (DNS rebinding). The packaged app (`web/app_entry.py`) also makes a token each time it starts and opens the browser at `/?token=…`: that first load gets an `HttpOnly`, `SameSite=Strict` cookie and goes on to the address without it, and from then on every `/api/…` but `/api/health` asks for the cookie (401 with the code `access_refused` without it; the page then says it was not opened by the app). A cookie, not a header: the images and the downloads are links the page does not fetch itself. `uv run cli backend serve dev|prod|debug` start the server with no token (only the packaged app makes one), and the Vite proxy says `Host: localhost:8765`, so neither needs anything; the tests add `testserver`, TestClient's name (`backend/tests/conftest.py`).
+**Who may use the API** (`web/access.py`, #156). The server listens on `127.0.0.1` only, and answers only requests whose `Host` is a name of this computer (`CAMTRAP_ALLOWED_HOSTS`, whatever the port): what stops a page of another site made to resolve to `127.0.0.1` (DNS rebinding). The packaged app (`web/app_entry.py`) also makes a token each time it starts and opens the browser at `/?token=…`: that first load gets an `HttpOnly`, `SameSite=Strict` cookie and goes on to the address without it, and from then on every `/api/…` but `/api/health` asks for the cookie (401 with the code `access_refused` without it; the page then says it was not opened by the app). A cookie, not a header: the images and the downloads are links the page does not fetch itself. `uv run cli backend serve dev|prod|debug` start the server with no token (only the packaged app makes one), and the Vite proxy says `Host: localhost:8765`, so neither needs anything; the tests add `testserver`, TestClient's name (`tests/conftest.py`).
 
 ---
 
@@ -182,7 +182,7 @@ All backend settings use the `CAMTRAP_` prefix and can be set via environment va
 
 **`.env` search order** (highest priority last):
 
-1. `<binary dir>/.env` — next to the executable or `backend/src/`
+1. `<binary dir>/.env` — next to the executable or `src/`
 2. `~/.config/camtrap_verify/.env` — user config dir
 
 Copy `.env.example` to either location and edit as needed.
@@ -237,7 +237,7 @@ Two artefacts are produced:
 
 ### How the Linux build works
 
-A multi-stage Docker build (`backend/Dockerfile.build`) runs PyInstaller inside a container and then uses [fpm](https://fpm.readthedocs.io/) to produce `.deb` and `.rpm` packages. The binary installs to `/opt/camtrap-verify-backend/` with a wrapper script at `/usr/local/bin/camtrap-verify-backend`.
+A multi-stage Docker build (`Dockerfile.build`) runs PyInstaller inside a container and then uses [fpm](https://fpm.readthedocs.io/) to produce `.deb` and `.rpm` packages. The binary installs to `/opt/camtrap-verify-backend/` with a wrapper script at `/usr/local/bin/camtrap-verify-backend`.
 
 ---
 
@@ -320,7 +320,7 @@ The backend is organised in modules with ports and adapters, like wildintel-uplo
 | `web/` | The FastAPI app (`main.py`), who may use it (`access.py`) and the entry point of the packaged binary. |
 
 A layer only looks inwards, and a module uses another only through its domain.
-`backend/tests/unit/test_architecture.py` checks it, including which modules each one may use.
+`tests/unit/app/test_architecture.py` checks it, including which modules each one may use.
 
 ### Modules
 
@@ -348,7 +348,7 @@ or a schema, write the OpenAPI document again and regenerate the frontend's type
 uv run cli frontend types      # frontend/openapi.json and frontend/src/api.generated.ts
 
 # the same, by hand
-(cd backend/src && uv run python -m camtrap_verify.web.openapi)   # frontend/openapi.json
+(cd src && uv run python -m camtrap_verify.web.openapi)   # frontend/openapi.json
 (cd frontend && npm run api:types)                                # frontend/src/api.generated.ts
 ```
 
@@ -505,4 +505,4 @@ uv run cli simulate-random <session-folder> [--draws 1000] [--seed 42] [--output
 
 **Output columns:** `species`, `candidate_photos`, `photos_reviewed`, `cells_with_detection`, `targeted_found`, `targeted_found_pct`, `random_found_mean`, `random_found_min`, `random_found_max`, `random_found_pct_mean`, `random_found_pct_min`, `random_found_pct_max`, `draws`, `seed`, with a final `TOTAL` row (the per-draw total is summed over species before taking the minimum and maximum). The result depends on how much was reviewed: the smaller the fraction of candidate photos inspected, the fewer detection cells a random sample finds.
 
-The logic is in `backend/src/camtrap_verify/modules/results/domain/random_subsample.py` and is unit-tested with small fixtures (`backend/tests/unit/test_random_subsample.py`). An example that builds a small session from `examples/camtrap_dp` (with an automatic stand-in reviewer, since there is no real one) and runs the simulation is in `examples/simulate_random_example.py`.
+The logic is in `src/camtrap_verify/modules/results/domain/random_subsample.py` and is unit-tested with small fixtures (`tests/unit/results/test_random_subsample.py`). An example that builds a small session from `examples/camtrap_dp` (with an automatic stand-in reviewer, since there is no real one) and runs the simulation is in `examples/simulate_random_example.py`.

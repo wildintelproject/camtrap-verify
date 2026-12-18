@@ -4,9 +4,6 @@ CamTrap Verify — CLI de gestión.
 Uso:
     uv run cli backend serve [dev|prod|debug] [--port 8765]
     uv run cli backend test [unit|integration|all]
-    uv run cli backend docs serve
-    uv run cli backend docs build
-    uv run cli backend docs pdf
     uv run cli frontend dev [--port 5173]
     uv run cli frontend test
     uv run cli frontend types
@@ -42,10 +39,9 @@ from camtrap_verify.shared.infrastructure.settings import settings  # noqa: E402
 # ── Constantes ────────────────────────────────────────────────────────────────
 
 ROOT_DIR        = Path(__file__).parent
-BACKEND_DIR     = ROOT_DIR / "backend"
+BACKEND_DIR     = ROOT_DIR
 SRC_DIR         = BACKEND_DIR / "src"
 PACKAGE_DIR     = SRC_DIR / "camtrap_verify"
-MKDOCS_CFG      = BACKEND_DIR / "mkdocs.yml"
 ROOT_MKDOCS_CFG = ROOT_DIR / "mkdocs.yml"
 DIST_DIR        = ROOT_DIR / "dist"
 DOCS_DIR        = ROOT_DIR / "docs"
@@ -159,10 +155,6 @@ def docs_pdf() -> None:
 backend_app = typer.Typer(help="Gestiona el backend FastAPI.")
 app.add_typer(backend_app, name="backend")
 
-backend_docs_app = typer.Typer(help="Genera o sirve la documentación del backend.")
-backend_app.add_typer(backend_docs_app, name="docs")
-
-
 @backend_app.command("serve")
 def backend_serve(
     mode: ServeMode = typer.Argument(ServeMode.dev, help="Modo de ejecución."),
@@ -225,33 +217,7 @@ def backend_test(
     if keyword:
         cmd.extend(["-k", keyword])
 
-    _run(*cmd, cwd=BACKEND_DIR)
-
-
-@backend_docs_app.command("serve")
-def backend_docs_serve(
-    port: int = typer.Option(8000, "--port", "-p", help="Puerto del servidor de documentación."),
-) -> None:
-    """Sirve la documentación del backend en local con recarga automática."""
-    console.print(f"[green]Documentación en http://127.0.0.1:{port}[/green]\n")
-    _run("mkdocs", "serve", "--config-file", str(MKDOCS_CFG), "--dev-addr", f"127.0.0.1:{port}",
-         cwd=BACKEND_DIR)
-
-
-@backend_docs_app.command("build")
-def backend_docs_build() -> None:
-    """Genera el sitio estático de la documentación del backend en backend/site/."""
-    console.print("[green]Generando documentación del backend...[/green]")
-    _run("mkdocs", "build", "--config-file", str(MKDOCS_CFG), cwd=BACKEND_DIR)
-    console.print(f"[green]✔  Sitio generado en {BACKEND_DIR / 'site'}[/green]")
-
-
-@backend_docs_app.command("pdf")
-def backend_docs_pdf() -> None:
-    """Genera un PDF con la documentación del backend."""
-    console.print("[green]Generando PDF (WeasyPrint)...[/green]")
-    _run("mkdocs", "build", "--config-file", str(MKDOCS_CFG), cwd=BACKEND_DIR, env=_pdf_env())
-    console.print(f"[green]✔  PDF generado en {BACKEND_DIR / 'site' / 'pdf' / 'camtrap-verify-backend.pdf'}[/green]")
+    _run(*cmd, cwd=ROOT_DIR)
 
 
 # ── frontend ──────────────────────────────────────────────────────────────────
@@ -384,7 +350,7 @@ def dump_source(
     split: bool  = typer.Option(False, "--split", help="Partirlo en ficheros de como máximo --max-kb: nombre-001.txt, nombre-002.txt…"),
     max_kb: int  = typer.Option(500, "--max-kb", min=1, help="Tamaño de cada fichero con --split, en KB."),
 ) -> None:
-    """Escribe el código del backend (backend/src/camtrap_verify) en un fichero de texto, uno tras otro.
+    """Escribe el código del backend (src/camtrap_verify) en un fichero de texto, uno tras otro.
 
     Con --split lo reparte en ficheros de como máximo 500 KB (o --max-kb). Un fichero de código entra entero
     en una parte si cabe; uno mayor que el límite se corta en finales de línea."""
@@ -482,7 +448,7 @@ def _build_linux_package(fmt: str, version: str) -> None:
         "docker", "build",
         "--build-arg", f"APP_VERSION={version}",
         "--build-arg", f"PKG_FORMAT={fmt}",
-        "-f", str(BACKEND_DIR / "Dockerfile.build"),
+        "-f", str(ROOT_DIR / "Dockerfile.build"),
         "--output", f"type=local,dest={DIST_DIR}",
         str(ROOT_DIR),
     )
@@ -511,7 +477,7 @@ def _build_appimage(version: str) -> None:
         "docker", "build",
         "--build-arg", f"APP_VERSION={version}",
         "--build-arg", "PKG_FORMAT=none",
-        "-f", str(BACKEND_DIR / "Dockerfile.build"),
+        "-f", str(ROOT_DIR / "Dockerfile.build"),
         "--output", f"type=local,dest={DIST_DIR}",
         str(ROOT_DIR),
     )
@@ -559,7 +525,7 @@ def _build_windows_native(version: str) -> None:
 
 def _pyinstaller_onefile(version: str) -> Path:
     """The frontend and the one-file executable, with the arguments of the Windows and macOS jobs of release.yml.
-    Returns the executable (backend/dist/camtrap-verify[.exe])."""
+    Returns the executable (dist/camtrap-verify[.exe])."""
     _npm("run", "build")
     version_file = SRC_DIR / "_version.py"          # no se versiona (.gitignore)
     version_file.write_text(f'__version__ = "{version}"\n', encoding="utf-8")

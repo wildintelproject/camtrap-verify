@@ -21,7 +21,7 @@ python tools/anonymize_repo.py --ref development --output ../anon-snapshot \
 | `--packages-tag TAG` | Tag to push/release under in `--packages-repo` (default: `--ref`, if it looks like `vX.Y.Z`) |
 | `--bundle` | Assemble the snapshot, PDF, and packages into a single directory at `--output`, with an auto-generated `README.md`. See "Assembling a full review bundle" below. |
 
-Under the hood: `git archive` extracts the chosen ref with no `.git/` at all (history and commit authorship are gone by construction, not by scrubbing), then the redaction map in `tools/anonymize_repo.config.json` is applied to every text file, a couple of brand-carrying asset files are renamed, and `backend/mkdocs.yml` is built into `backend/site/` so the in-app Help button — repointed at the local `/docs/` mount instead of the public docs site — still resolves to something.
+Under the hood: `git archive` extracts the chosen ref with no `.git/` at all (history and commit authorship are gone by construction, not by scrubbing), then the redaction map in `tools/anonymize_repo.config.json` is applied to every text file, a couple of brand-carrying asset files are renamed, and `backend/mkdocs.yml` is built into `site/` so the in-app Help button — repointed at the local `/docs/` mount instead of the public docs site — still resolves to something.
 
 ### Vendoring sibling dependencies
 
@@ -62,7 +62,7 @@ If `uv run cli` prints the wrong help text (e.g. some other package's CLI instea
 
 **This is not the anonymous code link you submit to a venue.** `OWNER/NAME` must be a **private**, throwaway scratch repo under an account you control — it exists purely as free GitHub Actions compute to produce binaries, and is never made public or referenced anywhere in the submission. `--packages-create` creates it (always `--private`) if it doesn't exist yet; reuse the same repo across versions rather than creating a new one each time.
 
-If a dependency was vendored (`--vendor`), `backend/Dockerfile.build`'s Linux package build needs `vendor/` copied into its Docker build context — the real repo never has a `vendor/` directory, so that `COPY` line only ever gets added to the exported snapshot, never to the real `Dockerfile.build` (which would then fail to build normally).
+If a dependency was vendored (`--vendor`), `Dockerfile.build`'s Linux package build needs `vendor/` copied into its Docker build context — the real repo never has a `vendor/` directory, so that `COPY` line only ever gets added to the exported snapshot, never to the real `Dockerfile.build` (which would then fail to build normally).
 
 ### Assembling a full review bundle
 

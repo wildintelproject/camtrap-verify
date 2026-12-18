@@ -216,23 +216,23 @@ def apply_replacements(root: Path, replacements: list[dict], skip_extensions: se
 
 
 def build_local_docs(root: Path) -> bool:
-    """Build backend/mkdocs.yml into backend/site/ inside the snapshot.
+    """Build mkdocs.yml into site/ inside the snapshot.
 
-    main.py already mounts backend/site/ at /docs when it exists (and
+    main.py already mounts site/ at /docs when it exists (and
     vite.config.ts already proxies /docs to the backend in dev mode) -- the
     Help button is repointed at that relative path by the redaction map, so
     this makes it actually resolve to the (now-anonymized) manual instead of
     either the real public docs site or a dead link.
     """
-    mkdocs_cfg = root / "backend" / "mkdocs.yml"
+    mkdocs_cfg = root / "mkdocs.yml"
     if not mkdocs_cfg.exists():
         return False
     cmd = ["mkdocs", "build", "--config-file", str(mkdocs_cfg)]
     try:
-        result = subprocess.run(cmd, cwd=root / "backend", capture_output=True, text=True)
+        result = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
     except FileNotFoundError:
         cmd = [sys.executable, "-m", "mkdocs", "build", "--config-file", str(mkdocs_cfg)]
-        result = subprocess.run(cmd, cwd=root / "backend", capture_output=True, text=True)
+        result = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
     if result.returncode != 0:
         print(f"Warning: `mkdocs build` failed, /docs won't be available in the exported app:\n{result.stderr}", file=sys.stderr)
         return False
@@ -313,9 +313,9 @@ def regenerate_lock(root: Path) -> bool:
 
 def patch_dockerfile_for_vendor(root: Path) -> bool:
     """When a dependency was vendored under vendor/ (see vendor_dependency()),
-    backend/Dockerfile.build's Linux package build needs that directory copied
+    Dockerfile.build's Linux package build needs that directory copied
     into the Docker build context too -- it only copies pyproject.toml/uv.lock/
-    backend/ by default, since the real repo never has a vendor/ directory to
+    src/ by default, since the real repo never has a vendor/ directory to
     begin with (the real pyproject.toml points at a git URL, not a local path).
 
     Patching this unconditionally in the *real* Dockerfile.build would break
@@ -323,22 +323,22 @@ def patch_dockerfile_for_vendor(root: Path) -> bool:
     build context is a hard Docker error -- so this only ever touches the
     already-exported snapshot copy, and only when vendoring actually happened.
     """
-    dockerfile = root / "backend" / "Dockerfile.build"
+    dockerfile = root / "Dockerfile.build"
     if not dockerfile.exists():
         return False
     text = dockerfile.read_text(encoding="utf-8")
     if "COPY vendor/ ./vendor/" in text:
         return True
-    marker = "COPY pyproject.toml uv.lock ./\nCOPY backend/ ./"
+    marker = "COPY pyproject.toml uv.lock .python-version ./\nCOPY src/ ./src/"
     if marker not in text:
         print(
-            "Warning: backend/Dockerfile.build doesn't match the expected COPY layout -- "
+            "Warning: Dockerfile.build doesn't match the expected COPY layout -- "
             "couldn't patch it to include vendor/ in the Linux build context.",
             file=sys.stderr,
         )
         return False
     dockerfile.write_text(
-        text.replace(marker, "COPY pyproject.toml uv.lock ./\nCOPY vendor/ ./vendor/\nCOPY backend/ ./"),
+        text.replace(marker, "COPY pyproject.toml uv.lock .python-version ./\nCOPY vendor/ ./vendor/\nCOPY src/ ./src/"),
         encoding="utf-8",
     )
     return True
@@ -759,10 +759,10 @@ def main() -> None:
             sys.exit(1)
         print("uv.lock regenerated.")
         if patch_dockerfile_for_vendor(output):
-            print("Patched backend/Dockerfile.build to copy vendor/ into the Linux package build context.")
+            print("Patched Dockerfile.build to copy vendor/ into the Linux package build context.")
 
     if build_local_docs(output):
-        print("Built backend/site/ so the in-app Help button (/docs/) resolves to the local, anonymized manual.")
+        print("Built site/ so the in-app Help button (/docs/) resolves to the local, anonymized manual.")
 
     missing_protected = verify_protected(output, config["protected_substrings"])
     if missing_protected:
