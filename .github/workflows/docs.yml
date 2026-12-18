@@ -2,7 +2,7 @@ name: Documentation
 
 on:
   push:
-    branches: [development]
+    branches: [main]
     tags: ['v*']
     paths:
       - 'docs/**'
@@ -46,6 +46,11 @@ jobs:
             echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
             echo "alias=latest"                  >> "$GITHUB_OUTPUT"
             echo "set_default=true"              >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            # "main", not "latest": that is the alias of the newest release.
+            echo "version=main"                  >> "$GITHUB_OUTPUT"
+            echo "alias="                        >> "$GITHUB_OUTPUT"
+            echo "set_default=false"             >> "$GITHUB_OUTPUT"
           else
             echo "version=dev" >> "$GITHUB_OUTPUT"
             echo "alias="      >> "$GITHUB_OUTPUT"
