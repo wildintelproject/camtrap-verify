@@ -29,8 +29,11 @@ from starlette.websockets import WebSocketClose
 
 # what is answered without the cookie: whether the server is up
 OPEN_PATHS = frozenset({"/api/health"})
-# what asks for the cookie besides /api/…: the description of the API
-GUARDED_PATHS = frozenset({"/openapi.json", "/redoc"})
+# what asks for the cookie besides /api/…: the description of the API and its interactive pages (and the manual mounted under /docs)
+GUARDED_PATHS = frozenset({"/openapi.json", "/redoc", "/docs"})
+GUARDED_PREFIXES = ("/api/", "/docs/", "/redoc/")
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+NOT_SAME_ORIGIN = "A request of another origin is not answered."
 NOT_OPENED_BY_THE_APP = ("This page was not opened by the app. Close it and open the app again, or open the address the app printed when it "
                          "started.")
 WRONG_HOST = "Invalid host header."
@@ -130,7 +133,15 @@ class LocalAccess:
             await answer(scope, receive, send)
             return
         path = scope["path"]
-        guarded = (path.startswith("/api/") and path not in OPEN_PATHS) or path in GUARDED_PATHS
+        root = scope.get("root_path") or ""
+        if root and path.startswith(root):          # what an ASGI server puts before the path when the app lives under a prefix
+            path = path[len(root):]
+        path = path.rstrip("/") or "/"
+        guarded = (path.startswith(GUARDED_PREFIXES) or path in GUARDED_PATHS or path == "/api") and path not in OPEN_PATHS
+        if guarded and request.method not in SAFE_METHODS and request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
+            # a page of another port of 127.0.0.1 is of the same site, so it carries the cookie: what changes something must be of this origin
+            await JSONResponse({"detail": NOT_SAME_ORIGIN}, status_code=403)(scope, receive, send)
+            return
         if guarded and not same(request.cookies.get(name, ""), token):
             await JSONResponse({"detail": NOT_OPENED_BY_THE_APP, "code": ACCESS_REFUSED_CODE},
                                       status_code=401)(scope, receive, send)
@@ -144,7 +155,10 @@ class HideToken(logging.Filter):
     _TOKEN = re.compile(r"(token=)[^\s&\"']+")
 
     def filter(self, record: logging.LogRecord) -> bool:
+        hide = lambda a: self._TOKEN.sub(r"\1…", a) if isinstance(a, str) else a  # noqa: E731
         if isinstance(record.args, tuple):
-            record.args = tuple(self._TOKEN.sub(r"\1…", a) if isinstance(a, str) else a for a in record.args)
+            record.args = tuple(hide(a) for a in record.args)
+        elif isinstance(record.args, dict):
+            record.args = {k: hide(v) for k, v in record.args.items()}
         record.msg = self._TOKEN.sub(r"\1…", str(record.msg))
         return True

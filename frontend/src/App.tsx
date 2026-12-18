@@ -9,7 +9,7 @@ import GalleryPage from './pages/GalleryPage'
 import IndexPage from './pages/IndexPage'
 import ResultsPage from './pages/ResultsPage'
 import SetupPage from './pages/SetupPage'
-import { ACCESS_REFUSED, api } from './api'
+import { ACCESS_REFUSED, api, wasAccessRefused } from './api'
 
 interface UpdateInfo { latest: string; releaseUrl: string }
 
@@ -21,7 +21,7 @@ export default function App() {
   const [currentVersion, setCurrentVersion] = useState<string | null>(null)
   const [backendDown, setBackendDown] = useState(false)
   // The API refused the page: it was not opened by the app, or by an app started before (#156).
-  const [accessRefused, setAccessRefused] = useState(false)
+  const [accessRefused, setAccessRefused] = useState(wasAccessRefused)
 
   useEffect(() => {
     api.getState()

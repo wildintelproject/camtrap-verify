@@ -4,7 +4,7 @@ import doctest
 import logging
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 
 from camtrap_verify.web import access
@@ -23,6 +23,10 @@ def _app(token: str | None) -> FastAPI:
     @app.get("/api/fs/browse")
     def browse() -> dict:
         return {"secret": "kept"}
+
+    @app.post("/api/open-folder")
+    def open_folder() -> dict:
+        return {"opened": True}
 
     @app.get("/")
     def page() -> dict:
@@ -151,17 +155,17 @@ def test_a_websocket_asks_for_the_cookie_and_the_host_like_anything_else():
     app = _app(TOKEN)
 
     @app.websocket("/ws")
-    async def ws(websocket) -> None:
+    async def ws(websocket: WebSocket) -> None:
         await websocket.accept()
         await websocket.send_json({"ws": "data"})
         await websocket.close()
 
     client = TestClient(app, base_url="http://127.0.0.1:8765")
     with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect("/ws"):
+        with client.websocket_connect("/ws", headers={"host": "127.0.0.1:8765"}):      # no cookie
             pass
     with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect("/ws", headers={"host": "evil.example", "cookie": f"{cookie_name(8765)}={TOKEN}"}):
+        with client.websocket_connect("/ws", headers={"host": "evil.example", "cookie": f"{cookie_name(80)}={TOKEN}"}):
             pass
 
 
@@ -182,6 +186,78 @@ def test_the_packaged_defaults_do_not_include_the_name_of_the_test_client():
 def test_the_redirect_keeps_the_path_it_was_asked():
     answer = _client(TOKEN).get("/a%3Fb?token=the-token", follow_redirects=False)
     assert answer.headers["location"] == "/a%3Fb"
+
+
+def test_the_manual_and_the_description_of_the_api_ask_for_the_cookie():
+    from camtrap_verify.web.main import app
+    access.use_token(TOKEN)
+    try:
+        client = TestClient(app, base_url="http://127.0.0.1:8765")
+        for path in ("/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json", "/api/health/x"):
+            assert client.get(path).status_code == 401, path
+        assert client.get("/api/health/").status_code == 200          # a trailing slash does not close the health probe
+    finally:
+        access.use_token(None)
+
+
+def test_what_changes_something_must_be_of_this_origin_even_with_the_cookie():
+    client = _client(TOKEN)
+    client.get(f"/?token={TOKEN}", follow_redirects=False)
+    assert client.post("/api/open-folder").status_code == 200                                   # no Sec-Fetch-Site: not a browser
+    assert client.post("/api/open-folder", headers={"sec-fetch-site": "same-origin"}).status_code == 200
+    for site in ("same-site", "cross-site"):                      # another port of 127.0.0.1 is the same site
+        assert client.post("/api/open-folder", headers={"sec-fetch-site": site}).status_code == 403
+    assert client.get("/api/fs/browse", headers={"sec-fetch-site": "same-site"}).status_code == 200   # a read: CORS keeps the answer
+
+
+def test_the_prefix_of_the_server_does_not_hide_the_api():
+    import asyncio
+    sent = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {"type": "http", "method": "GET", "root_path": "/x", "path": "/x/api/fs/browse", "raw_path": b"/x/api/fs/browse",
+             "query_string": b"", "headers": [(b"host", b"127.0.0.1:8765")], "server": ("127.0.0.1", 8765), "scheme": "http"}
+    asyncio.run(_app(TOKEN)(scope, receive, send))
+    assert sent[0]["status"] == 401
+
+
+def test_a_websocket_with_the_cookie_is_accepted():
+    app = _app(TOKEN)
+
+    @app.websocket("/ws")
+    async def ws(websocket: WebSocket) -> None:
+        await websocket.accept()
+        await websocket.send_json({"ws": "data"})
+        await websocket.close()
+
+    client = TestClient(app, base_url="http://127.0.0.1:8765")
+    # TestClient's websocket scope says server ("testserver", 80): the cookie is the one of that port
+    with client.websocket_connect("/ws", headers={"host": "127.0.0.1:8765", "cookie": f"{cookie_name(80)}={TOKEN}"}) as socket:
+        assert socket.receive_json() == {"ws": "data"}
+
+
+def test_the_cookie_of_another_port_is_refused():
+    client = _client(TOKEN)
+    client.cookies.set(cookie_name(9999), TOKEN)
+    assert client.get("/api/fs/browse").status_code == 401
+
+
+def test_the_packaged_app_answers_the_names_of_this_computer():
+    from camtrap_verify.web.main import app
+    for host in ("127.0.0.1:8765", "localhost:8765", "[::1]:8765"):
+        assert TestClient(app).get("/api/health", headers={"host": host}).status_code == 200
+
+
+def test_the_log_hides_the_token_whatever_the_arguments_are_made_of():
+    record = logging.LogRecord("x", logging.INFO, "", 0, "%(u)s", None, None)
+    record.args = {"u": "/?token=abc"}
+    access.HideToken().filter(record)
+    assert "abc" not in record.getMessage()
 
 
 def test_the_examples_hold():

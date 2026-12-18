@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import i18n from './i18n'
 
 const api = vi.hoisted(() => ({ getState: vi.fn(), checkHealth: vi.fn(), checkVersion: vi.fn() }))
-vi.mock('./api', () => ({ ACCESS_REFUSED: 'camtrap-access-refused', api }))
+vi.mock('./api', () => ({ ACCESS_REFUSED: 'camtrap-access-refused', api, wasAccessRefused: () => false }))
 vi.mock('./pages/SetupPage', () => ({ default: () => <p>the setup</p> }))
 vi.mock('./pages/GalleryPage', () => ({ default: () => <p>gallery</p> }))
 vi.mock('./pages/IndexPage', () => ({ default: () => <p>index</p> }))

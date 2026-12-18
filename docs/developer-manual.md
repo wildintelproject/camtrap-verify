@@ -70,7 +70,7 @@ camtrap-verify/
 │   │       ├── modules/        # one folder per module: domain, application, infrastructure
 │   │       ├── entrypoints/    # API routers and the wiring (Dishka)
 │   │       ├── shared/         # what every part may use (errors, tables, settings)
-│   │       └── web/            # the FastAPI app and the PyInstaller entry point
+│   │       └── web/            # the FastAPI app, who may use it (access.py) and the PyInstaller entry point
 │   ├── docs/                   # MkDocs source (backend / API docs)
 │   ├── tests/
 │   │   ├── unit/

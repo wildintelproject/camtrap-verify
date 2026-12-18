@@ -3,10 +3,18 @@ import type { CrossSpecies, McClassifier, McJob, McLabels, McRunRequest, Detecti
 /** Told on window when the API refuses the page because the app did not open it (#156): App says so above everything. */
 export const ACCESS_REFUSED = 'camtrap-access-refused'
 
+let accessRefused = false
+/** Whether the API has already refused the page: App reads it when it mounts, in case the refusal came first. */
+export const wasAccessRefused = () => accessRefused
+function tellAccessRefused(): void {
+  accessRefused = true
+  window.dispatchEvent(new Event(ACCESS_REFUSED))
+}
+
 /** Tells the app when a refusal read by hand (a fetch that does not go through ``req``) says the page was not opened by it. */
 export function reportAccessRefused(body: string): void {
   try {
-    if (JSON.parse(body).code === 'access_refused') window.dispatchEvent(new Event(ACCESS_REFUSED))
+    if (JSON.parse(body).code === 'access_refused') tellAccessRefused()
   } catch { /* not JSON */ }
 }
 
@@ -34,7 +42,7 @@ async function req<T>(url: string, options?: RequestInit): Promise<T> {
       message = body.detail ?? text
       code = typeof body.code === 'string' ? body.code : undefined
     } catch { /* not JSON */ }
-    if (code === 'access_refused') window.dispatchEvent(new Event(ACCESS_REFUSED))
+    if (code === 'access_refused') tellAccessRefused()
     throw new ApiError(message, r.status, code)
   }
   return r.json() as Promise<T>
