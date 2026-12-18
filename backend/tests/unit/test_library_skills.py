@@ -269,11 +269,8 @@ def test_a_skill_declared_but_not_on_disk_is_never_a_skill(tmp_path):
 
 @pytest.mark.parametrize("name", ["CON", "con", "nul.txt", "COM1", "LPT9"])
 def test_a_name_that_windows_cannot_create_is_skipped(tmp_path, name):
-    site = tmp_path / "site-packages"
-    site.mkdir()
-    _library(site, "win", "1", {name: {"SKILL.md": "x"}})
-    found, warnings = ls.discover(site)
-    assert found == [] and any("nombre válido" in w for w in warnings)
+    # no folder of that name is made (Windows could not): the rule is asked directly
+    assert "nombre válido" in ls._problem("win", name, tmp_path / name, tmp_path)
 
 
 def test_two_names_that_differ_only_in_case_are_one_skill(tmp_path):
@@ -359,3 +356,86 @@ def test_the_command_refuses_a_destination_that_leaves_the_project(site, project
     answer = runner.invoke(manage.app, ["skills", "--venv", str(site.parents[2])])
     assert answer.exit_code == 1 and ("fuera de" in answer.output or "enlace" in answer.output)
     assert list(outside.iterdir()) == []
+
+
+def test_a_copy_whose_old_version_cannot_be_put_back_is_kept_and_its_place_said(site, tmp_path, monkeypatch):
+    import os
+    root = tmp_path / "project"
+    dest = root / ".claude" / "skills"
+    found, _ = ls.discover(site)
+    ls.install(found, dest, root)
+    (dest / "alpha" / "SKILL.md").write_text("the old copy")
+    (dest / "alpha" / ls.MARKER).write_text("{}")
+    real = os.replace
+    calls = []
+
+    def failing(source, target):
+        calls.append(target)
+        if len(calls) >= 2:                 # the new copy does not go in, and the old one cannot come back either
+            raise OSError("disk trouble")
+        return real(source, target)
+    monkeypatch.setattr(os, "replace", failing)
+    with pytest.raises(OSError, match="se conserva en"):
+        ls.install([found[0]], dest, root)
+    monkeypatch.undo()
+    kept = [p for p in dest.iterdir() if p.name.startswith(".alpha.old-")]
+    assert len(kept) == 1 and (kept[0] / "SKILL.md").read_text() == "the old copy"      # the only copy left is not deleted
+
+
+def test_a_new_version_of_the_library_with_the_same_files_updates_the_marker(site, tmp_path):
+    import json
+    root = tmp_path / "project"
+    dest = root / ".claude" / "skills"
+    found, _ = ls.discover(site)
+    ls.install(found, dest, root)
+    newer = [ls.Skill(s.name, s.package, "2.0.0", s.source) for s in found]
+    assert [ls.status(s, dest) for s in newer] == [ls.CURRENT, ls.CURRENT]
+    ls.install(newer, dest, root)
+    assert json.loads((dest / "alpha" / ls.MARKER).read_text())["version"] == "2.0.0"
+
+
+def test_a_junction_is_a_link_and_is_not_written_through(site, tmp_path, monkeypatch):
+    from pathlib import Path
+    root = tmp_path / "project"
+    dest = root / ".claude" / "skills"
+    found, _ = ls.discover(site)
+    ls.install(found, dest, root)
+    (dest / "alpha" / ls.MARKER).unlink()                            # as a copy made by hand that is the same
+    real = Path.is_junction
+    monkeypatch.setattr(Path, "is_junction", lambda self: self == dest / "alpha" or real(self))     # Windows says so of this one
+    assert ls.status(found[0], dest) == ls.CONFLICT
+    ls.install(found, dest, root)
+    assert not (dest / "alpha" / ls.MARKER).exists()                 # nothing was written through it
+    with pytest.raises(ValueError, match="enlace"):
+        ls.ensure_inside(dest / "alpha", root)
+
+
+def test_a_copy_that_no_library_ships_any_more_is_said_and_makes_check_fail(site, tmp_path):
+    root = tmp_path / "project"
+    dest = root / ".claude" / "skills"
+    found, _ = ls.discover(site)
+    ls.install(found, dest, root)
+    (dest / "gone").mkdir()
+    (dest / "gone" / "SKILL.md").write_text("x")
+    (dest / "gone" / ls.MARKER).write_text("{}")                      # this command wrote it
+    (dest / "mine").mkdir()
+    (dest / "mine" / "SKILL.md").write_text("mine")                   # somebody's own: not this command's business
+    assert ls.retired(found, dest) == ["gone"]
+    assert ls.retired([], dest) == ["alpha", "beta", "gone"]          # nothing shipped at all: all of them are
+    assert (dest / "gone").is_dir()                                   # and nothing is deleted
+
+
+def test_the_command_says_a_retired_copy_and_check_fails_while_one_is_left(site, project, tmp_path):
+    venv = str(site.parents[2])
+    runner.invoke(manage.app, ["skills", "--venv", venv])
+    gone = project / ".claude" / "skills" / "gone"
+    gone.mkdir()
+    (gone / "SKILL.md").write_text("x")
+    (gone / ls.MARKER).write_text("{}")
+    installed = runner.invoke(manage.app, ["skills", "--venv", venv])
+    assert installed.exit_code == 0 and "gone" in installed.output and "ninguna librería instalada la trae ya" in installed.output
+    checked = runner.invoke(manage.app, ["skills", "--check", "--venv", venv])
+    assert checked.exit_code == 1 and "gone" in checked.output
+    (tmp_path / "empty" / "lib" / "python3.13" / "site-packages").mkdir(parents=True)          # nothing shipped: still looks at the copies
+    assert runner.invoke(manage.app, ["skills", "--check", "--venv", str(tmp_path / "empty")]).exit_code == 1
+    assert gone.is_dir()                                                                        # never deleted

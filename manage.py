@@ -416,12 +416,21 @@ def skills(
     found, warnings = library_skills.discover(site_packages)
     for warning in warnings:
         console.print(f"[yellow]![/yellow] {warning}")
-    if not found:
-        console.print("Ninguna librería instalada trae habilidades.")
-        return
     dest = ROOT_DIR / ".claude" / "skills"
     try:
         library_skills.ensure_inside(dest, ROOT_DIR)        # --check too: a copy reached through a link outside is not "current"
+    except ValueError as exc:
+        console.print(f"[red]✘[/red] {exc}")
+        raise typer.Exit(1)
+    old = library_skills.retired(found, dest)
+    for name in old:
+        console.print(f"[yellow]![/yellow] {name}: la copió este comando, pero ninguna librería instalada la trae ya; bórrala a mano si no la quieres")
+    if not found:
+        console.print("Ninguna librería instalada trae habilidades.")
+        if check and old:
+            raise typer.Exit(1)
+        return
+    try:
         states = ({s.name: library_skills.status(s, dest) for s in found} if check
                   else library_skills.install(found, dest, ROOT_DIR, force=force))
     except ValueError as exc:
@@ -441,7 +450,7 @@ def skills(
             text = "sustituida (--force)" if state == library_skills.CONFLICT else verb[state]
             mark = "[red]✘[/red]" if check and state != library_skills.CURRENT else "[green]✔[/green]"
         console.print(f"{mark} {skill.name} — {skill.package} {skill.version}: {text}")
-    if left or (check and any(state != library_skills.CURRENT for state in states.values())):
+    if left or (check and (old or any(state != library_skills.CURRENT for state in states.values()))):
         if check:
             console.print("Ejecuta [bold]uv run cli skills[/bold] para ponerlas al día.")
         raise typer.Exit(1)
