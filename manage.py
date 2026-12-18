@@ -15,8 +15,10 @@ Uso:
     uv run cli docs serve
     uv run cli docs build
     uv run cli docs pdf
+    uv run cli docs screenshots [nombre …]
     uv run cli dev
     uv run cli simulate-random SESSION_DIR [--draws 1000] [--seed 42] [--output FILE.csv]
+    uv run cli dump-source [-o source.txt] [--split] [--max-kb 500]
     uv run cli package build [--format deb|rpm|appimage|windows|all] [--version 0.1.0]
 """
 import json
@@ -27,12 +29,14 @@ import sys
 import threading
 from enum import Enum
 from pathlib import Path
+from typing import Optional
 
 import typer
 from rich.console import Console
 from rich.panel import Panel
 
 sys.path.insert(0, str(Path(__file__).parent / "backend" / "src"))
+from camtrap_verify.shared import source_dump  # noqa: E402
 from camtrap_verify.shared.infrastructure.settings import settings  # noqa: E402
 
 # ── Constantes ────────────────────────────────────────────────────────────────
@@ -40,6 +44,7 @@ from camtrap_verify.shared.infrastructure.settings import settings  # noqa: E402
 ROOT_DIR        = Path(__file__).parent
 BACKEND_DIR     = ROOT_DIR / "backend"
 SRC_DIR         = BACKEND_DIR / "src"
+PACKAGE_DIR     = SRC_DIR / "camtrap_verify"
 MKDOCS_CFG      = BACKEND_DIR / "mkdocs.yml"
 ROOT_MKDOCS_CFG = ROOT_DIR / "mkdocs.yml"
 DIST_DIR        = ROOT_DIR / "dist"
@@ -125,6 +130,19 @@ def docs_build() -> None:
     console.print("[green]Generando manuales...[/green]")
     _run("mkdocs", "build", "--config-file", str(ROOT_MKDOCS_CFG), cwd=ROOT_DIR)
     console.print(f"[green]✔  Sitio generado en {ROOT_DIR / 'site'}[/green]")
+
+
+@docs_app.command("screenshots")
+def docs_screenshots(
+    names: Optional[list[str]] = typer.Argument(None, help="Solo estas capturas (p. ej. welcome results); por defecto, todas."),
+    build: bool = typer.Option(True, "--build/--no-build", help="Compilar antes el frontend."),
+) -> None:
+    """Regenera las capturas del manual web (docs/img/screenshots/) con los datos de ejemplo de examples/:
+    arranca un backend propio, con sus sesiones en una carpeta temporal — sin tocar las tuyas."""
+    if build:
+        # vite build, sin el `tsc -b` de `npm run build`: para las capturas basta el bundle.
+        _npm("exec", "--", "vite", "build")
+    _run(sys.executable, str(ROOT_DIR / "tools" / "screenshots" / "capture.py"), *(names or []), cwd=ROOT_DIR)
 
 
 @docs_app.command("pdf")
@@ -377,6 +395,26 @@ def dev(
         for proc in (backend_proc, frontend_proc):
             proc.wait()
         console.print("[yellow]✔  Parado.[/yellow]")
+
+
+# ── dump-source (el código en ficheros de texto) ─────────────────────────────
+
+@app.command("dump-source")
+def dump_source(
+    output: Path = typer.Option(Path("source.txt"), "--output", "-o", help="Fichero de texto a escribir."),
+    split: bool  = typer.Option(False, "--split", help="Partirlo en ficheros de como máximo --max-kb: nombre-001.txt, nombre-002.txt…"),
+    max_kb: int  = typer.Option(500, "--max-kb", min=1, help="Tamaño de cada fichero con --split, en KB."),
+) -> None:
+    """Escribe el código del backend (backend/src/camtrap_verify) en un fichero de texto, uno tras otro.
+
+    Con --split lo reparte en ficheros de como máximo 500 KB (o --max-kb). Un fichero de código entra entero
+    en una parte si cabe; uno mayor que el límite se corta en finales de línea."""
+    parts = source_dump.build_parts(PACKAGE_DIR, max_kb * 1024 if split else None)
+    paths = source_dump.part_names(output, len(parts))
+    for path, text in zip(paths, parts):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        console.print(f"[green]✔[/green] {path} — {len(text.encode('utf-8')) / 1024:.1f} KB")
 
 
 # ── package ───────────────────────────────────────────────────────────────────

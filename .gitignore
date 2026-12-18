@@ -10,3 +10,6 @@ backend/src/_version.py
 /backend/site/
 /site/
 /.idea/
+# Volcados del código (uv run cli dump-source)
+source.txt
+source-[0-9][0-9][0-9].txt
