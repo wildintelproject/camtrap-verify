@@ -69,7 +69,7 @@ def capture_seq(df: pd.DataFrame) -> pd.Series:
     return seq
 
 
-def count_boxes(value) -> int:
+def count_boxes(value: object) -> int:
     """Number of boxes in a candidate's ``bboxes`` cell (JSON text, empty or NaN)."""
     if not isinstance(value, str) or not value:
         return 0

@@ -7,6 +7,7 @@ from typing import Callable, Optional
 
 import pandas as pd
 
+from camtrap_verify.modules.sessions.domain.records import folders_of
 from camtrap_verify.modules.sessions.domain.ports import SessionStore
 from camtrap_verify.modules.sessions.infrastructure.transfer import export_zip, extract_zip
 from camtrap_verify.shared.infrastructure.file_tables import FileTables
@@ -27,30 +28,30 @@ class SessionFolders(SessionStore):
         return self._app_dir() / "recent_sessions.json"
 
     def read_config(self, session_dir: Path) -> dict:
-        return json.loads((session_dir / "config.json").read_text())
+        return json.loads((folders_of(session_dir)["config"]).read_text())
 
     def write_config(self, session_dir: Path, config: dict) -> None:
-        cfg_file = session_dir / "config.json"
+        cfg_file = folders_of(session_dir)["config"]
         tmp = cfg_file.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(config, indent=2))
         tmp.replace(cfg_file)
 
     def has_config(self, session_dir: Path) -> bool:
-        return (session_dir / "config.json").exists()
+        return (folders_of(session_dir)["config"]).exists()
 
     def has_manifest(self, session_dir: Path) -> bool:
-        return (session_dir / "candidate_manifest.csv").exists()
+        return (folders_of(session_dir)["manifest"]).exists()
 
     def read_manifest(self, session_dir: Path) -> pd.DataFrame:
-        return pd.read_csv(session_dir / "candidate_manifest.csv", dtype={"mediaID": str, "observationID": str},
+        return pd.read_csv(folders_of(session_dir)["manifest"], dtype={"mediaID": str, "observationID": str},
                            parse_dates=["ts"])
 
     def read_rejected(self, session_dir: Path) -> set[str]:
-        f = session_dir / "rejected_media.json"
+        f = folders_of(session_dir)["rejected"]
         return set(json.loads(f.read_text())) if f.exists() else set()
 
     def write_rejected(self, session_dir: Path, media_ids: set[str]) -> None:
-        (session_dir / "rejected_media.json").write_text(json.dumps(list(media_ids)))
+        (folders_of(session_dir)["rejected"]).write_text(json.dumps(list(media_ids)))
 
     def create_folder(self, base_out: Path) -> Path:
         sd = base_out / datetime.now().strftime("%Y-%m-%d_%H%M%S")
@@ -58,8 +59,8 @@ class SessionFolders(SessionStore):
         return sd
 
     def write_manifest(self, session_dir: Path, candidates: pd.DataFrame, exclusions: pd.DataFrame) -> None:
-        candidates.to_csv(session_dir / "candidate_manifest.csv", index=False)
-        exclusions.to_csv(session_dir / "min_score_exclusions.csv", index=False)
+        candidates.to_csv(folders_of(session_dir)["manifest"], index=False)
+        exclusions.to_csv(folders_of(session_dir)["exclusions"], index=False)
 
     def read_recent(self) -> list[dict]:
         if not self._recent().exists():

@@ -60,7 +60,8 @@ def _other_vote(df: pd.DataFrame, v: str, by: list[str]) -> np.ndarray:
     return np.where(n == 1, 0.0, np.where(vals == m1, second, m1))
 
 
-def iou(x1, y1, w1, h1, x2, y2, w2, h2):
+def iou(x1: "np.typing.ArrayLike", y1: "np.typing.ArrayLike", w1: "np.typing.ArrayLike", h1: "np.typing.ArrayLike",
+        x2: "np.typing.ArrayLike", y2: "np.typing.ArrayLike", w2: "np.typing.ArrayLike", h2: "np.typing.ArrayLike") -> np.ndarray:
     iw = np.maximum(0, np.minimum(x1 + w1, x2 + w2) - np.maximum(x1, x2))
     ih = np.maximum(0, np.minimum(y1 + h1, y2 + h2) - np.maximum(y1, y2))
     inter = iw * ih

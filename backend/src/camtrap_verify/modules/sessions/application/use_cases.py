@@ -1,4 +1,5 @@
 """The sessions contract: the state of the active session over its store."""
+import json
 import logging
 import os
 from datetime import datetime
@@ -165,7 +166,7 @@ class SessionUseCases(SessionService):
         for entry in entries:
             try:
                 config = self._store.read_config(Path(entry["session_dir"]))
-            except (OSError, ValueError):
+            except (OSError, json.JSONDecodeError):
                 continue
             valid.append({
                 "session_dir":    entry["session_dir"],
@@ -204,7 +205,7 @@ class SessionUseCases(SessionService):
         cfg_file = Path(target) / "config.json"
         try:
             config = self._store.read_config(Path(target))
-        except (OSError, ValueError) as exc:
+        except (OSError, json.JSONDecodeError) as exc:
             raise AppError(400, f"No se puede leer {cfg_file}: {exc}") from exc
         clean = clean_session_name(name)
         config["session_name"] = clean

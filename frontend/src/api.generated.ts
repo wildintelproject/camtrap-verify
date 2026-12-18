@@ -1273,6 +1273,10 @@ export interface components {
             maxProb: number;
             /** Occasion */
             occasion: number;
+            /** Pendingindex */
+            pendingIndex?: number | null;
+            /** Pendingtotal */
+            pendingTotal?: number | null;
             /** Rank */
             rank: number;
             /** Repobsid */

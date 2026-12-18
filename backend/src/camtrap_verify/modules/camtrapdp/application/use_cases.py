@@ -126,7 +126,10 @@ class CamtrapUseCases(CamtrapService):
         cached = config.get("archive_stats")
         if isinstance(cached, dict) and "total_observations" in cached:
             return cached
-        names = self._folders.observed_species(Path(config.get("camtrap_dir", "")))
+        try:
+            names = self._folders.observed_species(Path(config.get("camtrap_dir", "")))
+        except (OSError, ValueError):          # pandas' ParserError is a ValueError
+            names = None
         if names is None:
             return {}
         return compute_archive_stats(names, config.get("target_species", []))

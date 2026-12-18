@@ -59,6 +59,8 @@ class GalleryEvent(Answer):
     maxProb: Number
     status: str | None = None
     frames: list[Frame]
+    pendingIndex: int | None = None     # only the pending review says where the event stands
+    pendingTotal: int | None = None
 
 
 class RoundDecisionsAnswer(Answer):

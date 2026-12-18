@@ -73,6 +73,35 @@ def test_the_domain_does_not_touch_the_system(path: Path):
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
+@pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py"), ids=_name)
+def test_the_domain_reads_and_writes_only_through_its_ports(path: Path):
+    direct = {"open", "read_text", "read_bytes", "write_text", "write_bytes", "read_csv", "to_csv", "mkdir",
+              "unlink", "iterdir", "rglob"}
+    called = [f"{n.lineno}: {name}" for n in ast.walk(ast.parse(path.read_text())) if isinstance(n, ast.Call)
+              if (name := getattr(n.func, "attr", getattr(n.func, "id", ""))) in direct]
+    assert not called, f"{_name(path)} touches files itself at {called}"
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/api/*.py"), ids=_name)
+def test_a_router_does_no_work_of_its_own(path: Path):
+    wrong = {i.split(".")[0] for i in _imports(path)} & {"os", "pathlib", "shutil", "subprocess", "tempfile",
+                                                         "zipfile", "pandas", "numpy"}
+    assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
+
+
+@pytest.mark.parametrize("path", CORE, ids=_name)
+def test_public_functions_are_annotated(path: Path):
+    missing = []
+    body = ast.parse(path.read_text()).body                      # not the helpers inside a function
+    methods = [m for c in body if isinstance(c, ast.ClassDef) for m in c.body]
+    for node in body + methods:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
+            args = node.args.posonlyargs + node.args.args + node.args.kwonlyargs
+            if node.returns is None or any(a.annotation is None and a.arg not in ("self", "cls") for a in args):
+                missing.append(f"{node.lineno}: {node.name}")
+    assert not missing, f"{_name(path)} leaves types out at {missing}"
+
+
 @pytest.mark.parametrize("path", CORE, ids=_name)
 def test_the_contracts_say_their_types(path: Path):
     assert "typing.Any" not in _imports(path), f"{_name(path)} uses Any"

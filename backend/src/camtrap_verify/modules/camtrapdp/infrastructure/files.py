@@ -220,10 +220,7 @@ class DiskCamtrapFolders(CamtrapFolders):
         path = resolve_camtrapdp_resource(camtrap_dir, "observations")
         if path is None:
             return None
-        try:
-            return pd.read_csv(path, dtype=str, usecols=lambda c: c == "scientificName")
-        except (OSError, ValueError, pd.errors.ParserError):
-            return None
+        return pd.read_csv(path, dtype=str, usecols=lambda c: c == "scientificName")
 
     def convert_deepfaune(self, df: pd.DataFrame, out_dir: Path, label_col: str, score_col: str, min_score: float) -> None:
         deepfaune_to_camtrapdp(df=df, species_map=DEEPFAUNE_LABEL_MAP, out_dir=out_dir, label_col=label_col,

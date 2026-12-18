@@ -136,8 +136,8 @@ class SdkTrapper(TrapperGateway):
         """HTTP Basic Auth (via TrapperClient's user_name/user_password): no session/CSRF to manage."""
         logger.info("Logging in to Trapper at %s as %s", url, username)
         base_url = url.rstrip("/")
+        candidate = TrapperClient(base_url=base_url, user_name=username, user_password=password)
         try:
-            candidate = TrapperClient(base_url=base_url, user_name=username, user_password=password)
             result = await asyncio.to_thread(candidate.research_projects.get, page=1, page_size=1)
         except err.UnauthorizedError as exc:
             logger.warning("Login failed for user %s at %s (401 Unauthorized)", username, url)

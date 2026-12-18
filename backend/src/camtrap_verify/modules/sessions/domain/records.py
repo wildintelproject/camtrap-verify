@@ -1,4 +1,6 @@
 """The names a session folder keeps its state under."""
+from pathlib import Path
+
 MAX_RECENT_SESSIONS = 8
 DEFAULT_CLASSIFIED_BY = "expert_review"
 EXPORT_STALE_MARKER = ".outputs_stale"
@@ -10,7 +12,7 @@ def clean_session_name(name: str) -> str:
     return " ".join((name or "").split())
 
 
-def folders_of(session_dir):
+def folders_of(session_dir: Path) -> dict[str, Path]:
     """Well-known paths of a session folder."""
     return {
         "config":        session_dir / "config.json",

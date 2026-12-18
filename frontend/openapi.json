@@ -692,6 +692,28 @@
             "title": "Occasion",
             "type": "integer"
           },
+          "pendingIndex": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pendingindex"
+          },
+          "pendingTotal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pendingtotal"
+          },
           "rank": {
             "title": "Rank",
             "type": "integer"

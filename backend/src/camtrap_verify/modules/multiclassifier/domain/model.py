@@ -20,11 +20,11 @@ _EPS = np.finfo(float).eps
 _THRESH = 30.0
 
 
-def clip(x, e: float = 1e-4):
+def clip(x: "np.typing.ArrayLike", e: float = 1e-4) -> np.ndarray:
     return np.minimum(np.maximum(x, e), 1 - e)
 
 
-def qlogis(p):
+def qlogis(p: "np.typing.ArrayLike") -> np.ndarray:
     p = np.asarray(p, dtype=float)
     return np.log(p / (1 - p))
 
