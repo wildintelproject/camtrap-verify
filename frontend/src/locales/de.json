@@ -753,7 +753,7 @@
     "config_new": "Neue Konfiguration",
     "config_in_use": "In Verwendung",
     "config_use": "Diese verwenden",
-    "config_use_named": "{{name}} verwenden",
+    "config_use_named": "Diese verwenden: {{name}}",
     "config_download": "Konfigurationsdatei herunterladen",
     "config_download_named": "{{name}} herunterladen",
     "config_hint": "Der Wechsel gilt sofort und verwirft Ungespeichertes. In einer Konfiguration wird kein Passwort gespeichert.",

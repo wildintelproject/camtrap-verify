@@ -73,11 +73,18 @@ class PreferencesFile(PreferencesStore):
 
     def create(self, config_id: str, preferences: dict) -> None:
         path = self.path_of(config_id)
-        try:                      # the name is taken first and for good: of two instances creating it, one answers 422
+        try:
             path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise AppError(409, f"The settings could not be saved in {path.parent}: {exc.strerror or exc}") from exc
+        try:                      # the name is taken first and for good: of two instances creating it, one answers 422
             os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644))
         except FileExistsError as exc:
             raise AppError(422, f"There is already a config called {config_id}.") from exc
         except OSError as exc:
             raise AppError(409, f"The settings could not be saved in {path.parent}: {exc.strerror or exc}") from exc
-        self._write(config_id, preferences)
+        try:
+            self._write(config_id, preferences)
+        except BaseException:
+            path.unlink(missing_ok=True)      # a config that could not be filled is not left behind, empty, to be listed and used
+            raise

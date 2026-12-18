@@ -446,3 +446,47 @@ def test_a_config_that_exists_is_never_replaced_by_a_second_creation(tmp_path):
         store.create("lab", {})                                            # what the second instance does after passing the check
     assert caught.value.status_code == 422 and "already" in caught.value.detail
     assert store.read("lab") == {"trapper_user": "kept"}
+
+
+# ── What the third round found ───────────────────────────────────────────
+
+def test_a_config_that_could_not_be_filled_is_not_left_behind_and_its_name_is_free(tmp_path, monkeypatch):
+    import os
+    service = PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"))
+    real = os.replace
+
+    def failing(source, target):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(os, "replace", failing)
+    with pytest.raises(AppError) as caught:
+        service.create_config("lab")
+    assert caught.value.status_code == 409
+    monkeypatch.setattr(os, "replace", real)
+    assert [c["id"] for c in service.configs()] == ["default"]               # not listed, nothing to activate or download
+    assert not (tmp_path / "app" / "configs" / "lab.json").exists()
+    assert [c["id"] for c in service.create_config("lab")] == ["default", "lab"]      # and the same name can be tried again
+
+
+def test_a_configs_folder_that_is_a_file_says_it_cannot_be_saved_not_that_the_config_exists(tmp_path):
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "configs").write_text("not a folder")
+    with pytest.raises(AppError) as caught:
+        PreferencesFile(lambda: tmp_path / "app").create("lab", {})
+    assert caught.value.status_code == 409 and "could not be saved" in caught.value.detail
+
+
+def test_the_folder_of_new_sessions_is_trimmed_before_the_tilde_is_expanded(tmp_path):
+    import os
+    from camtrap_verify.entrypoints.wiring.preferences import output_dir
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "preferences.json").write_text('{"output_dir": "  ~/sessions  "}')
+    assert output_dir(PreferencesFile(lambda: tmp_path / "app")) == Path(os.path.expanduser("~/sessions"))
+
+
+def test_the_welcome_page_is_a_boolean_by_every_route(tmp_path, monkeypatch):
+    from camtrap_verify.web.main import app
+    monkeypatch.setattr(settings, "app_dir", tmp_path / "welcome")
+    client = TestClient(app)
+    for bad in ("yes", "true", 1):
+        assert client.post("/api/preferences/show-welcome", json={"show_welcome": bad}).status_code == 422, bad
+    assert client.post("/api/preferences/show-welcome", json={"show_welcome": False}).json()["show_welcome"] is False

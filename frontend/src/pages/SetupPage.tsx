@@ -16,6 +16,9 @@ import { sessionStart } from '../utils/startingValues'
 
 interface Props { onSetup: () => void }
 
+/** What the Trapper form starts with: the settings fill what is still this. */
+const TRAPPER_START = { url: '', user: '', password: '', verifySsl: true, researchProject: '', classificationProject: '' }
+
 const DEFAULT: WorkflowConfig = {
   camtrap_dir: '',
   image_base_dir: '',
@@ -74,7 +77,7 @@ export default function SetupPage({ onSetup }: Props) {
   const [selectedSpecies, setSelectedSpecies] = useState<Set<string>>(new Set())
   const [dataRange, setDataRange] = useState<{ min: string; max: string } | null>(null)
   const [sourceType, setSourceType] = useState<'local' | 'trapper' | null>(null)
-  const [trapperForm, setTrapperForm] = useState({ url: '', user: '', password: '', verifySsl: true, researchProject: '', classificationProject: '' })
+  const [trapperForm, setTrapperForm] = useState(TRAPPER_START)
   const trapperAttempt = useRef(0)
   const [trapperConn, setTrapperConn] = useState<{ status: 'idle' | 'testing' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' })
   const [trapperResearchProjects, setTrapperResearchProjects] = useState<{ pk: number; name: string; acronym: string }[]>([])
@@ -98,9 +101,6 @@ export default function SetupPage({ onSetup }: Props) {
   const [inspecting, setInspecting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [stepError, setStepError] = useState<string | null>(null)
-  // The user has begun (chose a source or moved on): the settings arriving late must not undo what was done.
-  const begun = useRef(false)
-  useEffect(() => { if (sourceType !== null || step > 0) begun.current = true }, [sourceType, step])
   const [imageCheck, setImageCheck] = useState<{ total: number; missing: number; permission_denied: number; ambiguous: { fileName: string }[] } | null>(null)
   const [checkingImages, setCheckingImages] = useState(false)
 
@@ -109,21 +109,24 @@ export default function SetupPage({ onSetup }: Props) {
   useEffect(() => {
     void Promise.allSettled([api.getState(), api.getPreferences()]).then(([state, preferences]) => {
       const prefs = preferences.status === 'fulfilled' ? preferences.value : null
+      // What comes late fills what the user has not touched (still the starting value) and nothing else.
       if (prefs) {
         setDataDir(prefs.data_dir)
-        if (!begun.current) {
-          setTrapperForm((f) => ({
-            ...f, url: f.url || prefs.trapper_url, user: f.user || prefs.trapper_user, verifySsl: prefs.trapper_verify_ssl,
-          }))
-        }
+        setTrapperForm((f) => ({
+          ...f, url: f.url || prefs.trapper_url, user: f.user || prefs.trapper_user,
+          verifySsl: f.verifySsl === TRAPPER_START.verifySsl ? prefs.trapper_verify_ssl : f.verifySsl,
+        }))
       }
       if (state.status === 'fulfilled' && state.value?.default_output_dir) setDefaultOutputDir(state.value.default_output_dir)
-      if (begun.current) return            // the form, the species and the period are the user's now
       const config = state.status === 'fulfilled' ? state.value?.config : null
-      setForm((f) => ({ ...f, ...sessionStart(config, prefs) }))
+      const start = sessionStart(config, prefs)
+      setForm((f) => ({
+        ...f,
+        ...Object.fromEntries(Object.entries(start).filter(([k]) => f[k as keyof typeof f] === DEFAULT[k as keyof typeof DEFAULT])),
+      }))
       if (config) {
-        setSelectedSpecies(new Set(config.target_species))
-        setAvailableSpecies(config.target_species)
+        setSelectedSpecies((s) => (s.size > 0 ? s : new Set(config.target_species)))
+        setAvailableSpecies((a) => (a.length > 0 ? a : config.target_species))
       }
     })
   }, [])

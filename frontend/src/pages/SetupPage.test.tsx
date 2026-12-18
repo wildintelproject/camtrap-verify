@@ -71,17 +71,26 @@ describe('Trapper connection', () => {
     api.trapperResearchProjects.mockResolvedValue({ results: [{ pk: 1, name: 'RP', acronym: 'R' }] })
   })
 
-  it('does not undo what was typed when the settings arrive late', async () => {
+  it('fills what was not touched when the settings arrive late, and keeps what was', async () => {
     let arrive: (v: unknown) => void = () => {}
     api.getPreferences.mockImplementation(() => new Promise((resolve) => { arrive = resolve }))
     renderSetup()
     await userEvent.click(await screen.findByRole('button', { name: /Trapper instance/ }))
     await userEvent.type(await screen.findByPlaceholderText('https://trapper.example.com'), 'https://mine.example')
-    arrive({ show_welcome: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: 'https://saved.example', trapper_user: 'saved-user', trapper_verify_ssl: false })
-    await waitFor(() => expect(api.getPreferences).toHaveBeenCalled())
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(screen.getByPlaceholderText('https://trapper.example.com')).toHaveValue('https://mine.example')
-    expect(screen.getByRole('switch', { name: /self-signed certificate/ })).toHaveAttribute('aria-checked', 'false')   // the saved "false" did not turn it on
+    await userEvent.click(screen.getByRole('switch', { name: /self-signed certificate/ }))                  // the user turned it on
+    arrive({ show_welcome: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: 'https://saved.example', trapper_user: 'saved-user', trapper_verify_ssl: true })
+    await waitFor(() => expect(screen.getByPlaceholderText('username')).toHaveValue('saved-user'))       // not touched: filled
+    expect(screen.getByPlaceholderText('https://trapper.example.com')).toHaveValue('https://mine.example')  // typed: kept
+    expect(screen.getByRole('switch', { name: /self-signed certificate/ })).toHaveAttribute('aria-checked', 'true')   // turned on: kept
+  })
+
+  it('applies the saved certificate option when the user has not touched the switch', async () => {
+    let arrive: (v: unknown) => void = () => {}
+    api.getPreferences.mockImplementation(() => new Promise((resolve) => { arrive = resolve }))
+    renderSetup()
+    await userEvent.click(await screen.findByRole('button', { name: /Trapper instance/ }))
+    arrive({ show_welcome: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: '', trapper_user: '', trapper_verify_ssl: false })
+    await waitFor(() => expect(screen.getByRole('switch', { name: /self-signed certificate/ })).toHaveAttribute('aria-checked', 'true'))
   })
 
   it('verifies the certificate unless the switch is turned on', async () => {

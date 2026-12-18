@@ -160,9 +160,18 @@ function RadioCards<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: { value: T; label: string; hint: string }[]; onChange: (v: T) => void
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+         onKeyDown={(e) => {
+           // one stop of the Tab in the group, and the arrows move the choice, as radios do
+           const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+           if (!step) return
+           e.preventDefault()
+           const next = (options.findIndex((o) => o.value === value) + step + options.length) % options.length
+           onChange(options[next].value)
+           e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus()
+         }}>
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} tabIndex={value === o.value ? 0 : -1} onClick={() => onChange(o.value)}
                 className={`text-left rounded-xl px-4 py-3 border transition-colors ${value === o.value ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40' : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800'}`}>
           <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{o.label}</span>
           <span className={`block ${hintClass}`}>{o.hint}</span>

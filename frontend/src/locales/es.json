@@ -753,7 +753,7 @@
     "config_new": "Nueva config",
     "config_in_use": "En uso",
     "config_use": "Usar esta",
-    "config_use_named": "Usar {{name}}",
+    "config_use_named": "Usar esta: {{name}}",
     "config_download": "Descargar el archivo de la config",
     "config_download_named": "Descargar {{name}}",
     "config_hint": "El cambio se aplica al instante y descarta lo que no hubieras guardado. Ninguna config guarda contraseñas.",

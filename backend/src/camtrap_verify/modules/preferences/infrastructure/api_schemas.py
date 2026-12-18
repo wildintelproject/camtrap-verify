@@ -62,4 +62,4 @@ class PreferencesRequest(BaseModel):
 
 
 class ShowWelcomeRequest(BaseModel):
-    show_welcome: bool
+    show_welcome: StrictBool

@@ -69,7 +69,7 @@ describe('the settings page', () => {
     expect(link).toHaveAttribute('href', 'https://example.org/r')
   })
 
-  it('tells when it is up to date, and when it could not tell', async () => {
+  it('tells when it is up to date', async () => {
     api.checkVersion.mockResolvedValueOnce({ current: '1.2.3', latest: '1.2.3', update_available: false, release_url: null })
     renderSettings()
     await userEvent.click(await screen.findByRole('button', { name: 'Check for updates' }))
@@ -391,9 +391,9 @@ describe('what the reviews of round 2 found', () => {
     api.activateConfig.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
     renderSettings()
     await userEvent.click(await screen.findByRole('button', { name: 'Config' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Use lab' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Use this one: lab' }))
     expect(screen.getByRole('button', { name: 'General' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Use lab' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Use this one: lab' })).toBeDisabled()
     answer([{ ...configs[0], active: false }, { ...configs[1], active: true }])
     await waitFor(() => expect(screen.getByRole('button', { name: 'General' })).toBeEnabled())
     expect(api.activateConfig).toHaveBeenCalledTimes(1)
@@ -436,11 +436,37 @@ describe('what CodeRabbit found on the pull request (#160)', () => {
     renderSettings()
     await userEvent.click(await screen.findByRole('button', { name: 'Config' }))
     api.getPreferences.mockRejectedValue(new Error('Cannot read the settings.'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Use lab' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Use this one: lab' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot read the settings.')
     await userEvent.click(screen.getByRole('button', { name: 'General' }))
     expect(screen.queryByRole('textbox', { name: 'Folder for new sessions' })).toBeNull()      // the old form is gone
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  })
+})
+
+describe('what the third round found', () => {
+  it('moves the choice of a group of cards with the arrows, and has one stop of the Tab in the group', async () => {
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Defaults' }))
+    const group = screen.getByRole('radiogroup', { name: /Order of the detection events/ })
+    const [byScore, byTime] = within(group).getAllByRole('radio')
+    expect(byScore).toHaveAttribute('tabindex', '0')
+    expect(byTime).toHaveAttribute('tabindex', '-1')
+    byScore.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(byTime).toHaveAttribute('aria-checked', 'true')
+    expect(byTime).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')                       // round to the first
+    expect(byScore).toHaveAttribute('aria-checked', 'true')
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(byTime).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('says it could not tell for a pre-release too, when there is no release to compare', async () => {
+    api.checkVersion.mockResolvedValueOnce({ current: '1.3.0-rc1', latest: null, update_available: false, release_url: null })
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Check for updates' }))
+    expect(await screen.findByText(/Could not check for updates/)).toBeInTheDocument()
   })
 })
 
@@ -552,7 +578,7 @@ describe('the configs', () => {
     api.activateConfig.mockResolvedValue([{ ...configs[0], active: false }, { ...configs[1], active: true }])
     const onChange = await openConfig()
     api.getPreferences.mockResolvedValue({ ...prefs, show_welcome: false })
-    await userEvent.click(await screen.findByRole('button', { name: 'Use lab' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Use this one: lab' }))
     await waitFor(() => expect(api.activateConfig).toHaveBeenCalledWith('lab'))
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(true))
     expect(api.getPreferences).toHaveBeenCalledTimes(2)
@@ -562,7 +588,7 @@ describe('the configs', () => {
     api.activateConfig.mockResolvedValue([{ ...configs[0], active: false }, { ...configs[1], active: true }])
     await openConfig()
     api.getPreferences.mockResolvedValue({ ...prefs, expert: false })
-    await userEvent.click(await screen.findByRole('button', { name: 'Use lab' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Use this one: lab' }))
     expect(await screen.findByRole('radiogroup', { name: 'Mode' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Config' })).toBeNull()
   })
@@ -570,7 +596,7 @@ describe('the configs', () => {
   it('says why it could not switch', async () => {
     api.activateConfig.mockRejectedValue(new Error('There is no config lab.'))
     await openConfig()
-    await userEvent.click(await screen.findByRole('button', { name: 'Use lab' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Use this one: lab' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('There is no config lab.')
   })
 })

@@ -753,7 +753,7 @@
     "config_new": "New config",
     "config_in_use": "In use",
     "config_use": "Use this one",
-    "config_use_named": "Use {{name}}",
+    "config_use_named": "Use this one: {{name}}",
     "config_download": "Download the config file",
     "config_download_named": "Download {{name}}",
     "config_hint": "Switching takes effect straight away, and drops what you had not saved. No password is kept in a config.",

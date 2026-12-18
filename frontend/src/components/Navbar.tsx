@@ -87,7 +87,7 @@ export default function Navbar({ version, onHome, onOpenSettings, settingsOpen }
           </button>
           <button
             className={btnOutline}
-            title={dark ? t('navbar.toLight') : t('navbar.toDark')}
+            title={dark ? t('navbar.toLight') : t('navbar.toDark')} aria-label={dark ? t('navbar.toLight') : t('navbar.toDark')}
             onClick={() => setDark(d => !d)}
           >
             {dark ? '☀️' : '🌙'}

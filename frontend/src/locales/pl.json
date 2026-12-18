@@ -763,7 +763,7 @@
     "config_new": "Nowa konfiguracja",
     "config_in_use": "W użyciu",
     "config_use": "Użyj tej",
-    "config_use_named": "Użyj {{name}}",
+    "config_use_named": "Użyj tej: {{name}}",
     "config_download": "Pobierz plik konfiguracji",
     "config_download_named": "Pobierz {{name}}",
     "config_hint": "Przełączenie działa od razu i odrzuca niezapisane zmiany. Żadna konfiguracja nie przechowuje haseł.",
