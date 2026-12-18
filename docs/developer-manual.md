@@ -148,9 +148,10 @@ FastAPI and Typer ship a skill for coding agents inside their package (`<package
 ```bash
 uv run cli skills            # copies them into .claude/skills/, replacing an older copy
 uv run cli skills --check    # copies nothing; fails if one is missing or out of date
+uv run cli skills --force    # also replaces a skill of the same name that this command did not copy
 ```
 
-It reads the libraries of the environment that runs it (`--venv PATH` for another), so the skills are those of the versions in `uv.lock`; it takes whichever skill any installed library ships, not a fixed list (Pydantic does not ship one yet); it skips a skill that holds a link, has an odd name or points out of the libraries folder; and it never writes outside the project. `setup.sh` and `setup.ps1` run it after `uv sync`. Run it again after `uv sync` brings new versions. The code is `shared/library_skills.py`; `uvx library-skills` does the same but takes the uv workspace that contains the checkout as the project, which here is the parent folder, so it is not used.
+It reads the libraries of the environment that runs it (`--venv PATH` for another), so the skills are those of the versions in `uv.lock`; it takes whichever skill any installed library ships, not a fixed list (Pydantic does not ship one yet); it skips, saying why, a skill that holds a link, has a name Windows cannot create or one that another skill has in other letters, or points out of the libraries folder; it replaces a copy by making the new one apart and swapping it in (the old one is put back if that fails), and every copy carries a marker (`.library-skill.json`) with its package and version, and a skill of the same name without it (yours, a link into your dotfiles, a file) is not replaced unless `--force`, and a link is never followed; and it never writes outside the project, nor through a link anywhere on the way to `.claude/skills` (`--check` included). `setup.sh` and `setup.ps1` run it after `uv sync`. Run it again after `uv sync` brings new versions. The code is `shared/library_skills.py`; `uvx library-skills` does the same but takes the uv workspace that contains the checkout as the project, which here is the parent folder, so it is not used.
 
 ### Tests
 

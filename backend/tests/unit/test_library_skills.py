@@ -15,6 +15,13 @@ import manage  # noqa: E402
 runner = CliRunner()
 
 
+def _link(link: Path, target: Path, directory: bool = False) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=directory)
+    except OSError:
+        pytest.skip("this system does not allow symbolic links")
+
+
 def _library(site: Path, package: str, version: str, skills: dict[str, dict[str, str]]) -> None:
     """A library as pip leaves it: its folder, its dist-info and the RECORD that says what it installed."""
     record = []
@@ -83,9 +90,9 @@ def test_it_never_writes_outside_the_project_not_even_through_a_link(site, tmp_p
     outside = tmp_path / "elsewhere"
     outside.mkdir()
     (root / ".claude").mkdir(parents=True)
-    (root / ".claude" / "skills").symlink_to(outside, target_is_directory=True)
+    _link(root / ".claude" / "skills", outside, True)
     found, _ = ls.discover(site)
-    with pytest.raises(ValueError, match="outside"):
+    with pytest.raises(ValueError, match="fuera de"):
         ls.install(found, root / ".claude" / "skills", root)
     with pytest.raises(ValueError):
         ls.install(found, root / ".." / "elsewhere", root)
@@ -98,7 +105,7 @@ def test_a_skill_with_a_link_or_a_bad_name_or_a_name_taken_is_skipped_with_the_r
     _library(site, "linked", "1", {"linked": {"SKILL.md": "x"}})
     secret = tmp_path / "secret.txt"
     secret.write_text("password")
-    (site / "linked" / ".agents" / "skills" / "linked" / "leak.md").symlink_to(secret)
+    _link(site / "linked" / ".agents" / "skills" / "linked" / "leak.md", secret)
     (site / "linked-1.dist-info" / "RECORD").write_text("linked/.agents/skills/linked/SKILL.md,,\n")
     _library(site, "weird", "1", {"bad name": {"SKILL.md": "x"}})
     _library(site, "first", "1", {"shared": {"SKILL.md": "from first"}})
@@ -106,7 +113,7 @@ def test_a_skill_with_a_link_or_a_bad_name_or_a_name_taken_is_skipped_with_the_r
     found, warnings = ls.discover(site)
     assert [(s.name, s.package) for s in found] == [("shared", "first")]
     joined = "\n".join(warnings)
-    assert "holds a link" in joined and "not a valid skill name" in joined and "ships a skill of that name already" in joined
+    assert "contiene un enlace" in joined and "nombre válido" in joined and "ya trae una habilidad" in joined
 
 
 def test_a_record_that_points_out_of_the_libraries_folder_is_not_followed(tmp_path):
@@ -118,7 +125,165 @@ def test_a_record_that_points_out_of_the_libraries_folder_is_not_followed(tmp_pa
     info.mkdir()
     (info / "METADATA").write_text("Metadata-Version: 2.1\nName: evil\nVersion: 1\n")
     (info / "RECORD").write_text("../evil/.agents/skills/evil/SKILL.md,,\n")
-    assert ls.discover(site) == ([], [])
+    found, warnings = ls.discover(site)
+    assert found == [] and len(warnings) == 1 and "sale de la carpeta" in warnings[0]
+
+
+def test_a_file_or_a_link_where_the_copy_goes_is_somebodys_own_and_is_left_unless_forced_and_never_followed(site, tmp_path):
+    root = tmp_path / "project"
+    dest = root / ".claude" / "skills"
+    dest.mkdir(parents=True)
+    secret = tmp_path / "secret"
+    secret.mkdir()
+    (secret / "keep.txt").write_text("keep")
+    (dest / "alpha").write_text("a file where the folder goes")
+    _link(dest / "beta", secret, True)                                       # e.g. a skill kept in a dotfiles repository
+    found, _ = ls.discover(site)
+    assert {s.name: ls.status(s, dest) for s in found} == {"alpha": ls.CONFLICT, "beta": ls.CONFLICT}
+    assert ls.install(found, dest, root) == {"alpha": ls.CONFLICT, "beta": ls.CONFLICT}
+    assert (dest / "alpha").read_text() == "a file where the folder goes" and (dest / "beta").is_symlink()    # not touched
+    ls.install(found, dest, root, force=True)
+    assert (dest / "alpha").is_dir() and (dest / "beta").is_dir() and not (dest / "beta").is_symlink()
+    assert (secret / "keep.txt").read_text() == "keep"                         # what the link pointed to is untouched
+    assert {s.name: ls.status(s, dest) for s in found} == {"alpha": ls.CURRENT, "beta": ls.CURRENT}
+
+
+def test_a_skill_of_the_same_name_written_by_hand_is_not_replaced_unless_forced(site, tmp_path):
+    root = tmp_path / "project"
+    dest = root / ".claude" / "skills"
+    (dest / "alpha").mkdir(parents=True)
+    (dest / "alpha" / "SKILL.md").write_text("my own notes")
+    (dest / "alpha" / "mine.md").write_text("more of mine")
+    found, _ = ls.discover(site)
+    assert ls.status(found[0], dest) == ls.CONFLICT
+    ls.install(found, dest, root)
+    assert (dest / "alpha" / "SKILL.md").read_text() == "my own notes" and (dest / "alpha" / "mine.md").exists()
+    assert (dest / "beta" / "SKILL.md").is_file()                              # the others are copied all the same
+    ls.install(found, dest, root, force=True)
+    assert (dest / "alpha" / "SKILL.md").read_text().startswith("---") and not (dest / "alpha" / "mine.md").exists()
+
+
+def test_every_copy_says_where_it_came_from_and_a_copy_made_by_hand_that_is_the_same_is_adopted(site, tmp_path):
+    import json
+    import shutil
+    root = tmp_path / "project"
+    dest = root / ".claude" / "skills"
+    found, _ = ls.discover(site)
+    ls.install(found, dest, root)
+    assert json.loads((dest / "alpha" / ls.MARKER).read_text())["package"] == "alpha"
+    assert json.loads((dest / "alpha" / ls.MARKER).read_text())["version"] == "1.2.3"
+    (dest / "alpha" / ls.MARKER).unlink()                                      # as a copy made by hand: the same, no marker
+    shutil.rmtree(dest / "beta")
+    shutil.copytree(found[1].source, dest / "beta")
+    assert ls.status(found[0], dest) == ls.CURRENT and ls.status(found[1], dest) == ls.CURRENT     # the marker is not part of the skill
+    ls.install(found, dest, root)
+    assert (dest / "alpha" / ls.MARKER).is_file() and (dest / "beta" / ls.MARKER).is_file()        # adopted
+    (found[0].source / "SKILL.md").write_text("the library changed it")
+    assert ls.status(found[0], dest) == ls.OUTDATED                            # and now it is replaced without --force
+    ls.install(found, dest, root)
+    assert (dest / "alpha" / "SKILL.md").read_text() == "the library changed it"
+
+
+def test_the_libraries_folder_of_a_venv_is_the_one_of_its_python_not_the_first_by_name(tmp_path):
+    venv = tmp_path / "venv"
+    for version in ("3.12", "3.13", "3.14"):
+        (venv / "lib" / f"python{version}" / "site-packages").mkdir(parents=True)
+    assert ls.site_packages_of(venv) == venv / "lib" / "python3.14" / "site-packages"       # no cfg: the newest
+    (venv / "pyvenv.cfg").write_text("home = /usr/bin\nversion_info = 3.13.5.final.0\n")
+    assert ls.site_packages_of(venv) == venv / "lib" / "python3.13" / "site-packages"
+    (venv / "pyvenv.cfg").write_text("home = /usr/bin\nversion = 3.12.1\n")
+    assert ls.site_packages_of(venv) == venv / "lib" / "python3.12" / "site-packages"
+    (venv / "pyvenv.cfg").write_text("version = 3.9.1\n")                   # one it does not have: the newest
+    assert ls.site_packages_of(venv) == venv / "lib" / "python3.14" / "site-packages"
+
+
+def test_a_link_inside_the_copy_makes_it_outdated_and_what_it_points_to_is_not_read(site, tmp_path):
+    root = tmp_path / "project"
+    dest = root / ".claude" / "skills"
+    found, _ = ls.discover(site)
+    ls.install(found, dest, root)
+    secret = tmp_path / "secret.txt"
+    secret.write_text("password")
+    _link(dest / "alpha" / "leak.md", secret)
+    assert ls.status(found[0], dest) == ls.OUTDATED
+    ls.install(found, dest, root)
+    assert not (dest / "alpha" / "leak.md").exists() and secret.read_text() == "password"
+
+
+def test_a_link_anywhere_in_the_path_to_the_destination_is_refused_even_if_it_stays_inside_the_project(site, tmp_path):
+    root = tmp_path / "project"
+    (root / "real").mkdir(parents=True)
+    _link(root / ".claude", root / "real", True)
+    found, _ = ls.discover(site)
+    with pytest.raises(ValueError, match="enlace"):
+        ls.install(found, root / ".claude" / "skills", root)
+
+
+def test_an_empty_folder_is_a_difference_too(site, tmp_path):
+    root = tmp_path / "project"
+    dest = root / ".claude" / "skills"
+    found, _ = ls.discover(site)
+    ls.install(found, dest, root)
+    (dest / "alpha" / "extra-empty").mkdir()
+    assert ls.status(found[0], dest) == ls.OUTDATED
+    (site / "alpha" / ".agents" / "skills" / "alpha" / "empty").mkdir()
+    ls.install(found, dest, root)
+    assert (dest / "alpha" / "empty").is_dir() and not (dest / "alpha" / "extra-empty").exists()
+    assert ls.status(found[0], dest) == ls.CURRENT
+
+
+def test_a_swap_that_fails_puts_the_old_copy_back(site, tmp_path, monkeypatch):
+    import os
+    root = tmp_path / "project"
+    dest = root / ".claude" / "skills"
+    found, _ = ls.discover(site)
+    ls.install(found, dest, root)
+    (dest / "alpha" / "SKILL.md").write_text("the old copy")
+    real = os.replace
+    calls = []
+
+    def failing(source, target):
+        calls.append(target)
+        if len(calls) == 2:                  # the first moves the old copy aside, the second would put the new one in
+            raise OSError("disk trouble")
+        return real(source, target)
+    monkeypatch.setattr(os, "replace", failing)
+    with pytest.raises(OSError, match="disk trouble"):
+        ls.install([found[0]], dest, root)
+    monkeypatch.undo()
+    assert (dest / "alpha" / "SKILL.md").read_text() == "the old copy"           # not missing
+    assert [p.name for p in dest.iterdir() if p.name.startswith(".")] == []      # no staging or backup left
+
+
+def test_a_skill_declared_but_not_on_disk_is_never_a_skill(tmp_path):
+    site = tmp_path / "site-packages"
+    site.mkdir()
+    _library(site, "ghost", "1", {"ghost": {"SKILL.md": "x"}})
+    (site / "ghost" / ".agents" / "skills" / "ghost" / "SKILL.md").unlink()
+    assert ls.discover(site)[0] == []           # importlib.metadata drops the files that are not there; discover checks again anyway
+    # and the check of its own, for what the standard library lets through: SKILL.md that is a folder, not a file
+    (site / "ghost" / ".agents" / "skills" / "ghost" / "SKILL.md").mkdir()
+    found, warnings = ls.discover(site)
+    assert found == []
+
+
+@pytest.mark.parametrize("name", ["CON", "con", "nul.txt", "COM1", "LPT9"])
+def test_a_name_that_windows_cannot_create_is_skipped(tmp_path, name):
+    site = tmp_path / "site-packages"
+    site.mkdir()
+    _library(site, "win", "1", {name: {"SKILL.md": "x"}})
+    found, warnings = ls.discover(site)
+    assert found == [] and any("nombre válido" in w for w in warnings)
+
+
+def test_two_names_that_differ_only_in_case_are_one_skill(tmp_path):
+    site = tmp_path / "site-packages"
+    site.mkdir()
+    _library(site, "first", "1", {"Shared": {"SKILL.md": "a"}})
+    _library(site, "second", "1", {"shared": {"SKILL.md": "b"}})
+    found, warnings = ls.discover(site)
+    assert [(s.name, s.package) for s in found] == [("Shared", "first")]
+    assert any("ya trae una habilidad" in w for w in warnings)
 
 
 # ── The command ──────────────────────────────────────────────────────────
@@ -151,18 +316,46 @@ def test_check_changes_nothing_and_fails_while_a_skill_is_missing_or_outdated(si
     assert answer.exit_code == 1 and "desactualizada" in answer.output
 
 
+def test_the_command_does_not_touch_a_skill_of_the_same_name_that_is_not_its_own_and_says_so(site, project):
+    venv = str(site.parents[2])
+    (project / ".claude" / "skills" / "alpha").mkdir(parents=True)
+    (project / ".claude" / "skills" / "alpha" / "SKILL.md").write_text("mine")
+    answer = runner.invoke(manage.app, ["skills", "--venv", venv])
+    assert answer.exit_code == 1 and "no la copió este comando" in answer.output and "--force" in answer.output
+    assert (project / ".claude" / "skills" / "alpha" / "SKILL.md").read_text() == "mine"
+    assert (project / ".claude" / "skills" / "beta" / "SKILL.md").is_file()
+    answer = runner.invoke(manage.app, ["skills", "--check", "--venv", venv])
+    assert answer.exit_code == 1
+    forced = runner.invoke(manage.app, ["skills", "--force", "--venv", venv])
+    assert forced.exit_code == 0 and "sustituida" in forced.output
+    assert runner.invoke(manage.app, ["skills", "--check", "--venv", venv]).exit_code == 0
+
+
 def test_the_command_says_so_when_no_library_ships_a_skill_or_the_environment_is_not_one(tmp_path, project):
     (tmp_path / "empty" / "lib" / "python3.13" / "site-packages").mkdir(parents=True)
     answer = runner.invoke(manage.app, ["skills", "--venv", str(tmp_path / "empty")])
     assert answer.exit_code == 0 and "Ninguna librería" in answer.output
-    assert runner.invoke(manage.app, ["skills", "--venv", str(tmp_path / "nothing")]).exit_code == 1
+    missing = runner.invoke(manage.app, ["skills", "--venv", str(tmp_path / "nothing")])
+    assert missing.exit_code == 1 and "No encuentro las librerías de" in missing.output
+
+
+def test_check_refuses_a_destination_that_leaves_the_project_too(site, project, tmp_path):
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    runner.invoke(manage.app, ["skills", "--venv", str(site.parents[2])])
+    import shutil
+    shutil.copytree(project / ".claude" / "skills", outside, dirs_exist_ok=True)       # a copy that matches, but outside
+    shutil.rmtree(project / ".claude" / "skills")
+    _link(project / ".claude" / "skills", outside, True)
+    answer = runner.invoke(manage.app, ["skills", "--check", "--venv", str(site.parents[2])])
+    assert answer.exit_code == 1 and ("fuera de" in answer.output or "enlace" in answer.output)      # not "current"
 
 
 def test_the_command_refuses_a_destination_that_leaves_the_project(site, project, tmp_path):
     outside = tmp_path / "elsewhere"
     outside.mkdir()
     (project / ".claude").mkdir()
-    (project / ".claude" / "skills").symlink_to(outside, target_is_directory=True)
+    _link(project / ".claude" / "skills", outside, True)
     answer = runner.invoke(manage.app, ["skills", "--venv", str(site.parents[2])])
-    assert answer.exit_code == 1 and "outside" in answer.output
+    assert answer.exit_code == 1 and ("fuera de" in answer.output or "enlace" in answer.output)
     assert list(outside.iterdir()) == []

@@ -401,15 +401,17 @@ def dump_source(
 @app.command("skills")
 def skills(
     check: bool = typer.Option(False, "--check", help="No copia nada: sale con error si falta alguna o está desactualizada."),
+    force: bool = typer.Option(False, "--force", help="Sustituye también una habilidad del mismo nombre que no copió este comando."),
     venv: Optional[Path] = typer.Option(None, "--venv", help="Entorno virtual donde mirar (por defecto el que ejecuta el comando)."),
 ) -> None:
     """Copia a .claude/skills/ las habilidades para agentes que traen las librerías instaladas (FastAPI, Typer…).
 
     Mira en las librerías del entorno, así que coinciden con las versiones de uv.lock; sustituye la copia anterior y
-    nunca escribe fuera del proyecto. .claude/ no se versiona: es este comando lo que se reproduce."""
+    nunca escribe fuera del proyecto. Una habilidad del mismo nombre que no copió este comando (la tuya) no se toca
+    sin --force. .claude/ no se versiona: es este comando lo que se reproduce."""
     site_packages = library_skills.site_packages_of(venv) if venv else Path(sysconfig.get_paths()["purelib"])
     if site_packages is None or not site_packages.is_dir():
-        console.print(f"[red]✘[/red] No encuentro las librerías de {venv}")
+        console.print(f"[red]✘[/red] No encuentro las librerías de {venv or 'este entorno'}")
         raise typer.Exit(1)
     found, warnings = library_skills.discover(site_packages)
     for warning in warnings:
@@ -419,18 +421,29 @@ def skills(
         return
     dest = ROOT_DIR / ".claude" / "skills"
     try:
+        library_skills.ensure_inside(dest, ROOT_DIR)        # --check too: a copy reached through a link outside is not "current"
         states = ({s.name: library_skills.status(s, dest) for s in found} if check
-                  else library_skills.install(found, dest, ROOT_DIR))
+                  else library_skills.install(found, dest, ROOT_DIR, force=force))
     except ValueError as exc:
         console.print(f"[red]✘[/red] {exc}")
         raise typer.Exit(1)
+    except OSError as exc:
+        console.print(f"[red]✘[/red] No se pudo copiar: {exc}")
+        raise typer.Exit(1)
     verb = {library_skills.CURRENT: "al día", library_skills.MISSING: "falta" if check else "copiada",
             library_skills.OUTDATED: "desactualizada" if check else "actualizada"}
+    left = False
     for skill in found:
-        mark = "[green]✔[/green]" if states[skill.name] == library_skills.CURRENT or not check else "[red]✘[/red]"
-        console.print(f"{mark} {skill.name} — {skill.package} {skill.version}: {verb[states[skill.name]]}")
-    if check and any(state != library_skills.CURRENT for state in states.values()):
-        console.print("Ejecuta [bold]uv run cli skills[/bold] para ponerlas al día.")
+        state = states[skill.name]
+        if state == library_skills.CONFLICT and not (force and not check):
+            text, mark, left = "ya existe y no la copió este comando (--force la sustituye)", "[red]✘[/red]", True
+        else:
+            text = "sustituida (--force)" if state == library_skills.CONFLICT else verb[state]
+            mark = "[red]✘[/red]" if check and state != library_skills.CURRENT else "[green]✔[/green]"
+        console.print(f"{mark} {skill.name} — {skill.package} {skill.version}: {text}")
+    if left or (check and any(state != library_skills.CURRENT for state in states.values())):
+        if check:
+            console.print("Ejecuta [bold]uv run cli skills[/bold] para ponerlas al día.")
         raise typer.Exit(1)
 
 
