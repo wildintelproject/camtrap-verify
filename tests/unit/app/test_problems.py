@@ -43,9 +43,16 @@ def test_an_error_with_no_kind_of_its_own_is_about_blank_titled_as_its_status(cl
 
 
 def test_an_error_that_says_its_code_has_its_kind(client):
-    body = only_problem(client.post("/api/decisions", json={"rounds": []}), 400)             # the route needs a session and none is open
-    assert body["type"] == problems.KINDS[NO_SESSION].type and body["type"].endswith("#no-session")
-    assert body["title"] == problems.KINDS[NO_SESSION].title and body["detail"] == "Workflow not initialized. POST /api/setup first."   # the words as before
+    for route in ("/api/results", "/api/results/occupancy"):                                   # they need a session and none is open
+        body = only_problem(client.get(route), 400)
+        assert body["type"] == problems.KINDS[NO_SESSION].type and body["type"].endswith("#no-session"), route
+        assert body["title"] == problems.KINDS[NO_SESSION].title and "sesión" in body["detail"]
+
+
+def test_no_candidates_loaded_is_not_taken_for_no_session_open(client):
+    # a session can be open without its manifest: the page must not be told to open one
+    body = only_problem(client.post("/api/decisions", json={"rounds": []}), 400)
+    assert body["type"] == "about:blank" and body["detail"] == "Workflow not initialized. POST /api/setup first."
 
 
 def test_a_file_that_is_not_a_backup_is_the_kind_backup_refused(client, tmp_path):
@@ -73,6 +80,32 @@ def test_a_request_that_does_not_match_its_schema_says_each_field_that_is_wrong(
     assert body["detail"] == "url: Input should be a valid string; username: Field required; password: Field required"
 
 
+def test_the_fields_that_are_wrong_never_say_what_was_sent(client):
+    answer = client.post("/api/trapper/login", json={"url": "https://t.example", "password": "hunter2"})
+    body = only_problem(answer, 422)
+    assert "hunter2" not in answer.text and all(set(e) == {"type", "loc", "msg"} for e in body["errors"])
+    assert [e["loc"] for e in body["errors"]] == [["body", "username"]]
+
+
+def test_a_body_with_a_number_json_cannot_hold_is_still_an_invalid_request_and_not_a_500(client):
+    answer = client.post("/api/trapper/login", content='{"url": NaN, "username": "u", "password": "p"}', headers={"content-type": "application/json"})
+    body = only_problem(answer, 422)
+    assert body["type"] == problems.INVALID_REQUEST.type and body["errors"][0]["loc"] == ["body", "url"]
+
+
+def test_an_answer_that_has_no_body_has_none():
+    from fastapi import HTTPException
+    app = FastAPI()
+    problems.install(app)
+
+    @app.get("/same")
+    def same() -> dict:
+        raise HTTPException(304)
+
+    answer = TestClient(app).get("/same")
+    assert answer.status_code == 304 and answer.content == b""
+
+
 def test_a_route_that_does_not_exist_is_a_problem_too(client):
     body = only_problem(client.get("/api/nothing-here"), 404)
     assert body["type"] == "about:blank" and body["title"] == "Not Found" and body["instance"] == "/api/nothing-here"
@@ -90,6 +123,15 @@ def test_what_fails_unforeseen_is_a_500_that_tells_nothing_of_it_and_is_logged(c
         body = only_problem(TestClient(app, raise_server_exceptions=False).get("/boom"), 500)
     assert body["type"] == problems.SERVER_ERROR.type and "secret" not in str(body)                  # the traceback is for the log
     assert any("a secret path" in r.getMessage() for r in caplog.records)
+
+
+def test_what_fails_unforeseen_in_the_real_app_is_the_same_problem(monkeypatch):
+    from camtrap_verify.modules.preferences.application.use_cases import PreferencesUseCases
+    from camtrap_verify.web.main import app
+    monkeypatch.setattr(PreferencesUseCases, "get", lambda self: (_ for _ in ()).throw(RuntimeError("a secret path /home/someone/x")))
+    answer = TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False).get("/api/preferences")
+    body = only_problem(answer, 500)
+    assert body["type"] == problems.SERVER_ERROR.type and "secret" not in answer.text and body["instance"] == "/api/preferences"
 
 
 def test_the_headers_of_an_http_exception_are_kept():
@@ -114,13 +156,18 @@ def test_the_refusals_of_the_access_are_problems_of_their_own_kind(client):
 
 # ── What the OpenAPI says ────────────────────────────────────────────────────
 
-def test_the_openapi_says_every_route_can_answer_a_problem(client):
+def test_the_openapi_says_every_route_can_answer_a_problem_and_in_its_media_type(client):
     schema = client.get("/openapi.json").json()
-    assert "Problem" in schema["components"]["schemas"]
+    assert {"Problem", "FieldProblem"} <= set(schema["components"]["schemas"])
+    assert "errors" in schema["components"]["schemas"]["Problem"]["properties"]            # the 422 says its fields, and the schema says so
+    assert set(schema["components"]["schemas"]["FieldProblem"]["properties"]) == {"type", "loc", "msg"}
     for path, methods in schema["paths"].items():
         for method, operation in methods.items():
             assert {"4XX", "422", "5XX"} <= set(operation["responses"]), f"{method.upper()} {path}"
-            assert "application/problem+json" in operation["responses"]["4XX"]["content"], f"{method.upper()} {path}"
+            for status in ("4XX", "422", "5XX"):
+                content = operation["responses"][status]["content"]
+                assert list(content) == ["application/problem+json"], f"{method.upper()} {path} {status}"      # the one the API answers
+                assert content["application/problem+json"]["schema"]["$ref"].endswith("/Problem")
 
 
 # ── The kinds and their documentation ────────────────────────────────────────
@@ -131,6 +178,12 @@ def test_a_kind_is_one_slug_one_title_and_an_address_in_the_documentation():
     assert all(re.fullmatch(r"[a-z]+(-[a-z]+)*", k.slug) and k.title for k in kinds)
     assert all(k.type == problems.DOCS + k.slug for k in kinds)
     assert problems.DOCS == "https://wildintelproject.github.io/camtrap-verify/latest/errors/#"
+
+
+def test_every_code_of_the_errors_has_its_kind_and_no_kind_is_of_a_code_that_does_not_exist():
+    from camtrap_verify.shared import errors
+    codes = {value for name, value in vars(errors).items() if name.isupper() and isinstance(value, str)}
+    assert codes == set(problems.KINDS)
 
 
 def test_every_kind_has_its_entry_in_the_documentation_and_no_entry_is_without_a_kind():

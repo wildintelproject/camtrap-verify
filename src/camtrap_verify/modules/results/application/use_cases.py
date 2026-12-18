@@ -101,7 +101,7 @@ class ResultsUseCases(ResultsService):
     def summary(self) -> dict:
         candidates = self._session.candidates()
         if candidates is None:
-            raise AppError(400, "Aún no hay sesión activa.")
+            raise AppError(400, "Aún no hay sesión activa.", NO_SESSION)
         logger.info("Computing results for %d candidate rows", len(candidates))
         self.ensure_fresh()
         p = self._session.paths()

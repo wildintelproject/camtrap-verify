@@ -14,7 +14,26 @@ function tellAccessRefused(): void {
 /** The kind of a problem — 'trapper-certificate' —, the last part of its type, or undefined for one of no kind of its own (about:blank). */
 export function kindOfProblem(problem: Pick<Problem, 'type'> | undefined): string | undefined {
   const type = problem?.type
-  return type && type !== 'about:blank' ? type.slice(type.lastIndexOf('#') + 1) : undefined
+  if (typeof type !== 'string') return undefined            // what comes from the network is not always a problem
+  const at = type.lastIndexOf('#')
+  return at >= 0 ? type.slice(at + 1) : undefined          // about:blank, or an address with no entry, has no kind
+}
+
+/** The problem an answer says, or undefined when it is not one (text, a proxy's page, a number). */
+function problemOf(text: string): Problem | undefined {
+  try {
+    const body = JSON.parse(text)
+    return body && typeof body === 'object' && !Array.isArray(body) ? (body as Problem) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** What an error answer says to the person: the detail of its problem, else its title, else the text as it came. */
+export function failureMessage(text: string): string {
+  const problem = problemOf(text)
+  const said = problem?.detail ?? problem?.title
+  return typeof said === 'string' ? said : text
 }
 
 /** Tells the app when a refusal read by hand (a fetch that does not go through ``req``) says the page was not opened by it. */
@@ -115,16 +134,9 @@ async function req<T>(url: string, options?: RequestInit): Promise<T> {
   const r = await fetch(url, options)
   if (!r.ok) {
     const text = await r.text().catch(() => r.statusText)
-    let message = text
-    let problem: Problem | undefined
-    try {
-      const body = JSON.parse(text)
-      if (body && typeof body === 'object') problem = body as Problem
-      const said = problem?.detail ?? problem?.title
-      message = typeof said === 'string' ? said : text
-    } catch { /* not JSON */ }
+    const problem = problemOf(text)
     if (kindOfProblem(problem) === 'not-opened-by-the-app') tellAccessRefused()
-    throw new ApiError(message, r.status, problem)
+    throw new ApiError(failureMessage(text), r.status, problem)
   }
   return r.json() as Promise<T>
 }

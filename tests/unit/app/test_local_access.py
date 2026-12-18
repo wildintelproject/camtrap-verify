@@ -75,7 +75,7 @@ def test_with_no_token_no_cookie_is_asked_for():
 
 def test_with_a_token_the_api_refuses_who_has_no_cookie():
     answer = _client(TOKEN).get("/api/fs/browse")
-    assert answer.status_code == 401 and answer.json()["detail"] == access.NOT_OPENED_BY_THE_APP
+    assert answer.status_code == 401 and answer.json()["detail"] == access.NOT_OPENED_BY_THE_APP_DETAIL
     assert answer.headers["content-type"] == "application/problem+json"                     # a problem, as every error of the API (#163)
     assert answer.json()["type"].endswith("#not-opened-by-the-app") and answer.json()["instance"] == "/api/fs/browse"
 
@@ -207,7 +207,9 @@ def test_what_changes_something_must_be_of_this_origin_even_with_the_cookie():
     assert client.post("/api/open-folder").status_code == 200                                   # no Sec-Fetch-Site: not a browser
     assert client.post("/api/open-folder", headers={"sec-fetch-site": "same-origin"}).status_code == 200
     for site in ("same-site", "cross-site"):                      # another port of 127.0.0.1 is the same site
-        assert client.post("/api/open-folder", headers={"sec-fetch-site": site}).status_code == 403
+        refused = client.post("/api/open-folder", headers={"sec-fetch-site": site})
+        assert refused.status_code == 403 and refused.headers["content-type"] == "application/problem+json"
+        assert refused.json()["type"].endswith("#not-same-origin") and refused.json()["detail"] == access.NOT_SAME_ORIGIN_DETAIL
     assert client.get("/api/fs/browse", headers={"sec-fetch-site": "same-site"}).status_code == 200   # a read: CORS keeps the answer
 
 

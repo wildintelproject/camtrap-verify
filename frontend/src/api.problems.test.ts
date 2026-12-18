@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, kindOfProblem } from './api'
+import { api, ApiError, failureMessage, kindOfProblem } from './api'
+import { downloadFromServer } from './utils/download'
 
 /** #163: every error of the API is a problem detail (RFC 9457): what the page shows is its detail, and it tells the kinds apart by its type. */
 
@@ -12,6 +13,20 @@ describe('the kind of a problem', () => {
     expect(kindOfProblem({ type: 'https://wildintelproject.github.io/camtrap-verify/latest/errors/#no-session' })).toBe('no-session')
     expect(kindOfProblem({ type: 'about:blank' })).toBeUndefined()
     expect(kindOfProblem(undefined)).toBeUndefined()
+  })
+
+  it('is not made up from what is not a problem: a type that is not text, an address with no entry', () => {
+    expect(kindOfProblem({ type: 3 as unknown as string })).toBeUndefined()
+    expect(kindOfProblem({ type: 'https://wildintelproject.github.io/camtrap-verify/latest/errors/' })).toBeUndefined()
+  })
+})
+
+describe('what an error answer says to the person', () => {
+  it('is the detail, else the title, else the text as it came', () => {
+    expect(failureMessage(JSON.stringify({ type: 'about:blank', title: 'Not Found', detail: 'No such route.' }))).toBe('No such route.')
+    expect(failureMessage(JSON.stringify({ type: 'about:blank', title: 'Not Found' }))).toBe('Not Found')
+    expect(failureMessage('Bad Gateway')).toBe('Bad Gateway')
+    expect(failureMessage('[1, 2]')).toBe('[1, 2]')
   })
 })
 
@@ -27,6 +42,14 @@ describe('an error of the API', () => {
     expect(error.status).toBe(400)
     expect(error.kind).toBe('no-session')
     expect(error.problem).toEqual(problem)
+  })
+
+  it('is not "[object Object]" nor a TypeError when its type is not text', async () => {
+    answer(500, { type: 3, title: 'x', detail: 'it failed' })
+    const error = await api.getState().catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.message).toBe('it failed')
+    expect(error.kind).toBeUndefined()
   })
 
   it('says its title when it has no detail', async () => {
@@ -52,5 +75,17 @@ describe('an error of the API', () => {
     expect(error.kind).toBeUndefined()
     answer(500, { detail: { not: 'a sentence' } })                                              // not a problem: never "[object Object]"
     expect((await api.getState().catch((e) => e)).message).toContain('not')
+  })
+})
+
+describe('a download that fails', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('says the detail of the problem, not the problem as text', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false, status: 400, statusText: 'x',
+      text: async () => JSON.stringify({ type: 'https://x/errors/#no-session', title: 'No session is open', status: 400, detail: 'No hay sesión activa.' }),
+    })))
+    await expect(downloadFromServer('/api/results/download', 'x.zip')).rejects.toThrow(/^No hay sesión activa\.$/)
   })
 })
