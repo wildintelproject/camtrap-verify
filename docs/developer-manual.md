@@ -11,7 +11,7 @@ This document covers the project architecture, development setup, configuration,
 3. [Project Structure](#3-project-structure)
 4. [Development Setup](#4-development-setup)
 5. [Configuration](#5-configuration)
-6. [Building for Production](#6-building-for-production)
+6. [Building the Frontend](#6-building-the-frontend)
 7. [Building Installers and Packages](#7-building-installers-and-packages)
 8. [CI/CD — GitHub Actions](#8-cicd--github-actions)
 9. [Backend API Reference](#9-backend-api-reference)
@@ -56,7 +56,7 @@ In **development mode**, the Vite dev server runs on port 5173 and proxies `/api
 | [uv](https://github.com/astral-sh/uv) | latest | Python package manager |
 | Node.js | 18+ | Frontend build |
 | npm | 9+ | Frontend dependencies |
-| Docker + Compose | any recent | Production deployment |
+| Docker | any recent | Building the Linux packages (optional) |
 
 ---
 
@@ -75,7 +75,6 @@ camtrap-verify/
 │   ├── tests/
 │   │   ├── unit/
 │   │   └── integration/
-│   ├── Dockerfile              # Production image
 │   ├── Dockerfile.build        # Linux package builder (fpm + PyInstaller)
 │   ├── Dockerfile.build.windows # Windows exe builder via Wine (optional)
 │   └── mkdocs.yml
@@ -97,8 +96,6 @@ camtrap-verify/
 │       └── release.yml         # Build Linux packages + Windows installer
 ├── manage.py                   # Project management CLI (uv run cli …)
 ├── pyproject.toml
-├── docker-compose.yml
-├── Caddyfile                   # Reverse proxy config (production)
 └── .env.example
 ```
 
@@ -180,28 +177,15 @@ Copy `.env.example` to either location and edit as needed.
 
 ---
 
-## 6. Building for Production
+## 6. Building the Frontend
 
-### Docker Compose (recommended)
-
-```bash
-uv run cli prod up          # builds images and starts in background
-uv run cli prod down        # stop and remove containers
-uv run cli prod logs -f     # follow logs
-```
-
-The stack runs three containers:
-- `backend` — FastAPI / Uvicorn
-- `frontend` — Nginx serving the Vite build
-- `caddy` — Reverse proxy (handles `/api` → backend, `/` → frontend)
-
-### Manual frontend build
+### Frontend build
 
 ```bash
 uv run cli frontend build   # output → frontend/dist/
 ```
 
-The production build is a static SPA. When placed in `backend/frontend/dist/`, the backend serves it automatically at `/`.
+The production build is a static SPA. The packages bundle it in the executable, and the backend serves it at `/`. See [Building Installers and Packages](#7-building-installers-and-packages).
 
 ---
 

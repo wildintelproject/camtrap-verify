@@ -16,7 +16,7 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
     Ok "Docker $dockerVersion"
 } else {
     Err "Docker no encontrado."
-    Warn "Instalalo desde https://docs.docker.com/get-docker/ para poder usar el modo produccion."
+    Warn "Instalalo desde https://docs.docker.com/get-docker/ para construir los paquetes de Linux (opcional)."
 }
 
 # -- uv --------------------------------------------------------------------------

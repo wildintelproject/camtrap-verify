@@ -46,7 +46,6 @@ DIST_DIR        = ROOT_DIR / "dist"
 DOCS_DIR        = ROOT_DIR / "docs"
 FRONTEND_DIR    = ROOT_DIR / "frontend"
 FRONTEND_MKDOCS = FRONTEND_DIR / "mkdocs.yml"
-COMPOSE_FILE    = ROOT_DIR / "docker-compose.yml"
 
 console = Console()
 app     = typer.Typer(help="CamTrap Verify — herramienta de gestión.")
@@ -544,65 +543,6 @@ def package_build(
         _build_windows_package(v)
     else:
         _build_linux_package(fmt.value, v)
-
-
-# ── prod ──────────────────────────────────────────────────────────────────────
-
-prod_app = typer.Typer(help="Gestiona el entorno de producción con Docker Compose.")
-app.add_typer(prod_app, name="prod")
-
-
-def _compose(*args: str) -> None:
-    _require("docker", "Instala Docker desde https://docs.docker.com/get-docker/")
-    _run("docker", "compose", "-f", str(COMPOSE_FILE), *args, cwd=ROOT_DIR)
-
-
-@prod_app.command("up")
-def prod_up(
-    detach: bool = typer.Option(True,  "--detach/--no-detach", "-d/-D", help="Ejecutar en segundo plano."),
-    build:  bool = typer.Option(True,  "--build/--no-build",           help="Reconstruir imágenes antes de arrancar."),
-) -> None:
-    """Arranca backend + frontend + Caddy en modo producción."""
-    console.print(Panel(
-        "  [bold]App:[/bold]  http://localhost\n"
-        "  [bold]API:[/bold]  http://localhost/api\n\n"
-        "  Para detener:  uv run cli prod down",
-        title="CamTrap Verify — producción",
-    ))
-    cmd: list[str] = ["up"]
-    if build:
-        cmd.append("--build")
-    if detach:
-        cmd.append("-d")
-    _compose(*cmd)
-    if detach:
-        console.print("[green]✔  Servicios arrancados en segundo plano.[/green]")
-
-
-@prod_app.command("down")
-def prod_down(
-    volumes: bool = typer.Option(False, "--volumes", "-v", help="Eliminar también los volúmenes persistentes."),
-) -> None:
-    """Detiene y elimina los contenedores del entorno de producción."""
-    cmd: list[str] = ["down"]
-    if volumes:
-        cmd.append("--volumes")
-    _compose(*cmd)
-    console.print("[green]✔  Entorno de producción detenido.[/green]")
-
-
-@prod_app.command("logs")
-def prod_logs(
-    service: str | None = typer.Argument(None,  help="Servicio concreto: backend, frontend o caddy."),
-    follow:  bool       = typer.Option(False, "--follow", "-f", help="Seguir los logs en tiempo real."),
-) -> None:
-    """Muestra los logs de los servicios de producción."""
-    cmd: list[str] = ["logs"]
-    if follow:
-        cmd.append("-f")
-    if service:
-        cmd.append(service)
-    _compose(*cmd)
 
 
 # ── entry point ───────────────────────────────────────────────────────────────
