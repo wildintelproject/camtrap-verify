@@ -141,6 +141,18 @@ uv run cli backend serve debug
 # Attach to localhost:5678 from your IDE
 ```
 
+### Skills of the libraries
+
+FastAPI and Typer ship a skill for coding agents inside their package (`<package>/.agents/skills/<name>/SKILL.md`, with its references): the official guidance for writing code with them, in step with each version. `.claude/` is not versioned, so what is reproducible is the command that fills it:
+
+```bash
+uv run cli skills            # copies them into .claude/skills/, replacing an older copy
+uv run cli skills --check    # copies nothing; fails if one is missing or out of date
+uv run cli skills --force    # also replaces a skill of the same name that this command did not copy
+```
+
+It reads the libraries of the environment that runs it (`--venv PATH` for another), so the skills are those of the versions in `uv.lock`; it takes whichever skill any installed library ships, not a fixed list (Pydantic does not ship one yet); it skips, saying why, a skill that holds a link, has a name Windows cannot create or one that another skill has in other letters, or points out of the libraries folder; it replaces a copy by making the new one apart and swapping it in (the old one is put back if that fails, and if even that fails it is kept and its place said), a copy this command wrote that no library ships any more is reported (`--check` fails while one is left; nothing is deleted), a junction on Windows counts as a link, and every copy carries a marker (`.library-skill.json`) with its package and version, and a skill of the same name without it (yours, a link into your dotfiles, a file) is not replaced unless `--force`, and a link is never followed; and it never writes outside the project, nor through a link anywhere on the way to `.claude/skills` (`--check` included). `setup.sh` and `setup.ps1` run it after `uv sync`. Run it again after `uv sync` brings new versions. The code is `shared/library_skills.py`; `uvx library-skills` does the same but takes the uv workspace that contains the checkout as the project, which here is the parent folder, so it is not used.
+
 ### Tests
 
 ```bash
