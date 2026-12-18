@@ -35,7 +35,6 @@ backend/
 │       └── test_integration.py     ~25 tests with a real uvicorn server + httpx
 ├── docs/                           MkDocs source (this documentation)
 ├── Dockerfile.build                builds .deb / .rpm via Docker + fpm
-├── Dockerfile.build.windows        cross-compiles .exe via Docker + Wine
 ├── mkdocs.yml                      MkDocs configuration
 ├── pyproject.toml                  project metadata, dependencies, scripts
 ├── setup.sh                        preflight check + uv sync
@@ -173,7 +172,7 @@ uv run cli package --help
 | `cli docs serve [--port N]` | Serve MkDocs documentation locally |
 | `cli docs build` | Build static documentation to `backend/site/` |
 | `cli docs pdf` | Build the documentation as a single PDF (`backend/site/pdf/camtrap-verify-backend.pdf`) |
-| `cli package build [--format deb\|rpm\|windows\|all] [--version X]` | Build distributable packages |
+| `cli package build [--format auto\|deb\|rpm\|appimage\|windows\|macos\|all] [--version X]` | Build distributable packages |
 
 ---
 
@@ -188,7 +187,7 @@ uv run cli package build
 # Individual formats
 uv run cli package build --format deb
 uv run cli package build --format rpm
-uv run cli package build --format windows   # Docker + Wine on Linux; native PyInstaller on Windows
+uv run cli package build --format windows   # native PyInstaller, only on Windows
 
 # Pin a version
 uv run cli package build --version 1.2.0
@@ -207,14 +206,9 @@ Output goes to `dist/` at the repository root.
 
 ### How the Windows build works
 
-`Dockerfile.build.windows`:
-
-1. Installs Wine on Ubuntu 22.04.
-2. Installs Python for Windows via Wine.
-3. Installs pip, PyInstaller, and the app dependencies under Wine.
-4. Runs PyInstaller for Windows inside Wine → `dist/camtrap-verify-backend.exe`.
-
-On Windows the build runs natively (no Docker or Wine needed).
+It runs natively on Windows (no Docker or Wine): the frontend is built, then PyInstaller bundles the backend with
+`--onefile`, as the `build-windows` job of `release.yml` does. On Linux or macOS the command refuses: PyInstaller does
+not cross-compile, so build it on Windows or let GitHub do it.
 
 ---
 

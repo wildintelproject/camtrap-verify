@@ -9,15 +9,18 @@ Uso:
     uv run cli backend docs pdf
     uv run cli frontend dev [--port 5173]
     uv run cli frontend test
+    uv run cli frontend types
     uv run cli frontend docs serve
     uv run cli frontend docs build
     uv run cli frontend docs pdf
     uv run cli docs serve
     uv run cli docs build
     uv run cli docs pdf
+    uv run cli docs screenshots [nombre …]
     uv run cli dev
     uv run cli simulate-random SESSION_DIR [--draws 1000] [--seed 42] [--output FILE.csv]
-    uv run cli package build [--format deb|rpm|appimage|windows|all] [--version 0.1.0]
+    uv run cli dump-source [-o source.txt] [--split] [--max-kb 500]
+    uv run cli package build [--format auto|deb|rpm|appimage|windows|macos|all] [--version 0.1.0]
 """
 import json
 import os
@@ -27,12 +30,14 @@ import sys
 import threading
 from enum import Enum
 from pathlib import Path
+from typing import Optional
 
 import typer
 from rich.console import Console
 from rich.panel import Panel
 
 sys.path.insert(0, str(Path(__file__).parent / "backend" / "src"))
+from camtrap_verify.shared import source_dump  # noqa: E402
 from camtrap_verify.shared.infrastructure.settings import settings  # noqa: E402
 
 # ── Constantes ────────────────────────────────────────────────────────────────
@@ -40,6 +45,7 @@ from camtrap_verify.shared.infrastructure.settings import settings  # noqa: E402
 ROOT_DIR        = Path(__file__).parent
 BACKEND_DIR     = ROOT_DIR / "backend"
 SRC_DIR         = BACKEND_DIR / "src"
+PACKAGE_DIR     = SRC_DIR / "camtrap_verify"
 MKDOCS_CFG      = BACKEND_DIR / "mkdocs.yml"
 ROOT_MKDOCS_CFG = ROOT_DIR / "mkdocs.yml"
 DIST_DIR        = ROOT_DIR / "dist"
@@ -68,6 +74,8 @@ class PackageFormat(str, Enum):
     rpm      = "rpm"
     appimage = "appimage"
     windows  = "windows"
+    macos    = "macos"
+    auto     = "auto"      # the one of this system
     all      = "all"
 
 
@@ -125,6 +133,19 @@ def docs_build() -> None:
     console.print("[green]Generando manuales...[/green]")
     _run("mkdocs", "build", "--config-file", str(ROOT_MKDOCS_CFG), cwd=ROOT_DIR)
     console.print(f"[green]✔  Sitio generado en {ROOT_DIR / 'site'}[/green]")
+
+
+@docs_app.command("screenshots")
+def docs_screenshots(
+    names: Optional[list[str]] = typer.Argument(None, help="Solo estas capturas (p. ej. welcome results); por defecto, todas."),
+    build: bool = typer.Option(True, "--build/--no-build", help="Compilar antes el frontend."),
+) -> None:
+    """Regenera las capturas del manual web (docs/img/screenshots/) con los datos de ejemplo de examples/:
+    arranca un backend propio, con sus sesiones en una carpeta temporal — sin tocar las tuyas."""
+    if build:
+        # vite build, sin el `tsc -b` de `npm run build`: para las capturas basta el bundle.
+        _npm("exec", "--", "vite", "build")
+    _run(sys.executable, str(ROOT_DIR / "tools" / "screenshots" / "capture.py"), *(names or []), cwd=ROOT_DIR)
 
 
 @docs_app.command("pdf")
@@ -290,6 +311,14 @@ def frontend_test(
     _npm("run", "test")
 
 
+@frontend_app.command("types")
+def frontend_types() -> None:
+    """Hace el OpenAPI del backend (frontend/openapi.json) y de él los tipos del frontend (src/api.generated.ts)."""
+    from camtrap_verify.web import openapi
+    console.print(f"[green]OpenAPI → {openapi.write()}[/green]")
+    _npm("run", "api:types")
+
+
 @frontend_app.command("lint")
 def frontend_lint() -> None:
     """Ejecuta oxlint sobre el código fuente."""
@@ -379,9 +408,29 @@ def dev(
         console.print("[yellow]✔  Parado.[/yellow]")
 
 
+# ── dump-source (el código en ficheros de texto) ─────────────────────────────
+
+@app.command("dump-source")
+def dump_source(
+    output: Path = typer.Option(Path("source.txt"), "--output", "-o", help="Fichero de texto a escribir."),
+    split: bool  = typer.Option(False, "--split", help="Partirlo en ficheros de como máximo --max-kb: nombre-001.txt, nombre-002.txt…"),
+    max_kb: int  = typer.Option(500, "--max-kb", min=1, help="Tamaño de cada fichero con --split, en KB."),
+) -> None:
+    """Escribe el código del backend (backend/src/camtrap_verify) en un fichero de texto, uno tras otro.
+
+    Con --split lo reparte en ficheros de como máximo 500 KB (o --max-kb). Un fichero de código entra entero
+    en una parte si cabe; uno mayor que el límite se corta en finales de línea."""
+    parts = source_dump.build_parts(PACKAGE_DIR, max_kb * 1024 if split else None)
+    paths = source_dump.part_names(output, len(parts))
+    for path, text in zip(paths, parts):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        console.print(f"[green]✔[/green] {path} — {len(text.encode('utf-8')) / 1024:.1f} KB")
+
+
 # ── package ───────────────────────────────────────────────────────────────────
 
-package_app = typer.Typer(help="Construye paquetes de distribución (.deb / .rpm / .AppImage / .exe).")
+package_app = typer.Typer(help="Construye paquetes de distribución (.deb / .rpm / .AppImage / .exe / .dmg).")
 app.add_typer(package_app, name="package")
 
 
@@ -466,81 +515,110 @@ def _build_appimage(version: str) -> None:
         console.print(f"[green]✔  {out}  ({size} MB)[/green]")
 
 
-def _build_windows_package(version: str) -> None:
-    if sys.platform == "win32":
-        _build_windows_native(version)
-    else:
-        _build_windows_docker(version)
-
-
 def _build_windows_native(version: str) -> None:
+    """El .exe portable, como el job build-windows de release.yml (el instalador de Inno Setup solo lo hace el CI)."""
+    if sys.platform != "win32":
+        console.print(f"[red]✘  windows no se puede construir en este sistema ({sys.platform}).[/red]  "
+                      "PyInstaller no hace compilación cruzada: constrúyelo en Windows — o en GitHub, con release.yml.")
+        raise typer.Exit(1)
     console.print("[green]Construyendo .exe nativo para Windows...[/green]")
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    _run(
-        sys.executable, "-m", "PyInstaller", "src/camtrap_verify/web/app_entry.py",
-        "--paths", "src",
-        "--onefile",
-        "--name", "camtrap-verify",
-        "--hidden-import", "uvicorn.logging",
-        "--hidden-import", "uvicorn.loops.auto",
-        "--hidden-import", "uvicorn.protocols.http.auto",
-        "--hidden-import", "uvicorn.protocols.websockets.auto",
-        "--hidden-import", "uvicorn.lifespan.on",
-        "--hidden-import", "anyio._backends._asyncio",
-        "--hidden-import", "pandas",
-        "--hidden-import", "pydantic_settings",
-        "--collect-submodules", "fastapi",
-        "--collect-submodules", "starlette",
-        cwd=BACKEND_DIR,
-    )
-    src_exe = BACKEND_DIR / "dist" / "camtrap-verify.exe"
+    built = _pyinstaller_onefile(version)
     dst = DIST_DIR / f"camtrap-verify-{version}-windows-x64.exe"
-    dst.write_bytes(src_exe.read_bytes())
-    size = dst.stat().st_size // (1024 * 1024)
-    console.print(f"[green]✔  {dst}  ({size} MB)[/green]")
+    shutil.copy(built, dst)
+    console.print(f"[green]✔  {dst}  ({dst.stat().st_size // (1024 * 1024)} MB)[/green]")
 
 
-def _build_windows_docker(version: str) -> None:
-    _require("docker", "Instala Docker desde https://docs.docker.com/get-docker/")
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
-    console.print("[green]Construyendo .exe para Windows vía Docker + Wine...[/green]")
-    console.print("[yellow]  (primera vez puede tardar varios minutos descargando Wine)[/yellow]")
-    _run(
-        "docker", "build",
-        "--build-arg", f"APP_VERSION={version}",
-        "-f", str(BACKEND_DIR / "Dockerfile.build.windows"),
-        "--output", f"type=local,dest={DIST_DIR}",
-        str(BACKEND_DIR),
-    )
-    exes = list(DIST_DIR.glob("*.exe"))
-    if not exes:
-        console.print(f"[red]✘  No se encontró ningún .exe en {DIST_DIR}[/red]")
+def _pyinstaller_onefile(version: str) -> Path:
+    """The frontend and the one-file executable, with the arguments of the Windows and macOS jobs of release.yml.
+    Returns the executable (backend/dist/camtrap-verify[.exe])."""
+    _npm("run", "build")
+    version_file = SRC_DIR / "_version.py"          # no se versiona (.gitignore)
+    version_file.write_text(f'__version__ = "{version}"\n', encoding="utf-8")
+    try:
+        _run(
+            sys.executable, "-m", "PyInstaller", "src/camtrap_verify/web/app_entry.py",
+            "--paths", "src",
+            "--onefile",
+            "--name", "camtrap-verify",
+            "--copy-metadata", "camtrap-verify",
+            "--add-data", "../frontend/dist:static",
+            "--hidden-import", "uvicorn.logging",
+            "--hidden-import", "uvicorn.loops.auto",
+            "--hidden-import", "uvicorn.protocols.http.auto",
+            "--hidden-import", "uvicorn.protocols.websockets.auto",
+            "--hidden-import", "uvicorn.lifespan.on",
+            "--hidden-import", "anyio._backends._asyncio",
+            "--hidden-import", "pandas",
+            "--hidden-import", "httpx",
+            "--hidden-import", "platformdirs",
+            "--hidden-import", "pydantic_settings",
+            "--collect-submodules", "fastapi",
+            "--collect-submodules", "starlette",
+            cwd=BACKEND_DIR,
+        )
+    finally:
+        version_file.unlink(missing_ok=True)
+    return BACKEND_DIR / "dist" / ("camtrap-verify.exe" if sys.platform == "win32" else "camtrap-verify")
+
+
+def _build_macos(version: str) -> None:
+    """Como el job build-macos de release.yml: el frontend, el ejecutable con PyInstaller y el .dmg."""
+    if sys.platform != "darwin":
+        console.print(f"[red]✘  macos no se puede construir en este sistema ({sys.platform}).[/red]  "
+                      "PyInstaller no hace compilación cruzada: constrúyelo en un Mac — o en GitHub, con release.yml.")
         raise typer.Exit(1)
-    for exe in exes:
-        size = exe.stat().st_size // (1024 * 1024)
-        console.print(f"[green]✔  {exe}  ({size} MB)[/green]")
+    _require("hdiutil", "hdiutil viene con macOS.")
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    console.print("[green]Construyendo el paquete de macOS...[/green]")
+    built = _pyinstaller_onefile(version)
+    import platform
+    import tempfile
+    arch = "arm64" if platform.machine() in ("arm64", "aarch64") else "x86_64"     # as the names of the release
+    out = DIST_DIR / f"camtrap-verify-{version}-macos-{arch}.dmg"
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copy(built, Path(tmp) / "camtrap-verify")
+        _run("hdiutil", "create", "-volname", f"CamTrap Verify {version}", "-srcfolder", tmp,
+             "-ov", "-format", "UDZO", str(out))
+    console.print(f"[green]✔  {out}  ({out.stat().st_size // (1024 * 1024)} MB)[/green]")
+
+
+# Cada formato nativo se construye en su sistema: el de "auto".
+_NATIVE = {"linux": PackageFormat.appimage, "win32": PackageFormat.windows, "darwin": PackageFormat.macos}
 
 
 @package_app.command("build")
 def package_build(
     fmt: PackageFormat = typer.Option(PackageFormat.all, "--format", "-f",
-                                       help="Formato: deb, rpm, windows, all."),
+                                       help="Formato: auto (el de este sistema), deb, rpm, appimage, windows, macos, all (todos los de este sistema)."),
     version: str | None = typer.Option(None, "--version", "-v",
                                         help="Versión (por defecto: git tag o 0.0.0~dev)."),
 ) -> None:
-    """Construye paquetes de distribución usando Docker."""
+    """Construye paquetes de distribución. Cada sistema construye los suyos (PyInstaller no hace compilación cruzada):
+    los de Linux con Docker, el de Windows en Windows y el de macOS en un Mac."""
+    if fmt == PackageFormat.auto:
+        fmt = _NATIVE.get(sys.platform)
+        if fmt is None:
+            console.print(f"[red]✘  No hay formato propio para este sistema ({sys.platform}).[/red]")
+            raise typer.Exit(1)
     v = _get_version(version)
     console.print(Panel(f"[bold]Versión:[/bold] {v}   [bold]Formato:[/bold] {fmt.value}",
                         title="CamTrap Verify — package"))
-    if fmt == PackageFormat.windows:
-        _build_windows_package(v)
+    if fmt == PackageFormat.macos:
+        _build_macos(v)
+    elif fmt == PackageFormat.windows:
+        _build_windows_native(v)
     elif fmt == PackageFormat.appimage:
         _build_appimage(v)
-    elif fmt == PackageFormat.all:
-        for f in ["deb", "rpm"]:
-            _build_linux_package(f, v)
-        _build_appimage(v)
-        _build_windows_package(v)
+    elif fmt == PackageFormat.all:                  # todos los que se pueden construir en este sistema
+        if sys.platform == "win32":
+            _build_windows_native(v)
+        elif sys.platform == "darwin":
+            _build_macos(v)
+        else:
+            for f in ["deb", "rpm"]:
+                _build_linux_package(f, v)
+            _build_appimage(v)
     else:
         _build_linux_package(fmt.value, v)
 

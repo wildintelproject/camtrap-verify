@@ -18,8 +18,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Nothing runs on `development` by itself**: tests, documentation and the `dev` pre-release are run by hand from GitHub Actions. CI and documentation still run on `main`.
 - **Releases are cut from `main`**: the release workflow rejects a `v*` tag that is not on `main`, and brings `main` up to date with `development` after publishing.
 
+#### Added
+- **Management CLI** (`uv run cli`): `dump-source` (the backend's source in text files), `docs screenshots` (the manual's pictures, from the sample data), `frontend types` (the OpenAPI and the frontend's types) and `package build --format macos|auto`.
+
 #### Removed
 - **The Docker Compose deployment** (backend, frontend with nginx and Caddy), and `uv run cli prod up|down|logs`: CamTrap Verify is a desktop application, delivered as packages, like wildintel-uploader and wildintel-zooniverse. The Docker files that build the Linux packages stay.
+- **Windows cross-compilation with Docker and Wine** (`Dockerfile.build.windows`), which did not build: the Windows package is built on Windows, or by GitHub Actions, as in the other WildINTEL apps. The native build now uses the arguments of `release.yml` (it left out the frontend).
 
 #### Fixed
 - The documentation workflow no longer fails on pushes to `main` (`version 'latest' already exists`): releases publish the documentation from their tag.

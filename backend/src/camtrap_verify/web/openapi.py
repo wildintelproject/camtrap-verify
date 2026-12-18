@@ -15,6 +15,10 @@ def schema_text() -> str:
     return json.dumps(app.openapi(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
-if __name__ == "__main__":
+def write() -> Path:
     FILE.write_text(schema_text(), encoding="utf-8")
-    print(FILE)
+    return FILE
+
+
+if __name__ == "__main__":
+    print(write())

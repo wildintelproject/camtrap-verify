@@ -76,7 +76,6 @@ camtrap-verify/
 │   │   ├── unit/
 │   │   └── integration/
 │   ├── Dockerfile.build        # Linux package builder (fpm + PyInstaller)
-│   ├── Dockerfile.build.windows # Windows exe builder via Wine (optional)
 │   └── mkdocs.yml
 ├── frontend/
 │   ├── src/
@@ -194,13 +193,15 @@ The production build is a static SPA. The packages bundle it in the executable, 
 Use the `package` subcommand. Docker must be running for Linux packages.
 
 ```bash
-# All formats (.deb, .rpm, .exe)
+# All the formats of this system (Linux: .deb, .rpm, .AppImage; Windows: .exe; macOS: .dmg)
 uv run cli package build
 
 # Specific format
 uv run cli package build --format deb
 uv run cli package build --format rpm
-uv run cli package build --format windows
+uv run cli package build --format windows   # only on Windows
+uv run cli package build --format macos   # only on a Mac
+uv run cli package build --format auto    # the one of this system
 
 # Explicit version
 uv run cli package build --version 1.2.3
@@ -329,6 +330,9 @@ Every JSON route declares its `response_model`, a schema of its module's `api_sc
 or a schema, write the OpenAPI document again and regenerate the frontend's types (tests and CI fail otherwise):
 
 ```bash
+uv run cli frontend types      # frontend/openapi.json and frontend/src/api.generated.ts
+
+# the same, by hand
 (cd backend/src && uv run python -m camtrap_verify.web.openapi)   # frontend/openapi.json
 (cd frontend && npm run api:types)                                # frontend/src/api.generated.ts
 ```
