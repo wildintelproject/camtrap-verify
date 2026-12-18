@@ -1,6 +1,6 @@
 # Combining several classifiers: methods and workflow
 
-How the **Classifiers and reference** data format works (setup wizard, local data, Option E in the [user manual](user-manual.md)). Code: `backend/src/multiclassifier/`.
+How the **Classifiers and reference** data format works (setup wizard, local data, Option E in the [user manual](user-manual.md)). Code: `backend/src/camtrap_verify/modules/multiclassifier/`.
 
 ## Purpose
 
@@ -35,7 +35,7 @@ For each photo and group the reference is in one of six states:
 
 The species is learnt only from photos where the reference named a single species. A photo with two species of the same group counts as true for both, but does not train the species model.
 
-**How groups are formed.** Species are proposed as one group when some classifier uses their genus (e.g. *Martes*) or their family (e.g. *Cervidae*) as a label. Mammal families come from a genus → family table taken from the [Mammal Diversity Database](https://www.mammaldiversity.org) (1,363 genera, CC BY 4.0; `multiclassifier/taxonomy.py`), so this works outside Europe too. The user can leave a species on its own, take a proposed group or type any group name (e.g. for birds, or to score two confusable species together). The groups and label meanings used in a run are saved in the app folder (`multiclassifier_groups.json`) and proposed again next time. A label that is a group's name is read as "an animal of the group, species unknown"; other labels that are not a species (a genus, a common name) can be mapped to a group or a target species, otherwise they count as another animal.
+**How groups are formed.** Species are proposed as one group when some classifier uses their genus (e.g. *Martes*) or their family (e.g. *Cervidae*) as a label. Mammal families come from a genus → family table taken from the [Mammal Diversity Database](https://www.mammaldiversity.org) (1,363 genera, CC BY 4.0; `modules/multiclassifier/domain/taxonomy.py`), so this works outside Europe too. The user can leave a species on its own, take a proposed group or type any group name (e.g. for birds, or to score two confusable species together). The groups and label meanings used in a run are saved in the app folder (`multiclassifier_groups.json`) and proposed again next time. A label that is a group's name is read as "an animal of the group, species unknown"; other labels that are not a species (a genus, a common name) can be mapped to a group or a target species, otherwise they count as another animal.
 
 ## Workflow
 

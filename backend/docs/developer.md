@@ -20,15 +20,16 @@ This guide covers setting up a development environment, running the test suite, 
 ```
 backend/
 ├── src/                            application source code
-│   ├── main.py                     REST endpoints (FastAPI)
-│   ├── camtrap_workflow.py         sampling occasions, detection events, ranking, exports
-│   ├── settings.py                 pydantic-settings config (reads .env)
-│   └── app_entry.py                PyInstaller entry point (desktop binary)
+│   └── camtrap_verify/
+│       ├── modules/                domain, application and infrastructure of each module
+│       ├── entrypoints/            API routers and wiring
+│       ├── shared/                 errors, tables, settings
+│       └── web/                    FastAPI app and PyInstaller entry point
 ├── manage.py                       Typer management CLI (uv run cli)
 ├── tests/
 │   ├── conftest.py                 shared fixtures and sys.path setup
 │   ├── unit/
-│   │   ├── test_workflow.py        ~59 tests for camtrap_workflow.py
+│   │   ├── test_workflow.py        the rules of the review and its derived files
 │   │   └── test_api.py             ~41 endpoint tests with TestClient
 │   └── integration/
 │       └── test_integration.py     ~25 tests with a real uvicorn server + httpx
@@ -104,7 +105,7 @@ uv run pytest -k "test_species"     # filter by name
 
 | Suite | Location | What it tests |
 |-------|----------|---------------|
-| Unit — workflow | `tests/unit/test_workflow.py` | `camtrap_workflow.py` functions with in-memory DataFrames |
+| Unit — workflow | `tests/unit/test_workflow.py` | The rules of each module with in-memory DataFrames |
 | Unit — API | `tests/unit/test_api.py` | All endpoints via FastAPI `TestClient` (no network) |
 | Integration | `tests/integration/test_integration.py` | Full HTTP cycle against a real uvicorn server on port 18765 |
 
@@ -112,7 +113,7 @@ uv run pytest -k "test_species"     # filter by name
 
 | Fixture | Scope | Description |
 |---------|-------|-------------|
-| `reset_state` | `function` (autouse) | Clears `_state` between API tests |
+| `reset_state` | `function` (autouse) | A session with nothing loaded, kept in `tmp_path` (`tests/support.py`) |
 | `sample_dir` | `function` | Creates a minimal CamtrapDP directory in `tmp_path` |
 | `full_session` | `function` | Calls `/api/setup` and returns the session config |
 | `live_server` | `module` | Starts a real uvicorn server thread; shuts down after the module |
@@ -127,27 +128,25 @@ uv run pytest -k "test_species"     # filter by name
 Browser / httpx
       │
       ▼
-  FastAPI router (src/main.py)
-      │  reads / writes _state (in-memory dict)
-      │  persists to SESSION_FILE on disk
+  router (entrypoints/api)        asks for a contract
+      │
       ▼
-  camtrap_workflow.py
-      │  pure functions operating on pandas DataFrames
-      │  no global state
-      ▼
-  File system output
-  (camtrap_dp_verified/ + occupancy_inputs/)
+  use cases (modules/*/application)
+      │
+      ├── rules (modules/*/domain)          pandas, no files
+      └── adapters (modules/*/infrastructure)  session folder, CamtrapDP, photos
 ```
+
+The developer manual describes the modules and their rules.
 
 ### State management
 
-- `_state` is a module-level dict in `main.py` that holds the active session config and the loaded DataFrames.
-- It is persisted as `~/.config/camtrap_verify/last_session.json` on every mutating request.
-- On startup, if `last_session.json` exists and points to a valid session directory, `_state` is restored automatically.
+- The `sessions` use cases hold the active session (configuration and candidate manifest) for as long as the app runs.
+- The folder of the last session is kept in `~/.config/camtrap_verify/last_session.json`, and restored on startup.
 
 ### Settings
 
-`src/settings.py` uses [pydantic-settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/) to load configuration from `.env` files and environment variables. The `Settings` singleton is instantiated at import time; `manage.py` reads from it to determine ports and log levels.
+`src/camtrap_verify/shared/infrastructure/settings.py` uses [pydantic-settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/) to load configuration from `.env` files and environment variables. The `Settings` singleton is instantiated at import time; `manage.py` reads from it to determine ports and log levels.
 
 ---
 
@@ -203,7 +202,7 @@ Output goes to `dist/` at the repository root.
 
 1. Installs Ruby, `fpm`, and `uv` on Ubuntu 22.04.
 2. Runs `uv sync --frozen` to install Python dependencies.
-3. Runs PyInstaller on `src/app_entry.py` → `dist/camtrap-verify-backend/` (onedir).
+3. Runs PyInstaller on `src/camtrap_verify/web/app_entry.py` → `dist/camtrap-verify-backend/` (onedir).
 4. Packages the directory into `.deb` and/or `.rpm` using `fpm`.
 
 ### How the Windows build works

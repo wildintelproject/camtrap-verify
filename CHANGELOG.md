@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## Upcoming release
 
 #### Changed
+- **The backend is organised in modules with ports and adapters** (`backend/src/camtrap_verify/`), like wildintel-uploader and wildintel-zooniverse. The API and the files of a session are the same. To run it from source: `uvicorn camtrap_verify.web.main:app --app-dir src`.
 - **Node 24 (LTS)** builds and tests the frontend, in the workflows and Docker images (Node 20 is no longer supported).
 - **Nothing runs on `development` by itself**: tests, documentation and the `dev` pre-release are run by hand from GitHub Actions. CI and documentation still run on `main`.
 - **Releases are cut from `main`**: the release workflow rejects a `v*` tag that is not on `main`, and brings `main` up to date with `development` after publishing.

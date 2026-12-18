@@ -42,7 +42,7 @@ CamTrap Verify is a **local-first web application**: the backend runs on the use
 └────────────────────────────────────────────────────────────┘
 ```
 
-In **production / packaged mode**, the backend also mounts the frontend's static build at `/` (see `backend/src/main.py`) and serves the API under `/api/*`.
+In **production / packaged mode**, the backend also mounts the frontend's static build at `/` (see `backend/src/camtrap_verify/web/main.py`) and serves the API under `/api/*`.
 
 In **development mode**, the Vite dev server runs on port 5173 and proxies `/api` requests to the backend on port 8765.
 
@@ -66,14 +66,11 @@ In **development mode**, the Vite dev server runs on port 5173 and proxies `/api
 camtrap-verify/
 ├── backend/
 │   ├── src/
-│   │   ├── api/
-│   │   │   └── routers/        # FastAPI routers (one file per domain)
-│   │   ├── schemas/            # Pydantic request/response models
-│   │   ├── services/           # Business logic (session, workflow, results…)
-│   │   ├── app_entry.py        # PyInstaller entry point
-│   │   ├── camtrap_workflow.py # CamtrapDP processing logic
-│   │   ├── main.py             # FastAPI app factory
-│   │   └── settings.py         # Configuration (pydantic-settings)
+│   │   └── camtrap_verify/
+│   │       ├── modules/        # one folder per module: domain, application, infrastructure
+│   │       ├── entrypoints/    # API routers and the wiring (Dishka)
+│   │       ├── shared/         # what every part may use (errors, tables, settings)
+│   │       └── web/            # the FastAPI app and the PyInstaller entry point
 │   ├── docs/                   # MkDocs source (backend / API docs)
 │   ├── tests/
 │   │   ├── unit/
@@ -308,27 +305,39 @@ gh workflow run release.yml --ref development
 
 The backend exposes a REST API under `/api`. Interactive Swagger docs are available at `http://localhost:8765/docs` when running in development mode.
 
-### Routers
+### Architecture
 
-| Prefix | File | Description |
-|---|---|---|
-| `/api/health` | `health.py` | Liveness check |
-| `/api/fs` | `fs.py` | Filesystem browser (directory picker) |
-| `/api/session` | `session.py` | Session lifecycle (setup, load, state) |
-| `/api/species` | `species.py` | Species list and per-species stats |
-| `/api/decisions` | `decisions.py` | Read / write review decisions |
-| `/api/media` | `media.py` | Image serving and remote proxy |
-| `/api/results` | `results.py` | Computed results and output generation |
-| `/api/trapper` | `trapper.py` | Trapper integration (in development) |
+The backend is organised in modules with ports and adapters, like wildintel-uploader and wildintel-zooniverse.
 
-### Services
-
-| Module | Responsibility |
+| Folder | What it holds |
 |---|---|
-| `session_service` | In-memory session state, persistence to `last_session.json` |
-| `workflow_service` | CamtrapDP processing, round logic, output generation |
-| `results_service` | Aggregates decisions into summary statistics |
-| `trapper_service` | Trapper API client |
+| `modules/<name>/domain/` | Records and rules, the module's contract (`…Service`) and its ports, in `ports.py`. No framework. |
+| `modules/<name>/application/` | The use cases that implement the contract over the ports. |
+| `modules/<name>/infrastructure/` | Adapters (files, images, Trapper, GitHub) and the request models (`api_schemas.py`). |
+| `entrypoints/api/` | The routers. Each asks for a contract (`FromDishka[…]`). |
+| `entrypoints/wiring/` | The only place that chooses each adapter. |
+| `shared/` | Errors, the `Tables` port of the session's CSV files, settings. |
+| `web/` | The FastAPI app (`main.py`) and the entry point of the packaged binary. |
+
+A layer only looks inwards, and a module uses another only through its domain.
+`backend/tests/unit/test_architecture.py` checks it, including which modules each one may use.
+
+### Modules
+
+| Module | Responsibility | Routes |
+|---|---|---|
+| `sessions` | The active session, kept in its folder; export, import, relink | `/api/session`, `/api/state`, `/api/image` |
+| `review` | What the reviewer sees and records | `/api/species`, `/api/decisions` |
+| `workflow` | The actions that change what was decided (setup, rounds, pending, reopen) | `/api/setup`, `/api/decisions`, `/api/cross` |
+| `results` | Detection histories, effort, occupancy, verified CamtrapDP | `/api/results`, `/api/open-folder` |
+| `camtrapdp` | Reading and making Camtrap DP packages | `/api/convert`, `/api/fs/inspect` |
+| `media` | Finding and drawing the photos, remote photos | `/api/proxy-image`, `/api/fs/check-images` |
+| `files` | Folder picker and CSV columns | `/api/fs` |
+| `multiclassifier` | Combining several classifiers | `/api/multiclassifier` |
+| `trapper` | Packages from a Trapper server | `/api/trapper` |
+| `updates` | Version and newer releases | `/api/version` |
+
+Each module has a `README.md` with its contract.
 
 ---
 
@@ -477,4 +486,4 @@ uv run cli simulate-random <session-folder> [--draws 1000] [--seed 42] [--output
 
 **Output columns:** `species`, `candidate_photos`, `photos_reviewed`, `cells_with_detection`, `targeted_found`, `targeted_found_pct`, `random_found_mean`, `random_found_min`, `random_found_max`, `random_found_pct_mean`, `random_found_pct_min`, `random_found_pct_max`, `draws`, `seed`, with a final `TOTAL` row (the per-draw total is summed over species before taking the minimum and maximum). The result depends on how much was reviewed: the smaller the fraction of candidate photos inspected, the fewer detection cells a random sample finds.
 
-The logic is in `backend/src/random_subsample.py` and is unit-tested with small fixtures (`backend/tests/unit/test_random_subsample.py`). An example that builds a small session from `examples/camtrap_dp` (with an automatic stand-in reviewer, since there is no real one) and runs the simulation is in `examples/simulate_random_example.py`.
+The logic is in `backend/src/camtrap_verify/modules/results/domain/random_subsample.py` and is unit-tested with small fixtures (`backend/tests/unit/test_random_subsample.py`). An example that builds a small session from `examples/camtrap_dp` (with an automatic stand-in reviewer, since there is no real one) and runs the simulation is in `examples/simulate_random_example.py`.

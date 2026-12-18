@@ -112,7 +112,7 @@ def _generate_and_download(
         zf.extractall(extract_dir)
 
     # Trapper exports .csv.gz files; decompress them so downstream tools
-    # (inspectDir, camtrap_workflow) can read plain CSV without special handling.
+    # (the folder inspection, the review) can read plain CSV without special handling.
     for gz_path in extract_dir.rglob("*.csv.gz"):
         csv_path = gz_path.with_suffix("")  # strips .gz → keeps .csv
         with gzip.open(gz_path, "rb") as f_in, csv_path.open("wb") as f_out:
