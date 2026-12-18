@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Management CLI** (`uv run cli`): `dump-source` (the backend's source in text files), `docs screenshots` (the manual's pictures, from the sample data), `frontend types` (the OpenAPI and the frontend's types) and `package build --format macos|auto`.
 
 #### Removed
+- **`frontend/setup.sh` and `frontend/mkdocs.yml`** and the `uv run cli frontend docs` commands: leftovers of the first scaffold. The root `setup.sh` already installs the frontend, and the frontend's own documentation site had no pages.
 - **The Docker Compose deployment** (backend, frontend with nginx and Caddy), and `uv run cli prod up|down|logs`: CamTrap Verify is a desktop application, delivered as packages, like wildintel-uploader and wildintel-zooniverse. The Docker files that build the Linux packages stay.
 - **Windows cross-compilation with Docker and Wine** (`Dockerfile.build.windows`), which did not build: the Windows package is built on Windows, or by GitHub Actions, as in the other WildINTEL apps. The native build now uses the arguments of `release.yml` (it left out the frontend).
 

@@ -10,9 +10,6 @@ Uso:
     uv run cli frontend dev [--port 5173]
     uv run cli frontend test
     uv run cli frontend types
-    uv run cli frontend docs serve
-    uv run cli frontend docs build
-    uv run cli frontend docs pdf
     uv run cli docs serve
     uv run cli docs build
     uv run cli docs pdf
@@ -51,7 +48,6 @@ ROOT_MKDOCS_CFG = ROOT_DIR / "mkdocs.yml"
 DIST_DIR        = ROOT_DIR / "dist"
 DOCS_DIR        = ROOT_DIR / "docs"
 FRONTEND_DIR    = ROOT_DIR / "frontend"
-FRONTEND_MKDOCS = FRONTEND_DIR / "mkdocs.yml"
 
 console = Console()
 app     = typer.Typer(help="CamTrap Verify — herramienta de gestión.")
@@ -261,10 +257,6 @@ def backend_docs_pdf() -> None:
 frontend_app = typer.Typer(help="Gestiona el frontend React (npm).")
 app.add_typer(frontend_app, name="frontend")
 
-frontend_docs_app = typer.Typer(help="Genera o sirve la documentación del frontend.")
-frontend_app.add_typer(frontend_docs_app, name="docs")
-
-
 @frontend_app.command("dev")
 def frontend_dev(
     port: int = typer.Option(5173, "--port", "-p", help="Puerto del servidor de desarrollo."),
@@ -324,32 +316,6 @@ def frontend_lint() -> None:
     """Ejecuta oxlint sobre el código fuente."""
     console.print("[green]Linting...[/green]")
     _npm("run", "lint")
-
-
-@frontend_docs_app.command("serve")
-def frontend_docs_serve(
-    port: int = typer.Option(8100, "--port", "-p", help="Puerto del servidor de documentación."),
-) -> None:
-    """Sirve la documentación del frontend con recarga automática."""
-    console.print(f"[green]Documentación frontend en http://127.0.0.1:{port}[/green]\n")
-    _run("mkdocs", "serve", "--config-file", str(FRONTEND_MKDOCS),
-         "--dev-addr", f"127.0.0.1:{port}", cwd=FRONTEND_DIR)
-
-
-@frontend_docs_app.command("build")
-def frontend_docs_build() -> None:
-    """Genera el sitio estático en frontend/site/."""
-    console.print("[green]Generando documentación del frontend...[/green]")
-    _run("mkdocs", "build", "--config-file", str(FRONTEND_MKDOCS), cwd=FRONTEND_DIR)
-    console.print(f"[green]✔  Sitio generado en {FRONTEND_DIR / 'site'}[/green]")
-
-
-@frontend_docs_app.command("pdf")
-def frontend_docs_pdf() -> None:
-    """Genera un PDF con la documentación del frontend."""
-    console.print("[green]Generando PDF (WeasyPrint)...[/green]")
-    _run("mkdocs", "build", "--config-file", str(FRONTEND_MKDOCS), cwd=FRONTEND_DIR, env=_pdf_env())
-    console.print(f"[green]✔  PDF generado en {FRONTEND_DIR / 'site' / 'pdf' / 'camtrap-verify-frontend.pdf'}[/green]")
 
 
 # ── dev (backend + frontend juntos) ──────────────────────────────────────────
