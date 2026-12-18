@@ -6,7 +6,7 @@ There can be several **configs**, each a saved set of all the preferences, one o
 
 ## Its contract
 
-`PreferencesService` (`domain/ports.py`): `get`, `update`, `configs`, `create_config`, `activate_config`, `config_file`, `set_show_welcome`.
+`PreferencesService` (`domain/ports.py`): `get`, `update`, `configs`, `create_config`, `activate_config`, `config_file`, `portable`, `compare`, `restore` (the last three are for the backup: what travels, how it stands against what is here, and putting it back), `set_show_welcome`.
 
 It needs `PreferencesStore` from outside.
 

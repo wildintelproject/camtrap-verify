@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/api/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Make Backup
+         * @description Download a backup: the settings and, with ``sessions``, the review state of the recent sessions.
+         */
+        get: operations["make_backup_api_backup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backup/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Backup
+         * @description What a backup file holds and how much of it is already here. Nothing is written.
+         */
+        post: operations["read_backup_api_backup_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Backup
+         * @description Put a backup back: what is missing is added, what is here is replaced only when asked.
+         */
+        post: operations["restore_backup_api_backup_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/convert/csv": {
         parameters: {
             query?: never;
@@ -1136,6 +1196,44 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BackupContentsAnswer */
+        BackupContentsAnswer: {
+            manifest: components["schemas"]["BackupManifestAnswer"];
+            /** Sessions */
+            sessions: components["schemas"]["BackupSessionAnswer"][];
+            settings: components["schemas"]["SettingsComparisonAnswer"];
+        } & {
+            [key: string]: unknown;
+        };
+        /** BackupFileRequest */
+        BackupFileRequest: {
+            /** Zip Path */
+            zip_path: string;
+        };
+        /** BackupManifestAnswer */
+        BackupManifestAnswer: {
+            /** App */
+            app: string;
+            /** App Version */
+            app_version: string;
+            /** Created At */
+            created_at: string;
+            /** Version */
+            version: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** BackupSessionAnswer */
+        BackupSessionAnswer: {
+            /** Exists */
+            exists: boolean;
+            /** Folder */
+            folder: string;
+            /** Session Name */
+            session_name: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** BrowseAnswer */
         BrowseAnswer: {
             /** Current */
@@ -1397,6 +1495,15 @@ export interface components {
             name: string;
             /** Path */
             path: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** FailedSessionAnswer */
+        FailedSessionAnswer: {
+            /** Error */
+            error: string;
+            /** Folder */
+            folder: string;
         } & {
             [key: string]: unknown;
         };
@@ -1939,6 +2046,23 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RestorationAnswer */
+        RestorationAnswer: {
+            sessions: components["schemas"]["SessionsRestorationAnswer"];
+            settings: components["schemas"]["SettingsRestorationAnswer"];
+        } & {
+            [key: string]: unknown;
+        };
+        /** RestoreBackupRequest */
+        RestoreBackupRequest: {
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+            /** Zip Path */
+            zip_path: string;
+        };
         /** ResultsAnswer */
         ResultsAnswer: {
             /** Added */
@@ -2135,6 +2259,45 @@ export interface components {
             session_dir: string;
             /** Session Name */
             session_name: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SessionsRestorationAnswer */
+        SessionsRestorationAnswer: {
+            /** Added */
+            added: number;
+            /** Failed */
+            failed: components["schemas"]["FailedSessionAnswer"][];
+            /** Kept */
+            kept: number;
+            /** Replaced */
+            replaced: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SettingsComparisonAnswer */
+        SettingsComparisonAnswer: {
+            /** Different */
+            different: number;
+            /** Ignored */
+            ignored: number;
+            /** New */
+            new: number;
+            /** Same */
+            same: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SettingsRestorationAnswer */
+        SettingsRestorationAnswer: {
+            /** Added */
+            added: number;
+            /** Ignored */
+            ignored: number;
+            /** Kept */
+            kept: number;
+            /** Replaced */
+            replaced: number;
         } & {
             [key: string]: unknown;
         };
@@ -2419,6 +2582,103 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    make_backup_api_backup_get: {
+        parameters: {
+            query?: {
+                sessions?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_backup_api_backup_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupFileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupContentsAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_backup_api_backup_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreBackupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestorationAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     convert_csv_api_convert_csv_post: {
         parameters: {
             query?: never;

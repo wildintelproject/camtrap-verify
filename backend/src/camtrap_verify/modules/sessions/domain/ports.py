@@ -11,6 +11,14 @@ from camtrap_verify.shared.tables import Tables
 from camtrap_verify.shared.documents import Document
 
 
+@dataclass(frozen=True)
+class SessionArchive:
+    """A session of the recent list, zipped (its review state only), under the name its folder has in a backup."""
+    folder: str
+    session_name: str
+    data: bytes
+
+
 @dataclass
 class Photo:
     """A photo to serve: its file, or the bytes made from it."""
@@ -171,6 +179,26 @@ class SessionService(ABC):
     def import_zip(self, zip_path: str) -> Path:
         """Extract an exported session into a new folder and open it."""
 
+    @abstractmethod
+    def export_recent(self) -> list[SessionArchive]:
+        """The review state of every session of the recent list, each zipped as ``export_zip`` does; a folder name that two
+        sessions share gets a number. A session that cannot be read is left out (and logged)."""
+
+    @abstractmethod
+    def check_zip(self, data: bytes) -> None:
+        """Says whether ``data`` is the ZIP of a session that can be restored; ``AppError`` 400 when it is not. Nothing is written."""
+
+    @abstractmethod
+    def has_session_folder(self, folder: str) -> bool:
+        """Whether the folder of that name in the folder of new sessions is a session."""
+
+    @abstractmethod
+    def restore_session(self, folder: str, data: bytes, replace: bool) -> str:
+        """Puts the session zipped in ``data`` back in the folder of that name of the folder of new sessions: ``added`` (there was none),
+        ``replaced`` (its review state is now the one of the zip, the rest of the folder stays) or ``kept`` (there was one and
+        ``replace`` is off, it is the open session, or the folder is not a session). A restored session joins the recent list.
+        ``AppError`` 400 for a name that is not a folder name or a zip that is not a session."""
+
 
 class SessionStore(ABC):
     """What the module needs from the disk: session folders and the app's own files."""
@@ -210,6 +238,14 @@ class SessionStore(ABC):
     @abstractmethod
     def write_manifest(self, session_dir: Path, candidates: pd.DataFrame, exclusions: pd.DataFrame) -> None:
         """Write the manifest and the events left out by the score."""
+
+    @abstractmethod
+    def check_zip(self, data: bytes) -> None:
+        """``AppError`` 400 when ``data`` is not the ZIP of a session. Nothing is written."""
+
+    @abstractmethod
+    def restore_zip(self, data: bytes, dest: Path, replace: bool) -> str:
+        """Put a session zipped in ``data`` at ``dest`` (``added``, ``replaced`` or ``kept``; see ``SessionService.restore_session``)."""
 
     @abstractmethod
     def read_recent(self) -> list[Document]:

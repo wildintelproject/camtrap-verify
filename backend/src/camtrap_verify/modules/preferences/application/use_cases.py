@@ -152,5 +152,40 @@ class PreferencesUseCases(PreferencesService):
         if config_id not in self._store.ids():
             raise AppError(404, f"There is no config {config_id!r}.")
 
+    # ── Backup ────────────────────────────────────────────────────────────────
+
+    def portable(self) -> dict:
+        saved = self._store.read()
+        return {key: self._clean(key, saved[key]) for key in DEFAULTS if key in saved and key not in PATH_KEYS and _valid(key, saved[key])}
+
+    def _plan(self, values: dict, saved: dict) -> tuple[dict[str, list[str]], dict]:
+        """Each value of a backup sorted: ``new``, ``same``, ``different`` or ``ignored`` (with the clean values)."""
+        plan: dict[str, list[str]] = {"new": [], "same": [], "different": [], "ignored": []}
+        clean: dict = {}
+        for key, value in values.items():
+            if key not in DEFAULTS or key in PATH_KEYS or not _valid(key, value):
+                plan["ignored"].append(key)
+                continue
+            clean[key] = self._clean(key, value)
+            if key not in saved or not _valid(key, saved[key]):
+                plan["new"].append(key)
+            else:
+                plan["same" if self._clean(key, saved[key]) == clean[key] else "different"].append(key)
+        return plan, clean
+
+    def compare(self, values: dict) -> dict:
+        plan, _ = self._plan(values, self._store.read())
+        return {kind: len(keys) for kind, keys in plan.items()}
+
+    def restore(self, values: dict, replace: bool) -> dict:
+        config_id = self._store.active()
+        saved = self._store.read(config_id)
+        plan, clean = self._plan(values, saved)
+        take = plan["new"] + (plan["different"] if replace else [])
+        if take:
+            self._store.write({**saved, **{key: clean[key] for key in take}}, config_id)
+        left = len(plan["same"]) + (0 if replace else len(plan["different"]))
+        return {"added": len(plan["new"]), "replaced": len(plan["different"]) if replace else 0, "kept": left, "ignored": len(plan["ignored"])}
+
     def set_show_welcome(self, show: bool) -> dict:
         return self.update({"show_welcome": show})

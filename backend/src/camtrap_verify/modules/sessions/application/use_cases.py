@@ -11,12 +11,14 @@ import pandas as pd
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
 from camtrap_verify.modules.media.domain.paths import is_remote_path
 from camtrap_verify.modules.media.domain.ports import MediaService
-from camtrap_verify.modules.sessions.domain.ports import SessionService, SessionStore
+from camtrap_verify.modules.sessions.domain.ports import SessionArchive, SessionService, SessionStore
 from camtrap_verify.modules.sessions.domain.records import (
     DEFAULT_CLASSIFIED_BY,
     MAX_RECENT_SESSIONS,
     clean_session_name,
+    folder_name_of,
     folders_of,
+    is_folder_name,
 )
 from camtrap_verify.shared.errors import AppError
 from camtrap_verify.shared.tables import Tables
@@ -362,3 +364,53 @@ class SessionUseCases(SessionService):
             self._store.remove_folder(dest)
             raise AppError(400, "El ZIP contiene una sesión que no se puede abrir (el candidate_manifest.csv no es válido).")
         return dest
+
+    # ── Backup ────────────────────────────────────────────────────────────
+
+    def export_recent(self) -> list[SessionArchive]:
+        archives: list[SessionArchive] = []
+        taken: set[str] = set()
+        for entry in self.recent():
+            session_dir = Path(entry["session_dir"])
+            folder = self._unused(folder_name_of(session_dir.name), taken)
+            try:
+                data = self._store.export_zip(session_dir)
+            except (AppError, OSError):
+                logger.warning("A session left out of the backup, it cannot be read: %s", session_dir, exc_info=True)
+                continue
+            taken.add(folder.lower())
+            archives.append(SessionArchive(folder, entry["session_name"], data))
+        return archives
+
+    @staticmethod
+    def _unused(name: str, taken: set[str]) -> str:
+        candidate, number = name, 1
+        while candidate.lower() in taken:
+            number += 1
+            candidate = f"{name[:100 - len(str(number)) - 1]}-{number}"
+        return candidate
+
+    def check_zip(self, data: bytes) -> None:
+        self._store.check_zip(data)
+
+    def has_session_folder(self, folder: str) -> bool:
+        return is_folder_name(folder) and self._store.has_config(self.default_output_dir() / folder)
+
+    def restore_session(self, folder: str, data: bytes, replace: bool) -> str:
+        if not is_folder_name(folder):
+            raise AppError(400, "El nombre de la carpeta de la sesión no es válido.")
+        dest = self.default_output_dir() / folder
+        active = self.state.get("session_dir")
+        if replace and active is not None and os.path.normcase(str(Path(active))) == os.path.normcase(str(dest)):
+            return "kept"                          # the session that is open is not swapped under the user
+        result = self._store.restore_zip(data, dest, replace)
+        if result != "kept":
+            self._remember(dest)
+        return result
+
+    def _remember(self, dest: Path) -> None:
+        """A session that is back joins the recent list, at the end: it was not opened, and the ones the user opened stay first."""
+        entries = self._store.read_recent()
+        if not any(os.path.normcase(e["session_dir"]) == os.path.normcase(str(dest)) for e in entries):
+            entries.append({"session_dir": str(dest), "last_opened": datetime.now().isoformat()})
+            self._store.write_recent(entries[:MAX_RECENT_SESSIONS])

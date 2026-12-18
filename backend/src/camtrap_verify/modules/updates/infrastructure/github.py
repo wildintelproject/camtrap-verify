@@ -2,17 +2,14 @@
 import httpx
 
 from camtrap_verify.modules.updates.domain.ports import Releases
+from camtrap_verify.shared.infrastructure.app_version import app_version
 
 _GITHUB_RELEASES = "https://api.github.com/repos/wildintelproject/camtrap-verify/releases/latest"
 
 
 class GitHubReleases(Releases):
     def current(self) -> str:
-        try:
-            from _version import __version__  # injected by CI at build time
-            return __version__
-        except ImportError:
-            return "dev"
+        return app_version()
 
     async def latest(self) -> tuple[str, str | None]:
         async with httpx.AsyncClient(timeout=5.0) as client:

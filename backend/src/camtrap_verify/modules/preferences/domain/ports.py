@@ -42,6 +42,22 @@ class PreferencesService(ABC):
         """The file of that config, as saved. ``AppError`` 404 if unknown or never saved."""
 
     @abstractmethod
+    def portable(self) -> Document:
+        """What the user chose in the config in use that means the same on another computer: every preference saved in it but the
+        folders (they name this computer). Only what was said is there, not the defaults, so a backup does not pin them."""
+
+    @abstractmethod
+    def compare(self, values: Document) -> Document:
+        """How the ``values`` of a backup stand against the config in use, as counts: ``new`` (not saved here), ``same``,
+        ``different`` (saved here with another value) and ``ignored`` (not a preference, a folder, or a value that does not fit)."""
+
+    @abstractmethod
+    def restore(self, values: Document, replace: bool) -> Document:
+        """Keeps the ``values`` of a backup in the config in use: the ones not saved here are added; the ones saved with another
+        value are replaced only when ``replace``, else left as they are. Returns the counts ``added``, ``replaced``, ``kept``
+        (the same or left) and ``ignored``."""
+
+    @abstractmethod
     def set_show_welcome(self, show: bool) -> Document:
         """Whether the welcome page opens first (``False``: the app opens on what comes after it); returns the preferences."""
 
