@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Node 24 (LTS)** builds and tests the frontend, in the workflows and Docker images (Node 20 is no longer supported).
 - **Nothing runs on `development` by itself**: tests, documentation and the `dev` pre-release are run by hand from GitHub Actions. CI and documentation still run on `main`.
 - **Releases are cut from `main`**: the release workflow rejects a `v*` tag that is not on `main`, and brings `main` up to date with `development` after publishing.
+- **The Trapper SDK is taken from its `development` branch** until a release with what the app needs (Trapper v1 and v2): `uv.lock` pins the commit. The SDK detects the version of the Trapper server by itself.
+- **`setup.sh` and `setup.ps1`** work from any folder, check `git` (needed for the SDK) instead of Docker, and list the commands for tests, documentation and packages, as in the other WildINTEL apps.
 
 #### Added
 - **Management CLI** (`uv run cli`): `dump-source` (the backend's source in text files), `docs screenshots` (the manual's pictures, from the sample data), `frontend types` (the OpenAPI and the frontend's types) and `package build --format macos|auto`.

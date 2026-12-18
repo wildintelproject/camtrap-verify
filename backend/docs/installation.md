@@ -63,7 +63,8 @@ See [Configuration](configuration.md) for all available options.
 |------|----------------|---------|
 | Python | **3.13** | Backend runtime |
 | [uv](https://docs.astral.sh/uv/) | latest | Python package management |
-| Docker | 24+ | Package builds only (optional) |
+| git | any | The Trapper SDK is installed from its repository |
+| Docker | 24+ | Linux package builds only (optional) |
 
 !!! tip "Installing uv"
     ```bash
@@ -125,7 +126,7 @@ On Windows, use the PowerShell equivalent instead:
 .\setup.ps1
 ```
 
-Both verify that Docker and uv are available (installing uv if missing), then run `uv sync`.
+Both verify that git and uv are available (installing uv if missing; Docker is optional), then run `uv sync` and install the frontend dependencies. They can be run from any folder.
 
 ---
 
