@@ -21,6 +21,7 @@ export default function BackupPanel({ disabled, onRestored }: { disabled: boolea
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<Restoration | null>(null)
   const attempt = useRef(0)       // a file chosen while another is being read: only the last one is shown
+  const submitting = useRef(false)    // a second click before the page has drawn that it is busy
 
   function changeMode(next: Mode) {
     attempt.current += 1
@@ -43,8 +44,10 @@ export default function BackupPanel({ disabled, onRestored }: { disabled: boolea
   }
 
   async function restore() {
-    if (!contents || busy || disabled) return
-    if (replace && !window.confirm(t('backup.confirm_replace'))) return
+    if (!contents || busy || disabled || submitting.current) return
+    const here = contents.sessions.filter((s) => s.exists).length
+    if (replace && !window.confirm(t('backup.confirm_replace', { settings: contents.settings.different, sessions: here }))) return
+    submitting.current = true
     const mine = ++attempt.current
     setBusy(true); setError(null)
     try {
@@ -55,10 +58,13 @@ export default function BackupPanel({ disabled, onRestored }: { disabled: boolea
     } catch (e) {
       if (mine === attempt.current) setError(e instanceof Error ? e.message : t('backup.failed_restore'))
     } finally {
+      submitting.current = false
       if (mine === attempt.current) setBusy(false)
     }
   }
 
+  // the date of the manifest as a date, or nothing: it comes from the file
+  const made = contents && contents.manifest.created_at ? new Date(contents.manifest.created_at) : null
   const holds = contents?.sessions.length ?? 0
   return (
     <div className="space-y-5 pt-5">
@@ -98,14 +104,21 @@ export default function BackupPanel({ disabled, onRestored }: { disabled: boolea
             <div className="space-y-4">
               <div>
                 <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  {contents.manifest.created_at && t('backup.made_on', { date: new Date(contents.manifest.created_at).toLocaleString() })}
-                  {contents.manifest.app_version && ` · ${t('backup.by_version', { version: contents.manifest.app_version })}`}
+                  {made && !Number.isNaN(made.getTime()) && t('backup.made_on', { date: made.toLocaleString() })}
+                  {contents.manifest.app_version && `${made && !Number.isNaN(made.getTime()) ? ' · ' : ''}${t('backup.by_version', { version: contents.manifest.app_version })}`}
                 </p>
                 <p className={`${hintClass} mt-0.5`}>{t('backup.holds')}</p>
                 <ul className="list-disc pl-5 mt-1 text-sm text-zinc-700 dark:text-zinc-300 space-y-0.5">
                   <li>
                     {t('backup.settings_line', contents.settings)}
                     {contents.settings.ignored > 0 && <span className={hintClass}> · {t('backup.settings_ignored', { count: contents.settings.ignored })}</span>}
+                    {contents.settings.items.length > 0 && (
+                      <ul aria-label={t('backup.settings_list')} className="list-[circle] pl-5 mt-0.5 font-mono text-xs">
+                        {contents.settings.items.map((i) => (
+                          <li key={i.key}>{i.key}: {String(i.value)} <span className={hintClass}>({t(`backup.state_${i.state}`)})</span></li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                   {holds > 0 && (
                     <li>{t('backup.sessions_line', { count: holds })}
@@ -113,7 +126,7 @@ export default function BackupPanel({ disabled, onRestored }: { disabled: boolea
                         {contents.sessions.map((s) => (
                           <li key={s.folder}>
                             <span className="font-mono text-xs">{s.folder}</span>{s.session_name && ` — ${s.session_name}`}{' '}
-                            <span className={hintClass}>({s.exists ? t('backup.exists') : t('backup.new')})</span>
+                            <span className={hintClass}>({s.blocked ? t('backup.blocked') : s.exists ? t('backup.exists') : t('backup.new')})</span>
                           </li>
                         ))}
                       </ul>
@@ -135,7 +148,7 @@ export default function BackupPanel({ disabled, onRestored }: { disabled: boolea
           {done && (
             <div role="status" className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-sm text-emerald-900 dark:text-emerald-200 space-y-1">
               <p className="font-semibold">{t('backup.done')}</p>
-              <p>{t('backup.done_settings', done.settings)}</p>
+              <p>{t('backup.done_settings', done.settings)}{done.settings.ignored > 0 && ` · ${t('backup.done_ignored', { count: done.settings.ignored })}`}</p>
               {(done.sessions.added + done.sessions.replaced + done.sessions.kept + done.sessions.failed.length) > 0 && <p>{t('backup.done_sessions', done.sessions)}</p>}
               {done.sessions.failed.map((f) => (
                 <p key={f.folder} role="alert" className="text-red-700 dark:text-red-300">{t('backup.done_failed', { folder: f.folder, error: f.error })}</p>

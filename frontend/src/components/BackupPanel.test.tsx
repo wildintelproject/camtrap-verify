@@ -20,8 +20,13 @@ import BackupPanel from './BackupPanel'
 
 const contents = {
   manifest: { app: 'camtrap-verify', app_version: '1.4.0', created_at: '2026-12-18T10:00:00', version: 1 },
-  settings: { new: 2, same: 1, different: 3, ignored: 1 },
-  sessions: [{ folder: '2026-12-01_090000', session_name: 'Foxes', exists: true }, { folder: '2026-12-02_090000', session_name: '', exists: false }],
+  settings: { new: 2, same: 1, different: 3, ignored: 1, items: [
+    { key: 'trapper_url', value: 'https://trapper.example.org', state: 'new' }, { key: 'trapper_verify_ssl', value: false, state: 'new' },
+    { key: 'gap_seconds', value: 90, state: 'same' }, { key: 'min_score', value: 0.7, state: 'different' },
+  ] },
+  sessions: [{ folder: '2026-12-01_090000', session_name: 'Foxes', exists: true, blocked: false },
+             { folder: '2026-12-02_090000', session_name: '', exists: false, blocked: false },
+             { folder: '2026-12-03_090000', session_name: '', exists: false, blocked: true }],
 }
 const restored = { settings: { added: 2, replaced: 0, kept: 4, ignored: 1 }, sessions: { added: 1, replaced: 0, kept: 1, failed: [] } }
 
@@ -70,10 +75,33 @@ describe('restoring a backup', () => {
     expect(api.readBackup).toHaveBeenCalledWith('/a.zip')
     expect(screen.getByText(/Settings: 2 new, 1 the same as yours, 3 different/)).toBeInTheDocument()
     expect(screen.getByText(/1 that cannot be used are ignored/)).toBeInTheDocument()
-    expect(screen.getByText(/Sessions \(2\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Sessions \(3\)/)).toBeInTheDocument()
     expect(screen.getByText(/Foxes/).closest('li')).toHaveTextContent('already here')
     expect(screen.getByText('2026-12-02_090000').closest('li')).toHaveTextContent('not here')
     expect(api.restoreBackup).not.toHaveBeenCalled()
+  })
+
+  it('shows each setting with its value, so a Trapper server or a turned-off check is not a surprise', async () => {
+    renderPanel()
+    await choose()
+    const list = await screen.findByRole('list', { name: 'The settings it holds' })
+    expect(list).toHaveTextContent('trapper_url: https://trapper.example.org (new)')
+    expect(list).toHaveTextContent('trapper_verify_ssl: false (new)')
+    expect(list).toHaveTextContent('gap_seconds: 90 (the same)')
+    expect(list).toHaveTextContent('min_score: 0.7 (different)')
+  })
+
+  it('says a folder that is in the way instead of saying the session is not here', async () => {
+    renderPanel()
+    await choose()
+    expect((await screen.findByText('2026-12-03_090000')).closest('li')).toHaveTextContent('a folder that is not a session is in the way')
+  })
+
+  it('shows no date when the file says something that is not one', async () => {
+    api.readBackup.mockResolvedValue({ ...contents, manifest: { ...contents.manifest, created_at: '' } })
+    renderPanel()
+    await choose()
+    expect(await screen.findByText(/by version 1.4.0/)).not.toHaveTextContent(/Invalid Date|Made on/)
   })
 
   it('adds what is missing without asking, and tells the settings page to reload', async () => {
@@ -82,7 +110,7 @@ describe('restoring a backup', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Restore' }))
     await waitFor(() => expect(api.restoreBackup).toHaveBeenCalledWith('/a.zip', false))
     expect(await screen.findByText('Restored')).toBeInTheDocument()
-    expect(screen.getByText('Settings: 2 added, 0 replaced, 4 left as they were')).toBeInTheDocument()
+    expect(screen.getByText('Settings: 2 added, 0 replaced, 4 left as they were · 1 that cannot be used were ignored')).toBeInTheDocument()
     expect(screen.getByText('Sessions: 1 added, 0 replaced, 1 left as they were')).toBeInTheDocument()
     expect(onRestored).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull()                 // done: nothing to restore twice by accident
@@ -95,6 +123,7 @@ describe('restoring a backup', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Replace what is already here too' }))
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
     expect(confirm).toHaveBeenCalledTimes(1)
+    expect(confirm.mock.calls[0][0]).toMatch(/3 settings that differ and the review of the 1 sessions already here/)      // what is lost is said, with its size
     expect(api.restoreBackup).not.toHaveBeenCalled()
     confirm.mockReturnValue(true)
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
@@ -130,7 +159,7 @@ describe('restoring a backup', () => {
   it('does not restore while the settings page has changes that are not saved', async () => {
     renderPanel(true)
     await choose()
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Save or discard them first/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Save them first/)
     expect(screen.getByRole('button', { name: 'Restore' })).toBeDisabled()
   })
 
@@ -153,6 +182,15 @@ describe('restoring a backup', () => {
     await choose('/a.zip')
     expect(screen.getByRole('button', { name: 'Choose the backup…' })).toBeDisabled()
     expect(screen.getByRole('status')).toHaveTextContent('Reading…')
+  })
+
+  it('sends one restore when the button is clicked twice before the page draws that it is busy', async () => {
+    api.restoreBackup.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(restored), 30)))
+    renderPanel()
+    await choose()
+    await userEvent.dblClick(await screen.findByRole('button', { name: 'Restore' }))
+    await screen.findByText('Restored')
+    expect(api.restoreBackup).toHaveBeenCalledTimes(1)
   })
 
   it('forgets the file when the user goes back to making a backup', async () => {

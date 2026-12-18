@@ -810,9 +810,9 @@
     "exists": "schon hier",
     "new": "nicht hier",
     "replace": "Auch ersetzen, was schon hier ist",
-    "replace_hint": "Aus: nur Fehlendes wird hinzugefügt. An: die Sicherung gewinnt. Von einer Sitzung wird nur ihre Überprüfung ersetzt (Ordner und Fotos bleiben), und die geöffnete wird nie ersetzt.",
-    "confirm_replace": "Das, was schon hier ist, durch den Inhalt der Sicherung ersetzen?",
-    "unsaved": "Du hast ungespeicherte Änderungen in den Einstellungen. Speichere oder verwirf sie zuerst: Beim Wiederherstellen gingen sie verloren.",
+    "replace_hint": "Aus: nur Fehlendes wird hinzugefügt. An: die Sicherung gewinnt. Von einer Sitzung wird nur ihre Überprüfung ersetzt (Ordner, Fotos und der Ort ihrer Daten auf diesem Computer bleiben); eine Sitzung eines anderen Datensatzes, die geöffnete und ein Ordner, der keine Sitzung ist, werden nie ersetzt.",
+    "confirm_replace": "Das, was schon hier ist, durch den Inhalt der Sicherung ersetzen? Die {{settings}} abweichenden Einstellungen und die Überprüfung der {{sessions}} schon vorhandenen Sitzungen werden ersetzt, und das Ersetzte geht verloren.",
+    "unsaved": "Du hast ungespeicherte Änderungen in den Einstellungen. Speichere sie zuerst: Beim Wiederherstellen gingen sie verloren.",
     "restore_button": "Wiederherstellen",
     "restoring": "Wird wiederhergestellt…",
     "done": "Wiederhergestellt",
@@ -820,6 +820,12 @@
     "done_sessions": "Sitzungen: {{added}} hinzugefügt, {{replaced}} ersetzt, {{kept}} unverändert gelassen",
     "done_failed": "{{folder}} konnte nicht wiederhergestellt werden: {{error}}",
     "failed_read": "Die Datei konnte nicht gelesen werden.",
-    "failed_restore": "Es konnte nicht wiederhergestellt werden."
+    "failed_restore": "Es konnte nicht wiederhergestellt werden.",
+    "blocked": "ein Ordner, der keine Sitzung ist, ist im Weg: er bleibt unberührt",
+    "settings_list": "Die enthaltenen Einstellungen",
+    "state_new": "neu",
+    "state_same": "gleich",
+    "state_different": "abweichend",
+    "done_ignored": "{{count}} nicht verwendbare wurden ignoriert"
   }
 }

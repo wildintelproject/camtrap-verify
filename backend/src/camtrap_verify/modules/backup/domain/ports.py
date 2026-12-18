@@ -13,6 +13,7 @@ class Backup:
     manifest: Document
     settings: Document
     sessions: list[BackupSession]
+    data: dict[str, bytes]          # the zip of each session by its folder, read once: what is checked is what is written
 
 
 class BackupService(ABC):
@@ -25,8 +26,8 @@ class BackupService(ABC):
 
     @abstractmethod
     def read(self, zip_path: str) -> Document:
-        """What a backup holds and how much of it is already here (``manifest``, ``settings`` as counts, ``sessions`` each flagged
-        ``exists``). Nothing is written. ``AppError`` 400 when the file is not a backup, is damaged or is of a newer version."""
+        """What a backup holds and how much of it is already here (``manifest``, ``settings`` as counts and each value, ``sessions``
+        each flagged ``exists`` or ``blocked``: a folder that is not a session is in the way). Nothing is written. ``AppError`` 400 when the file is not a backup, is damaged or is of a newer version."""
 
     @abstractmethod
     def restore(self, zip_path: str, replace: bool) -> Document:
@@ -44,8 +45,5 @@ class BackupArchive(ABC):
 
     @abstractmethod
     def read(self, zip_path: str) -> Backup:
-        """Reads and checks a backup file; ``AppError`` 400 when it cannot be one."""
+        """Reads and checks a backup file, once, whole (the sessions in it too, within limits); ``AppError`` 400 when it cannot be one."""
 
-    @abstractmethod
-    def session(self, zip_path: str, folder: str) -> bytes:
-        """The zip of one session of a backup, as ``SessionService.restore_session`` takes it."""

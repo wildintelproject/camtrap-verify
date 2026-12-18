@@ -810,9 +810,9 @@
     "exists": "ya está aquí",
     "new": "no está aquí",
     "replace": "Sustituir también lo que ya está aquí",
-    "replace_hint": "Desactivado: solo se añade lo que falta. Activado: manda la copia. De una sesión solo se sustituye su revisión (su carpeta y sus fotos se quedan), y la que está abierta no se sustituye nunca.",
-    "confirm_replace": "¿Sustituir lo que ya está aquí por lo que contiene la copia?",
-    "unsaved": "Tienes cambios en los ajustes sin guardar. Guárdalos o descártalos antes: al restaurar se perderían.",
+    "replace_hint": "Desactivado: solo se añade lo que falta. Activado: manda la copia. De una sesión solo se sustituye su revisión (su carpeta, sus fotos y dónde están sus datos en este equipo se quedan); una sesión de otro conjunto de datos, la que está abierta y una carpeta que no es una sesión no se sustituyen nunca.",
+    "confirm_replace": "¿Sustituir lo que ya está aquí por lo que contiene la copia? Se sustituirán los {{settings}} ajustes distintos y la revisión de las {{sessions}} sesiones que ya están aquí, y lo que se sustituye se pierde.",
+    "unsaved": "Tienes cambios en los ajustes sin guardar. Guárdalos antes: al restaurar se perderían.",
     "restore_button": "Restaurar",
     "restoring": "Restaurando…",
     "done": "Restaurado",
@@ -820,6 +820,12 @@
     "done_sessions": "Sesiones: {{added}} añadidas, {{replaced}} sustituidas, {{kept}} se quedan como estaban",
     "done_failed": "No se pudo restaurar {{folder}}: {{error}}",
     "failed_read": "No se pudo leer el archivo.",
-    "failed_restore": "No se pudo restaurar."
+    "failed_restore": "No se pudo restaurar.",
+    "blocked": "hay una carpeta que no es una sesión: no se toca",
+    "settings_list": "Los ajustes que contiene",
+    "state_new": "nuevo",
+    "state_same": "igual",
+    "state_different": "distinto",
+    "done_ignored": "se ignoraron {{count}} que no se pueden usar"
   }
 }

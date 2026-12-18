@@ -2,6 +2,8 @@
 import io
 import json
 import zipfile
+import zlib
+from datetime import datetime
 from pathlib import Path
 
 from camtrap_verify.modules.backup.domain.ports import Backup, BackupArchive
@@ -12,10 +14,11 @@ from camtrap_verify.shared.documents import Document
 from camtrap_verify.shared.errors import AppError
 
 MAX_JSON_BYTES = 1024 * 1024                    # the manifest and the settings are small: more than this is not a backup
-MAX_SESSION_BYTES = 1024**3                     # a session zip, opened
-MAX_BYTES = 8 * 1024**3                         # all of it, opened
+MAX_SESSION_BYTES = 64 * 1024**2                # a session zip (the review state of a session is small)
+MAX_BYTES = 256 * 1024**2                       # the whole file, and all of it opened: it is read once into memory
 MAX_SESSIONS = 200
 MAX_TEXT = 200
+BROKEN = (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read
 
 
 class ZipBackupArchive(BackupArchive):
@@ -41,44 +44,51 @@ class ZipBackupArchive(BackupArchive):
                 raise AppError(400, "El archivo no es una copia de CamTrap Verify.")
             if manifest["version"] > VERSION:
                 raise AppError(400, "La copia es de una versión más nueva de la aplicación: actualízala para restaurarla.")
-            settings = self._json(zf, SETTINGS) if SETTINGS in names else {}
+            settings = self._json(zf, SETTINGS)
             listed = manifest.get("sessions", [])
             if not isinstance(listed, list) or len(listed) > MAX_SESSIONS:
                 raise AppError(400, "La lista de sesiones de la copia no es válida.")
             sessions: list[BackupSession] = []
+            data: dict[str, bytes] = {}
             for item in listed:
                 folder = item.get("folder") if isinstance(item, dict) else None
                 if not isinstance(folder, str) or not is_folder_name(folder) or session_entry(folder) not in names \
-                        or any(s.folder == folder for s in sessions):
+                        or any(s.folder.lower() == folder.lower() for s in sessions):      # two names of one folder on a system that ignores case
                     raise AppError(400, "La lista de sesiones de la copia no es válida.")
-                sessions.append(BackupSession(folder, self._text(item.get("session_name"))))
-        shown = {key: self._text(manifest.get(key)) for key in ("app", "app_version", "created_at")}
-        return Backup({**shown, "version": manifest["version"]}, settings, sessions)
-
-    def session(self, zip_path: str, folder: str) -> bytes:
-        if not is_folder_name(folder):
-            raise AppError(400, "El nombre de la carpeta de la sesión no es válido.")
-        with self._open(zip_path) as zf:
-            try:
                 info = zf.getinfo(session_entry(folder))
-            except KeyError:
-                raise AppError(400, f"La copia no tiene la sesión «{folder}».") from None
-            if info.file_size > MAX_SESSION_BYTES:
-                raise AppError(400, "Una sesión de la copia es demasiado grande.")
-            return zf.read(info)
+                if info.file_size > MAX_SESSION_BYTES:
+                    raise AppError(400, "Una sesión de la copia es demasiado grande.")
+                sessions.append(BackupSession(folder, self._text(item.get("session_name"))))
+                data[folder] = self._member(zf, info)
+        shown = {key: self._text(manifest.get(key)) for key in ("app", "app_version")}
+        return Backup({**shown, "created_at": self._date(manifest.get("created_at")), "version": manifest["version"]}, settings, sessions, data)
 
     @staticmethod
     def _open(zip_path: str) -> zipfile.ZipFile:
+        """The file, read once whole: what is checked and what is restored come from the same bytes, whatever happens to the file meanwhile."""
         path = Path(zip_path)
         if not path.is_file():
             raise AppError(400, f"Archivo no encontrado: {path}")
         try:
-            return zipfile.ZipFile(path)
-        except (zipfile.BadZipFile, OSError):
+            if path.stat().st_size > MAX_BYTES:
+                raise AppError(400, "El archivo es demasiado grande para ser una copia.")
+            raw = path.read_bytes()
+        except OSError as exc:
+            raise AppError(400, f"No se pudo leer el archivo: {exc.strerror or exc}") from None
+        try:
+            return zipfile.ZipFile(io.BytesIO(raw))
+        except zipfile.BadZipFile:
             raise AppError(400, "El archivo no es un ZIP válido.") from None
 
     @staticmethod
-    def _json(zf: zipfile.ZipFile, name: str) -> Document:
+    def _member(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
+        try:
+            return zf.read(info)
+        except BROKEN:
+            raise AppError(400, "La copia está dañada.") from None
+
+    @classmethod
+    def _json(cls, zf: zipfile.ZipFile, name: str) -> Document:
         try:
             info = zf.getinfo(name)
         except KeyError:
@@ -86,12 +96,22 @@ class ZipBackupArchive(BackupArchive):
         if info.file_size > MAX_JSON_BYTES:
             raise AppError(400, "El archivo no es una copia de CamTrap Verify.")
         try:
-            content = json.loads(zf.read(info).decode("utf-8"))
-        except (ValueError, RuntimeError, NotImplementedError):
+            content = json.loads(cls._member(zf, info).decode("utf-8"))
+        except ValueError:
             raise AppError(400, "La copia está dañada.") from None
         if not isinstance(content, dict):
             raise AppError(400, "La copia está dañada.")
         return content
+
+    @classmethod
+    def _date(cls, value: object) -> str:
+        """The date of a backup if it is one, else nothing: the page shows it as a date."""
+        text = cls._text(value)
+        try:
+            datetime.fromisoformat(text)
+        except ValueError:
+            return ""
+        return text
 
     @staticmethod
     def _text(value: object) -> str:

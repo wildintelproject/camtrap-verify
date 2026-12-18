@@ -52,8 +52,8 @@ export interface ConfigInfo {
 /** What a backup file holds and how much of it is already here (nothing has been written). */
 export interface BackupContents {
   manifest: { app: string; app_version: string; created_at: string; version: number }
-  settings: { new: number; same: number; different: number; ignored: number }
-  sessions: { folder: string; session_name: string; exists: boolean }[]
+  settings: { new: number; same: number; different: number; ignored: number; items: { key: string; value: boolean | number | string; state: 'new' | 'same' | 'different' }[] }
+  sessions: { folder: string; session_name: string; exists: boolean; blocked: boolean }[]
 }
 
 /** What putting a backup back did. */

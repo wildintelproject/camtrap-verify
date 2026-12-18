@@ -71,6 +71,10 @@
       "BackupSessionAnswer": {
         "additionalProperties": true,
         "properties": {
+          "blocked": {
+            "title": "Blocked",
+            "type": "boolean"
+          },
           "exists": {
             "title": "Exists",
             "type": "boolean"
@@ -87,7 +91,8 @@
         "required": [
           "folder",
           "session_name",
-          "exists"
+          "exists",
+          "blocked"
         ],
         "title": "BackupSessionAnswer",
         "type": "object"
@@ -2951,6 +2956,13 @@
             "title": "Ignored",
             "type": "integer"
           },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsItemAnswer"
+            },
+            "title": "Items",
+            "type": "array"
+          },
           "new": {
             "title": "New",
             "type": "integer"
@@ -2964,9 +2976,47 @@
           "new",
           "same",
           "different",
-          "ignored"
+          "ignored",
+          "items"
         ],
         "title": "SettingsComparisonAnswer",
+        "type": "object"
+      },
+      "SettingsItemAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "state"
+        ],
+        "title": "SettingsItemAnswer",
         "type": "object"
       },
       "SettingsRestorationAnswer": {

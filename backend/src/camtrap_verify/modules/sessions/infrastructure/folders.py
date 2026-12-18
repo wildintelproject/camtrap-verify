@@ -9,7 +9,7 @@ import pandas as pd
 
 from camtrap_verify.modules.sessions.domain.records import folders_of
 from camtrap_verify.modules.sessions.domain.ports import SessionStore
-from camtrap_verify.modules.sessions.infrastructure.transfer import check_zip, export_zip, extract_zip, restore_zip
+from camtrap_verify.modules.sessions.infrastructure.transfer import check_zip, export_zip, extract_zip, folder_state, restore_zip
 from camtrap_verify.shared.infrastructure.file_tables import FileTables
 from camtrap_verify.shared.tables import Tables
 
@@ -91,6 +91,9 @@ class SessionFolders(SessionStore):
 
     def check_zip(self, data: bytes) -> None:
         check_zip(data)
+
+    def folder_state(self, folder: Path) -> str:
+        return folder_state(folder)
 
     def restore_zip(self, data: bytes, dest: Path, replace: bool) -> str:
         return restore_zip(data, dest, replace)

@@ -20,17 +20,25 @@ class BackupManifestAnswer(Answer):
     version: int
 
 
+class SettingsItemAnswer(Answer):
+    key: str
+    value: bool | int | float | str
+    state: str                       # new, same or different
+
+
 class SettingsComparisonAnswer(Answer):
     new: int
     same: int
     different: int
     ignored: int
+    items: list[SettingsItemAnswer]
 
 
 class BackupSessionAnswer(Answer):
     folder: str
     session_name: str
     exists: bool
+    blocked: bool                    # a folder of that name is there and is not a session: it is not touched
 
 
 class BackupContentsAnswer(Answer):

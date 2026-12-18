@@ -12,6 +12,7 @@ import re
 import shutil
 import uuid
 import zipfile
+import zlib
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
@@ -29,6 +30,10 @@ SESSION_FILES = (
     "review_log.csv",
 )
 MAX_UNCOMPRESSED_BYTES = 2 * 1024**3          # guards against zip bombs
+MAX_RESTORE_BYTES = 256 * 1024**2             # what a session of a backup may hold once opened: its review state is small
+MAX_MEMBERS = 5000
+MAX_CONFIG_BYTES = 2 * 1024**2                # a config is read whole
+BROKEN = (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read
 
 
 def export_zip(sd: Path) -> bytes:
@@ -62,7 +67,7 @@ def _safe_member(name: str) -> str | None:
     return None
 
 
-def _members(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
+def _members(zf: zipfile.ZipFile, limit: int = MAX_UNCOMPRESSED_BYTES) -> dict[str, zipfile.ZipInfo]:
     """The files of a session ZIP that may be extracted (nothing that escapes the folder, nothing unexpected); the ZIP must be a session."""
     members: dict[str, zipfile.ZipInfo] = {}
     total = 0
@@ -70,26 +75,44 @@ def _members(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
         safe = _safe_member(info.filename)
         if safe is None:
             continue                                   # ignore anything unexpected
+        if safe in members:
+            raise AppError(400, f"El ZIP tiene dos archivos llamados {safe}.")           # which one would be meant?
         total += info.file_size
         members[safe] = info
-    if total > MAX_UNCOMPRESSED_BYTES:
+        if len(members) > MAX_MEMBERS:
+            raise AppError(400, "El ZIP tiene demasiados archivos.")
+    if total > limit:
         raise AppError(400, "El ZIP es demasiado grande.")
     if "config.json" not in members or "candidate_manifest.csv" not in members:
         raise AppError(400, "El ZIP no es una sesión de CamTrap Verify (faltan config.json o candidate_manifest.csv).")
+    if members["config.json"].file_size > MAX_CONFIG_BYTES:
+        raise AppError(400, "config.json del ZIP no es válido.")
     return members
 
 
-def _write(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo], folder: Path, final: Path) -> None:
-    """Writes the files into ``folder``, and points the config at ``final``, where the folder will be."""
+def _read(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
+    """A member, read whole; a damaged one (a bad CRC, a broken stream) is an answer, not a crash."""
+    try:
+        return zf.read(info)
+    except BROKEN:
+        raise AppError(400, "El ZIP está dañado.") from None
+
+
+def _write(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo], folder: Path, final: Path, keep: dict | None = None) -> None:
+    """Writes the files into ``folder``, and points the config at ``final``, where the folder will be. ``keep``: what of the config of
+    this computer stays over the ZIP's (where its data and photos are here)."""
     for safe, info in members.items():
         target = folder / safe
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(zf.read(info))
+        target.write_bytes(_read(zf, info))
     cfg_file = folder / "config.json"
     try:
         config = json.loads(cfg_file.read_text())
     except ValueError:
         raise AppError(400, "config.json del ZIP no es válido.")
+    if not isinstance(config, dict):
+        raise AppError(400, "config.json del ZIP no es válido.")
+    config.update(keep or {})
     config["session_dir"] = str(final)
     config["output_dir"] = str(final / "camtrap_dp_verified")
     tmp = cfg_file.with_suffix(".json.tmp")
@@ -127,39 +150,80 @@ def _remove(path: Path) -> None:
 
 
 def check_zip(data: bytes) -> None:
-    """Raises ``AppError`` 400 when ``data`` is not the ZIP of a session (a ZIP, with the config and the manifest, not too big)."""
+    """Raises ``AppError`` 400 when ``data`` is not the ZIP of a session that can be restored: a ZIP, with the config and the manifest, not
+    too big, no file twice, and every file readable (a damaged one is found here, before anything is written)."""
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
         raise AppError(400, "El archivo no es un ZIP válido.")
     with zf:
-        _members(zf)
+        members = _members(zf, MAX_RESTORE_BYTES)
         try:
-            config = json.loads(zf.read(zf.getinfo("config.json")))
+            config = json.loads(_read(zf, members["config.json"]))
         except ValueError:
             raise AppError(400, "config.json del ZIP no es válido.")
         if not isinstance(config, dict):
             raise AppError(400, "config.json del ZIP no es válido.")
+        for info in members.values():                  # each one is read once: the CRC says whether it is whole
+            try:
+                with zf.open(info) as member:
+                    while member.read(1024 * 1024):
+                        pass
+            except BROKEN:
+                raise AppError(400, "El ZIP está dañado.") from None
+
+
+# what of a session's config says where its data and photos are on this computer: a replace keeps it
+LOCAL_KEYS = ("camtrap_dir", "image_base_dir", "flat_search")
+
+
+def _local_config(dest: Path) -> dict | None:
+    """The config of the session at ``dest`` if it is a session (a config that is a file and not a link), else None."""
+    config = dest / "config.json"
+    if config.is_symlink() or not config.is_file():
+        return None
+    try:
+        content = json.loads(config.read_text())
+    except (OSError, ValueError):
+        return {}
+    return content if isinstance(content, dict) else {}
+
+
+def folder_state(dest: Path) -> str:
+    """``none`` (nothing there), ``session`` (a folder with a config that is a file) or ``other`` (anything else: a file, a link, a folder with no config)."""
+    if not (dest.exists() or dest.is_symlink()):
+        return "none"
+    return "session" if not dest.is_symlink() and _local_config(dest) is not None else "other"
 
 
 def restore_zip(data: bytes, dest: Path, replace: bool) -> str:
     """Put a session ZIP back at ``dest``: ``added`` when there was nothing, ``replaced`` when its review state was swapped for the
-    ZIP's (everything else in the folder stays; the outputs are marked stale), ``kept`` when there was a session and ``replace`` is off,
-    or what is there is not a session of this app (a link, a folder without a config)."""
+    ZIP's (everything else in the folder stays; where its data and photos are on this computer stays; the outputs are marked stale),
+    ``kept`` when there was a session and ``replace`` is off, or what is there is not a session of this app (a link, a folder without
+    a config) or is the session of another dataset (the fingerprints differ)."""
     existed = dest.exists() or dest.is_symlink()
-    if existed and (not replace or dest.is_symlink() or not (dest / "config.json").is_file()):
+    local = _local_config(dest) if existed else None
+    if existed and (not replace or dest.is_symlink() or local is None):
         return "kept"
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
         raise AppError(400, "El archivo no es un ZIP válido.")
     with zf:
-        members = _members(zf)
+        members = _members(zf, MAX_RESTORE_BYTES)
         dest.parent.mkdir(parents=True, exist_ok=True)
         staging = dest.parent / f".{dest.name}.restoring-{uuid.uuid4().hex[:8]}"      # a folder of its own: two runs do not meet
         staging.mkdir()
         try:
-            _write(zf, members, staging, dest)
+            if existed:
+                try:
+                    theirs = json.loads(_read(zf, members["config.json"]))
+                except ValueError:
+                    raise AppError(400, "config.json del ZIP no es válido.")
+                mine, other = (local or {}).get("dataset_fingerprint"), theirs.get("dataset_fingerprint") if isinstance(theirs, dict) else None
+                if mine and other and mine != other:
+                    return "kept"                      # the review of another dataset is not this session's
+            _write(zf, members, staging, dest, {k: local[k] for k in LOCAL_KEYS if local and k in local} if existed else None)
             if not existed:
                 os.replace(staging, dest)
             else:
@@ -171,11 +235,13 @@ def restore_zip(data: bytes, dest: Path, replace: bool) -> str:
 
 
 def _swap_state(staging: Path, dest: Path) -> None:
-    """Swaps the review state of ``dest`` for the one in ``staging``, name by name; if one fails, what was swapped is put back."""
+    """Swaps the review state of ``dest`` for the one in ``staging``, name by name; if one fails, what was swapped is put back. If even that
+    cannot be done, what is left of the old state stays in a folder of its own, and the error says where: it is the only copy."""
     holder = dest / f".replaced-{uuid.uuid4().hex[:8]}"
     holder.mkdir()
     moved_out: list[str] = []
     placed: list[str] = []
+    keep_holder = False
     try:
         for name in STATE:
             if (dest / name).exists() or (dest / name).is_symlink():
@@ -187,10 +253,20 @@ def _swap_state(staging: Path, dest: Path) -> None:
         (dest / OUTPUTS_STALE_MARKER).write_text(datetime.now().isoformat())     # the outputs belong to the decisions that were there
         (dest / EXPORT_STALE_MARKER).write_text("")
     except BaseException:
+        unplaced: list[str] = []
         for name in placed:
-            _remove(dest / name)
+            try:
+                _remove(dest / name)
+            except OSError:
+                unplaced.append(name)
         for name in moved_out:
-            os.replace(holder / name, dest / name)
+            try:
+                os.replace(holder / name, dest / name)
+            except OSError:
+                keep_holder = True                     # this one is not back: it is only in the holder
+        if keep_holder:
+            raise OSError(f"No se pudo devolver el estado anterior de la sesión; lo que queda de él está en {holder}") from None
         raise
     finally:
-        shutil.rmtree(holder, ignore_errors=True)
+        if not keep_holder:
+            shutil.rmtree(holder, ignore_errors=True)

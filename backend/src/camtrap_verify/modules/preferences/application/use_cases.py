@@ -174,8 +174,9 @@ class PreferencesUseCases(PreferencesService):
         return plan, clean
 
     def compare(self, values: dict) -> dict:
-        plan, _ = self._plan(values, self._store.read())
-        return {kind: len(keys) for kind, keys in plan.items()}
+        plan, clean = self._plan(values, self._store.read())
+        items = [{"key": key, "value": clean[key], "state": state} for state in ("new", "different", "same") for key in plan[state]]
+        return {**{kind: len(keys) for kind, keys in plan.items()}, "items": items}
 
     def restore(self, values: dict, replace: bool) -> dict:
         config_id = self._store.active()

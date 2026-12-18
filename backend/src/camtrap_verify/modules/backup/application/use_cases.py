@@ -37,25 +37,32 @@ class BackupUseCases(BackupService):
         return {
             "manifest": backup.manifest,
             "settings": self._preferences.compare(backup.settings),
-            "sessions": [{"folder": s.folder, "session_name": s.session_name, "exists": self._sessions.has_session_folder(s.folder)}
-                         for s in backup.sessions],
+            "sessions": [{"folder": s.folder, "session_name": s.session_name, "exists": state == "session", "blocked": state == "other"}
+                         for s in backup.sessions for state in [self._sessions.session_folder_state(s.folder)]],
         }
 
     def restore(self, zip_path: str, replace: bool) -> dict:
-        backup = self._archive.read(zip_path)
-        for entry in backup.sessions:           # all of it is checked first: a backup with a session that is not one changes nothing
+        backup = self._archive.read(zip_path)           # read once: what is checked below is what is written
+        for entry in backup.sessions:                   # all of it is checked first: a backup with a session that is not one changes nothing
             try:
-                self._sessions.check_zip(self._archive.session(zip_path, entry.folder))
+                self._sessions.check_zip(backup.data[entry.folder])
             except AppError as exc:
                 raise AppError(400, f"La sesión «{entry.folder}» de la copia no es válida: {exc.detail}") from exc
         settings = self._preferences.restore(backup.settings, replace)
         counts = {"added": 0, "replaced": 0, "kept": 0}
         failed: list[dict] = []
+        back: list[str] = []
         for entry in backup.sessions:
             try:
-                counts[self._sessions.restore_session(entry.folder, self._archive.session(zip_path, entry.folder), replace)] += 1
+                result = self._sessions.restore_session(entry.folder, backup.data[entry.folder], replace)
             except (AppError, OSError) as exc:
                 logger.warning("A session of the backup could not be restored: %s", entry.folder, exc_info=True)
                 failed.append({"folder": entry.folder, "error": exc.detail if isinstance(exc, AppError) else str(exc)})
+                continue
+            counts[result] += 1
+            if result != "kept":
+                back.append(entry.folder)
+        if back:
+            self._sessions.remember_restored(back)
         logger.info("Backup restored: settings %s, sessions %s, %d failed", settings, counts, len(failed))
         return {"settings": settings, "sessions": {**counts, "failed": failed}}

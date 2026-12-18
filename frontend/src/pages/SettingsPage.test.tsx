@@ -622,7 +622,7 @@ describe('the backup', () => {
 
   it('does not restore a backup over changes that are not saved, and reloads the settings after one is restored', async () => {
     api.readBackup.mockResolvedValue({ manifest: { app: 'camtrap-verify', app_version: '1.0', created_at: '2026-12-18T10:00:00', version: 1 },
-                                       settings: { new: 1, same: 0, different: 0, ignored: 0 }, sessions: [] })
+                                       settings: { new: 1, same: 0, different: 0, ignored: 0, items: [{ key: 'trapper_user', value: 'me', state: 'new' }] }, sessions: [] })
     api.restoreBackup.mockResolvedValue({ settings: { added: 1, replaced: 0, kept: 0, ignored: 0 }, sessions: { added: 0, replaced: 0, kept: 0, failed: [] } })
     renderSettings()
     const nav = await screen.findByRole('navigation', { name: 'Sections' })

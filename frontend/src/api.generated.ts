@@ -1225,6 +1225,8 @@ export interface components {
         };
         /** BackupSessionAnswer */
         BackupSessionAnswer: {
+            /** Blocked */
+            blocked: boolean;
             /** Exists */
             exists: boolean;
             /** Folder */
@@ -2281,10 +2283,23 @@ export interface components {
             different: number;
             /** Ignored */
             ignored: number;
+            /** Items */
+            items: components["schemas"]["SettingsItemAnswer"][];
             /** New */
             new: number;
             /** Same */
             same: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SettingsItemAnswer */
+        SettingsItemAnswer: {
+            /** Key */
+            key: string;
+            /** State */
+            state: string;
+            /** Value */
+            value: boolean | number | string;
         } & {
             [key: string]: unknown;
         };

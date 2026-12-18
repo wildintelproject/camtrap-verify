@@ -393,24 +393,39 @@ class SessionUseCases(SessionService):
     def check_zip(self, data: bytes) -> None:
         self._store.check_zip(data)
 
-    def has_session_folder(self, folder: str) -> bool:
-        return is_folder_name(folder) and self._store.has_config(self.default_output_dir() / folder)
+    def session_folder_state(self, folder: str) -> str:
+        if not is_folder_name(folder):
+            return "other"
+        return self._store.folder_state(self.default_output_dir() / folder)
+
+    @staticmethod
+    def _same_folder(left: Path, right: Path) -> bool:
+        """The same folder, whatever the way it is named (a link, a ``.`` in the path, another case on a system that ignores it)."""
+        try:
+            return left.resolve() == right.resolve()
+        except (OSError, RuntimeError):
+            return os.path.normcase(str(left)) == os.path.normcase(str(right))
 
     def restore_session(self, folder: str, data: bytes, replace: bool) -> str:
         if not is_folder_name(folder):
             raise AppError(400, "El nombre de la carpeta de la sesión no es válido.")
         dest = self.default_output_dir() / folder
         active = self.state.get("session_dir")
-        if replace and active is not None and os.path.normcase(str(Path(active))) == os.path.normcase(str(dest)):
+        if replace and active is not None and self._same_folder(Path(active), dest):
             return "kept"                          # the session that is open is not swapped under the user
-        result = self._store.restore_zip(data, dest, replace)
-        if result != "kept":
-            self._remember(dest)
-        return result
+        return self._store.restore_zip(data, dest, replace)
 
-    def _remember(self, dest: Path) -> None:
-        """A session that is back joins the recent list, at the end: it was not opened, and the ones the user opened stay first."""
-        entries = self._store.read_recent()
-        if not any(os.path.normcase(e["session_dir"]) == os.path.normcase(str(dest)) for e in entries):
-            entries.append({"session_dir": str(dest), "last_opened": datetime.now().isoformat()})
-            self._store.write_recent(entries[:MAX_RECENT_SESSIONS])
+    def remember_restored(self, folders: list[str]) -> None:
+        out = self.default_output_dir()
+        previous = self._store.read_recent()
+        known = {os.path.normcase(e["session_dir"]) for e in previous}
+        now = datetime.now().isoformat()
+        fresh = []
+        for folder in folders:
+            path = str(out / folder)
+            if is_folder_name(folder) and os.path.normcase(path) not in known:
+                known.add(os.path.normcase(path))
+                fresh.append({"session_dir": path, "last_opened": now})
+        if fresh:
+            fresh = fresh[-MAX_RECENT_SESSIONS:]
+            self._store.write_recent(previous[:MAX_RECENT_SESSIONS - len(fresh)] + fresh)

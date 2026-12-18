@@ -810,9 +810,9 @@
     "exists": "already here",
     "new": "not here",
     "replace": "Replace what is already here too",
-    "replace_hint": "Off: only what is missing is added. On: the backup wins. Of a session only its review is replaced (its folder and photos stay), and the one that is open is never replaced.",
-    "confirm_replace": "Replace what is already here with what the backup holds?",
-    "unsaved": "You have changes in the settings that are not saved. Save or discard them first: restoring would drop them.",
+    "replace_hint": "Off: only what is missing is added. On: the backup wins. Of a session only its review is replaced (its folder, its photos and where its data is on this computer stay); a session of another dataset, the one that is open and a folder that is not a session are never replaced.",
+    "confirm_replace": "Replace what is already here with what the backup holds? The {{settings}} settings that differ and the review of the {{sessions}} sessions already here will be replaced, and what is replaced is lost.",
+    "unsaved": "You have changes in the settings that are not saved. Save them first: restoring would drop them.",
     "restore_button": "Restore",
     "restoring": "Restoring…",
     "done": "Restored",
@@ -820,6 +820,12 @@
     "done_sessions": "Sessions: {{added}} added, {{replaced}} replaced, {{kept}} left as they were",
     "done_failed": "{{folder}} could not be restored: {{error}}",
     "failed_read": "The file could not be read.",
-    "failed_restore": "It could not be restored."
+    "failed_restore": "It could not be restored.",
+    "blocked": "a folder that is not a session is in the way: it is left alone",
+    "settings_list": "The settings it holds",
+    "state_new": "new",
+    "state_same": "the same",
+    "state_different": "different",
+    "done_ignored": "{{count}} that cannot be used were ignored"
   }
 }

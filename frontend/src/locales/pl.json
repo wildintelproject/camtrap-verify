@@ -820,9 +820,9 @@
     "exists": "już tu jest",
     "new": "nie ma tu",
     "replace": "Zastąp także to, co już tu jest",
-    "replace_hint": "Wyłączone: dodawane jest tylko to, czego brakuje. Włączone: kopia wygrywa. Z sesji zastępowany jest tylko jej przegląd (folder i zdjęcia zostają), a otwarta sesja nie jest zastępowana nigdy.",
-    "confirm_replace": "Zastąpić to, co już tu jest, zawartością kopii?",
-    "unsaved": "Masz niezapisane zmiany w ustawieniach. Zapisz je lub odrzuć: przywrócenie by je utraciło.",
+    "replace_hint": "Wyłączone: dodawane jest tylko to, czego brakuje. Włączone: kopia wygrywa. Z sesji zastępowany jest tylko jej przegląd (folder, zdjęcia i miejsce jej danych na tym komputerze zostają); sesja innego zbioru danych, otwarta sesja i folder, który nie jest sesją, nie są zastępowane nigdy.",
+    "confirm_replace": "Zastąpić to, co już tu jest, zawartością kopii? Zostanie zastąpionych {{settings}} różniących się ustawień i przegląd {{sessions}} istniejących już sesji, a to, co zostanie zastąpione, przepadnie.",
+    "unsaved": "Masz niezapisane zmiany w ustawieniach. Najpierw je zapisz: przywrócenie by je utraciło.",
     "restore_button": "Przywróć",
     "restoring": "Przywracanie…",
     "done": "Przywrócono",
@@ -830,6 +830,12 @@
     "done_sessions": "Sesje: {{added}} dodanych, {{replaced}} zastąpionych, {{kept}} pozostawionych bez zmian",
     "done_failed": "Nie udało się przywrócić {{folder}}: {{error}}",
     "failed_read": "Nie udało się odczytać pliku.",
-    "failed_restore": "Nie udało się przywrócić."
+    "failed_restore": "Nie udało się przywrócić.",
+    "blocked": "przeszkadza folder, który nie jest sesją: nie jest ruszany",
+    "settings_list": "Zawarte ustawienia",
+    "state_new": "nowe",
+    "state_same": "takie samo",
+    "state_different": "inne",
+    "done_ignored": "pominięto {{count}} nieużytecznych"
   }
 }

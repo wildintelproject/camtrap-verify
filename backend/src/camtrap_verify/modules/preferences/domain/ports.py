@@ -49,7 +49,9 @@ class PreferencesService(ABC):
     @abstractmethod
     def compare(self, values: Document) -> Document:
         """How the ``values`` of a backup stand against the config in use, as counts: ``new`` (not saved here), ``same``,
-        ``different`` (saved here with another value) and ``ignored`` (not a preference, a folder, or a value that does not fit)."""
+        ``different`` (saved here with another value) and ``ignored`` (not a preference, a folder, or a value that does not fit); and
+        ``items``, each preference that can be used with its ``key``, its ``value`` and its ``state`` (``new``, ``same`` or ``different``),
+        so that the user sees what a restore would put in, not only how many."""
 
     @abstractmethod
     def restore(self, values: Document, replace: bool) -> Document:
