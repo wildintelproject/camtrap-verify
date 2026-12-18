@@ -8,6 +8,7 @@ class TrapperLoginRequest(BaseModel):
     url: str
     username: str
     password: str
+    verify_ssl: bool = True      # False: the server has a self-signed certificate (or from an unknown authority)
 
 
 class TrapperGenerateRequest(BaseModel):

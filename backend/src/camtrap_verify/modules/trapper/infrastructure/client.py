@@ -10,13 +10,16 @@ One connection is kept at a time: ``login`` first, then the projects and the pac
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import gzip
 import logging
 import shutil
+import ssl
 import zipfile
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from trapper_client import TrapperClient, err
@@ -39,7 +42,26 @@ _ERR_STATUS: dict[type[err.APIError], int] = {
 }
 
 
+def _is_certificate_error(exc: BaseException | None) -> bool:
+    """Whether the certificate of the server could not be verified, however deep the SDK or httpx wrapped it."""
+    seen: set[int] = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        if isinstance(exc, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(exc):
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
+
+
+CERTIFICATE_CODE = "ssl_certificate"      # what the frontend reads to explain the self-signed option
+_CERTIFICATE_DETAIL = ("No se pudo verificar el certificado del servidor (autofirmado o de una autoridad desconocida). "
+                       "Si es un servidor tuyo, marca que usa un certificado autofirmado.")
+
+
 def _app_error(exc: Exception) -> AppError:
+    # First of all: an ``ssl.SSLCertVerificationError`` is a ``ValueError`` and httpx may wrap it in anything
+    if _is_certificate_error(exc):
+        return AppError(502, _CERTIFICATE_DETAIL, code=CERTIFICATE_CODE)
     if isinstance(exc, err.APIError):
         return AppError(_ERR_STATUS.get(type(exc), 400), str(exc))
     if isinstance(exc, httpx.HTTPStatusError):
@@ -101,7 +123,8 @@ def _generate_and_download(
             f"Mensaje: {msg!r}  Errores: {errors!r}"
         )
 
-    logger.info("Downloading package from %s", download_url)
+    parts = urlsplit(download_url)      # the query of the URL may carry a token
+    logger.info("Downloading package from %s%s", parts.netloc, parts.path)
     dl_resp = client.make_request(endpoint=download_url, method="GET")
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -127,23 +150,38 @@ class SdkTrapper(TrapperGateway):
     def __init__(self) -> None:
         self._client: TrapperClient | None = None
 
+    def _drop_client(self) -> None:
+        """Forget the connection and free its sockets."""
+        client, self._client = self._client, None
+        if client is not None:
+            with contextlib.suppress(Exception):
+                client.close()
+
     def _require_client(self) -> TrapperClient:
         if self._client is None:
             raise RuntimeError("No hay conexión activa. Llama a login() primero.")
         return self._client
 
-    async def login(self, url: str, username: str, password: str) -> dict[str, Any]:
+    async def login(self, url: str, username: str, password: str, verify_ssl: bool = True) -> dict[str, Any]:
         """HTTP Basic Auth (via TrapperClient's user_name/user_password): no session/CSRF to manage."""
-        logger.info("Logging in to Trapper at %s as %s", url, username)
         base_url = url.rstrip("/")
-        candidate = TrapperClient(base_url=base_url, user_name=username, user_password=password)
+        host = urlsplit(base_url).hostname or "?"      # the URL may carry credentials: only the host is logged
+        logger.info("Logging in to Trapper at %s as %s", host, username)
+        if not verify_ssl:
+            logger.warning("The certificate of %s is not verified (the user said it is self-signed)", host)
+        # a login that fails leaves no connection, so a previous one (maybe without verification) is never reused
+        self._drop_client()
         try:
+            candidate = TrapperClient(base_url=base_url, user_name=username, user_password=password,
+                                      verify_ssl=verify_ssl)
             result = await asyncio.to_thread(candidate.research_projects.get, page=1, page_size=1)
         except err.UnauthorizedError as exc:
-            logger.warning("Login failed for user %s at %s (401 Unauthorized)", username, url)
+            logger.warning("Login failed for user %s at %s (401 Unauthorized)", username, host)
             raise AppError(401, "Credenciales incorrectas o acceso denegado") from exc
         except ValueError as exc:
             logger.warning("Trapper login failed: %s", exc)
+            if _is_certificate_error(exc):
+                raise _app_error(exc) from exc
             raise AppError(401, str(exc)) from exc
         except Exception as exc:
             logger.error("Trapper login error: %s", exc)
@@ -166,6 +204,10 @@ class SdkTrapper(TrapperGateway):
             raise _app_error(exc) from exc
 
     async def download_package(self, classification_project_pk: int, output_dir: Path, clear_cache: bool) -> Path:
-        client = self._require_client()
-        return await asyncio.to_thread(_generate_and_download, client, classification_project_pk, output_dir,
-                                       clear_cache)
+        try:
+            return await asyncio.to_thread(_generate_and_download, self._require_client(), classification_project_pk,
+                                           output_dir, clear_cache)
+        except Exception as exc:
+            if _is_certificate_error(exc):
+                raise _app_error(exc) from exc
+            raise                                       # any other failure is told as it always was

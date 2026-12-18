@@ -2093,6 +2093,11 @@ export interface components {
             url: string;
             /** Username */
             username: string;
+            /**
+             * Verify Ssl
+             * @default true
+             */
+            verify_ssl: boolean;
         };
         /** TrapperProjectsAnswer */
         TrapperProjectsAnswer: {

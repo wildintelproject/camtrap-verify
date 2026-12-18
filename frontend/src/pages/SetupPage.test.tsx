@@ -6,9 +6,14 @@ import i18n from '../i18n'
 
 const api = vi.hoisted(() => ({
   getState: vi.fn(), getRecentSessions: vi.fn(), getSpecies: vi.fn(), renameSession: vi.fn(), loadSession: vi.fn(),
-  mcDefaults: vi.fn(),
+  mcDefaults: vi.fn(), trapperLogin: vi.fn(), trapperResearchProjects: vi.fn(), trapperClassificationProjects: vi.fn(),
 }))
-vi.mock('../api', () => ({ api }))
+const ApiError = vi.hoisted(() => class extends Error {
+  status: number
+  code?: string
+  constructor(message: string, status: number, code?: string) { super(message); this.status = status; this.code = code }
+})
+vi.mock('../api', () => ({ api, ApiError }))
 
 import SetupPage from './SetupPage'
 
@@ -84,5 +89,95 @@ describe('local data formats', () => {
     await openFormats()
     await userEvent.click(screen.getByRole('button', { name: /Classifiers and reference/ }))
     expect(await screen.findByRole('heading', { name: 'Classifiers and reference' })).toBeInTheDocument()
+  })
+})
+
+describe('Trapper connection', () => {
+  async function openTrapper() {
+    renderSetup()
+    await userEvent.click(await screen.findByRole('button', { name: /Start verifying/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Trapper instance/ }))
+    await userEvent.type(await screen.findByPlaceholderText('https://trapper.example.com'), 'https://trapper.example')
+    await userEvent.type(screen.getByPlaceholderText('username'), 'me')
+    await userEvent.type(document.querySelector('input[type="password"]') as HTMLElement, 'pw')
+  }
+  const selfSigned = () => screen.getByRole('switch', { name: /self-signed certificate/ })
+
+  beforeEach(() => {
+    api.trapperLogin.mockResolvedValue({ ok: true, base_url: 'https://trapper.example', research_projects_count: 1 })
+    api.trapperResearchProjects.mockResolvedValue({ results: [{ pk: 1, name: 'RP', acronym: 'R' }] })
+  })
+
+  it('verifies the certificate unless the switch is turned on', async () => {
+    await openTrapper()
+    expect(selfSigned()).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+    await waitFor(() => expect(api.trapperLogin).toHaveBeenCalledWith('https://trapper.example', 'me', 'pw', true))
+  })
+
+  it('sends that the certificate is self-signed when the switch is on', async () => {
+    await openTrapper()
+    await userEvent.click(selfSigned())
+    expect(selfSigned()).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+    await waitFor(() => expect(api.trapperLogin).toHaveBeenCalledWith('https://trapper.example', 'me', 'pw', false))
+  })
+
+  it('forgets the connection and its projects when the switch changes', async () => {
+    await openTrapper()
+    await userEvent.click(selfSigned())
+    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+    expect(await screen.findByText(/Connection OK/)).toBeInTheDocument()
+    await userEvent.click(selfSigned())
+    expect(screen.queryByText(/Connection OK/)).toBeNull()
+    expect(screen.queryByRole('option', { name: /RP/ })).toBeNull()
+  })
+
+  it('explains a certificate that cannot be verified instead of showing the raw answer', async () => {
+    api.trapperLogin.mockRejectedValue(new ApiError('raw openssl text', 502, 'ssl_certificate'))
+    await openTrapper()
+    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+    expect(await screen.findByText(/certificate of the server could not be verified/)).toBeInTheDocument()
+    expect(screen.queryByText('raw openssl text')).toBeNull()
+  })
+
+  it('shows what the backend said for a 502 that is not about the certificate', async () => {
+    api.trapperLogin.mockRejectedValue(new ApiError('Bad gateway', 502))
+    await openTrapper()
+    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+    expect(await screen.findByText('Bad gateway')).toBeInTheDocument()
+  })
+
+  it('cannot generate until the connection is tested, and again after the switch changes', async () => {
+    api.trapperClassificationProjects.mockResolvedValue({ results: [{ pk: 9, name: 'CP', is_active: true }] })
+    await openTrapper()
+    const generate = screen.getByRole('button', { name: 'Generate CamtrapDP' })
+    await userEvent.click(selfSigned())
+    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+    await screen.findByText(/Connection OK/)
+    await userEvent.selectOptions(screen.getAllByRole('combobox')[0], '1')
+    await waitFor(() => expect(screen.getAllByRole('combobox')[1]).toBeEnabled())
+    await userEvent.selectOptions(screen.getAllByRole('combobox')[1], '9')
+    expect(generate).toBeEnabled()
+    await userEvent.click(selfSigned())
+    expect(generate).toBeDisabled()
+  })
+
+  it('ignores the answer of a test that the switch overtook', async () => {
+    let finish!: (v: unknown) => void
+    api.trapperLogin.mockReturnValue(new Promise(r => { finish = r }))
+    await openTrapper()
+    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+    await userEvent.click(selfSigned())
+    finish({ ok: true, base_url: 'https://trapper.example', research_projects_count: 1 })
+    await waitFor(() => expect(api.trapperResearchProjects).toHaveBeenCalled())
+    expect(screen.queryByText(/Connection OK/)).toBeNull()
+  })
+
+  it('shows what the backend said for any other error', async () => {
+    api.trapperLogin.mockRejectedValue(new ApiError('Credenciales incorrectas', 401))
+    await openTrapper()
+    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+    expect(await screen.findByText('Credenciales incorrectas')).toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api } from './api'
+import { api, ApiError } from './api'
 
 function mockFetchOnce(response: Partial<Response> & { json?: () => unknown }) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -70,5 +70,33 @@ describe('api', () => {
     })
 
     await expect(api.getResults()).rejects.toThrow('Internal Server Error')
+  })
+
+  it('sends whether to verify the certificate of the Trapper server', async () => {
+    const fetchMock = mockFetchOnce({ json: async () => ({ ok: true, base_url: 'https://t', research_projects_count: 1 }) })
+
+    await api.trapperLogin('https://t', 'u', 'p')
+    await api.trapperLogin('https://t', 'u', 'p', false)
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).verify_ssl).toBe(true)
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).verify_ssl).toBe(false)
+  })
+
+  it('keeps the status of an error of the backend', async () => {
+    mockFetchOnce({ ok: false, status: 502, text: async () => JSON.stringify({ detail: 'certificado' }) })
+
+    const error = await api.trapperLogin('https://t', 'u', 'p').catch((e) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(502)
+    expect(error.message).toBe('certificado')
+  })
+
+  it('keeps the code of an error of the backend, when it has one', async () => {
+    mockFetchOnce({ ok: false, status: 502, text: async () => JSON.stringify({ detail: 'certificado', code: 'ssl_certificate' }) })
+    expect((await api.trapperLogin('https://t', 'u', 'p').catch((e) => e)).code).toBe('ssl_certificate')
+
+    mockFetchOnce({ ok: false, status: 401, text: async () => JSON.stringify({ detail: 'no' }) })
+    expect((await api.trapperLogin('https://t', 'u', 'p').catch((e) => e)).code).toBeUndefined()
   })
 })

@@ -1,9 +1,9 @@
 import SessionNameEditor from '../components/SessionNameEditor'
 import { cleanSpeciesCutoffs } from '../utils/minScore'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
+import { api, ApiError } from '../api'
 import DirectoryPicker from '../components/DirectoryPicker'
 import MultiClassifierForm, { type McParams } from '../components/MultiClassifierForm'
 import OccasionLength from '../components/OccasionLength'
@@ -72,7 +72,8 @@ export default function SetupPage({ onSetup, ready }: Props) {
   const [selectedSpecies, setSelectedSpecies] = useState<Set<string>>(new Set())
   const [dataRange, setDataRange] = useState<{ min: string; max: string } | null>(null)
   const [sourceType, setSourceType] = useState<'local' | 'trapper' | null>(null)
-  const [trapperForm, setTrapperForm] = useState({ url: '', user: '', password: '', researchProject: '', classificationProject: '' })
+  const [trapperForm, setTrapperForm] = useState({ url: '', user: '', password: '', verifySsl: true, researchProject: '', classificationProject: '' })
+  const trapperAttempt = useRef(0)
   const [trapperConn, setTrapperConn] = useState<{ status: 'idle' | 'testing' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' })
   const [trapperResearchProjects, setTrapperResearchProjects] = useState<{ pk: number; name: string; acronym: string }[]>([])
   const [trapperClassificationProjects, setTrapperClassificationProjects] = useState<{ pk: number; name: string; is_active: boolean }[]>([])
@@ -423,22 +424,27 @@ export default function SetupPage({ onSetup, ready }: Props) {
   }
 
   async function handleTestConn() {
-    const { url, user, password } = trapperForm
+    const { url, user, password, verifySsl } = trapperForm
+    const attempt = ++trapperAttempt.current            // a change of the form meanwhile makes this answer stale
     setTrapperConn({ status: 'testing', message: '' })
     setTrapperResearchProjects([])
     setTrapperForm(f => ({ ...f, researchProject: '', classificationProject: '' }))
     try {
-      const res = await api.trapperLogin(url, user, password)
+      const res = await api.trapperLogin(url, user, password, verifySsl)
       const { results } = await api.trapperResearchProjects()
+      if (attempt !== trapperAttempt.current) return
       setTrapperResearchProjects(results)
       setTrapperConn({
         status: 'ok',
         message: t('setup.trapper_conn_ok_detail', { count: res.research_projects_count }),
       })
     } catch (e) {
+      if (attempt !== trapperAttempt.current) return
       setTrapperConn({
         status: 'error',
-        message: e instanceof Error ? e.message : t('setup.trapper_conn_error_generic'),
+        message: e instanceof ApiError && e.code === 'ssl_certificate'
+          ? t('setup.trapper_ssl_error')
+          : e instanceof Error ? e.message : t('setup.trapper_conn_error_generic'),
       })
     }
   }
@@ -703,17 +709,20 @@ export default function SetupPage({ onSetup, ready }: Props) {
       {/* ── Step 0b: Trapper form ── */}
       {step === 0 && sourceType === 'trapper' && (() => {
         const tf = trapperForm
-        const setTF = (k: keyof typeof tf, v: string) => {
+        const setTF = (k: keyof typeof tf, v: string | boolean) => {
           setTrapperForm(f => ({ ...f, [k]: v }))
-          if (k === 'url' || k === 'user' || k === 'password') {
+          if (k === 'url' || k === 'user' || k === 'password' || k === 'verifySsl') {
+            trapperAttempt.current++                    // a test in progress no longer counts
             setTrapperConn({ status: 'idle', message: '' })
             setTrapperResearchProjects([])
             setTrapperClassificationProjects([])
+            setTrapperForm(f => ({ ...f, [k]: v, researchProject: '', classificationProject: '' }))
           }
         }
         const hasProject = tf.researchProject !== ''
         const canTest = tf.url !== '' && tf.user !== '' && tf.password !== ''
         const isTesting = trapperConn.status === 'testing'
+        const canGenerate = trapperConn.status === 'ok' && tf.classificationProject !== ''
         return (
           <div>
             {/* Connection */}
@@ -755,6 +764,34 @@ export default function SetupPage({ onSetup, ready }: Props) {
                   autoComplete="current-password"
                 />
               </div>
+            </div>
+
+            <div className="mb-4">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!tf.verifySsl}
+                onClick={() => setTF('verifySsl', !tf.verifySsl)}
+                className="flex items-start gap-3 w-full text-left group"
+              >
+                <span
+                  className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
+                    !tf.verifySsl ? 'bg-blue-600' : 'bg-zinc-600'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                      !tf.verifySsl ? 'translate-x-4' : 'translate-x-0'
+                    }`}
+                  />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+                    {t('setup.trapper_self_signed')}
+                  </span>
+                  <span className={hintClass}>{t('setup.trapper_self_signed_hint')}</span>
+                </span>
+              </button>
             </div>
 
             <div className="mb-6">
@@ -852,11 +889,11 @@ export default function SetupPage({ onSetup, ready }: Props) {
             <div className="flex flex-col items-end gap-2">
               <button
                 type="button"
-                disabled={!tf.classificationProject || generating}
+                disabled={!canGenerate || generating}
                 onClick={handleGenerate}
                 className={[
                   'px-5 py-2 text-sm rounded bg-emerald-600 text-white flex items-center gap-2 transition-opacity',
-                  !tf.classificationProject || generating
+                  !canGenerate || generating
                     ? 'opacity-40 cursor-not-allowed'
                     : 'hover:bg-emerald-700 cursor-pointer',
                 ].join(' ')}

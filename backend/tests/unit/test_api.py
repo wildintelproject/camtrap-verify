@@ -2766,3 +2766,42 @@ def test_a_cell_confirmed_in_the_pending_review_reaches_the_verified_camtrapdp(c
     row = obs[obs["observationID"] == rep].iloc[0]
     assert row["classificationMethod"] == "human"                              # the expert's verdict is in the export
     assert row["observationTags"].split("|").count("camtrapverify:confirmed") == 1
+
+
+# ─── Trapper login: the certificate option reaches the gateway ────────────────
+
+def _login_with(client, body):
+    from unittest.mock import AsyncMock, patch
+    from camtrap_verify.modules.trapper.application.use_cases import TrapperUseCases
+    with patch.object(TrapperUseCases, "login", new=AsyncMock(return_value={"ok": True, "base_url": "https://t.example",
+                                                                         "research_projects_count": 1})) as login:
+        response = client.post("/api/trapper/login", json=body)
+    return response, login
+
+
+def test_trapper_login_verifies_the_certificate_unless_told_otherwise(client):
+    response, login = _login_with(client, {"url": "https://t.example", "username": "u", "password": "p"})
+    assert response.status_code == 200
+    assert login.call_args.args == ("https://t.example", "u", "p", True)
+
+
+def test_trapper_login_passes_on_that_the_certificate_is_self_signed(client):
+    response, login = _login_with(client, {"url": "https://t.example", "username": "u", "password": "p",
+                                           "verify_ssl": False})
+    assert response.status_code == 200
+    assert login.call_args.args == ("https://t.example", "u", "p", False)
+
+
+def test_trapper_login_answers_an_unverifiable_certificate_with_a_502_and_its_code(client):
+    import httpx, ssl
+    from unittest.mock import MagicMock, patch
+    inner = ssl.SSLCertVerificationError("[SSL: CERTIFICATE_VERIFY_FAILED] self-signed certificate")
+    outer = httpx.ConnectError(str(inner))
+    outer.__cause__ = inner
+    fake = MagicMock()
+    fake.research_projects.get.side_effect = outer
+    with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake):
+        response = client.post("/api/trapper/login", json={"url": "https://t.example", "username": "u",
+                                                           "password": "p"})
+    assert response.status_code == 502
+    assert response.json()["code"] == "ssl_certificate" and "autofirmado" in response.json()["detail"]

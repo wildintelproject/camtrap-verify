@@ -33,7 +33,8 @@ def _static_dir() -> Path | None:
 
 
 async def _app_error(_request: Request, exc: AppError) -> JSONResponse:
-    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    body = {"detail": exc.detail, **({"code": exc.code} if exc.code else {})}
+    return JSONResponse(body, status_code=exc.status_code)
 
 
 def create_app(container: Container) -> FastAPI:
