@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ACCESS_REFUSED, api, ApiError } from './api'
+import { ACCESS_REFUSED, api, ApiError, reportAccessRefused } from './api'
 
 function mockFetchOnce(response: Partial<Response> & { json?: () => unknown }) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -110,6 +110,19 @@ describe('a request the API refuses because the app did not open the page (#156)
     expect(told).not.toHaveBeenCalled()
     mockFetchOnce({ ok: false, status: 401, text: async () => JSON.stringify({ detail: 'not opened', code: 'access_refused' }) })
     await api.trapperLogin('https://t', 'u', 'p').catch(() => {})
+    window.removeEventListener(ACCESS_REFUSED, told)
+    expect(told).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('reportAccessRefused, for the fetches that do not go through req (#156)', () => {
+  it('tells the app only when the body says the page was not opened by it', () => {
+    const told = vi.fn()
+    window.addEventListener(ACCESS_REFUSED, told)
+    reportAccessRefused('not json')
+    reportAccessRefused(JSON.stringify({ detail: 'wrong credentials' }))
+    expect(told).not.toHaveBeenCalled()
+    reportAccessRefused(JSON.stringify({ detail: 'x', code: 'access_refused' }))
     window.removeEventListener(ACCESS_REFUSED, told)
     expect(told).toHaveBeenCalledTimes(1)
   })

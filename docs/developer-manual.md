@@ -151,7 +151,7 @@ uv run cli backend test integration
 uv run cli frontend lint          # oxlint
 ```
 
-**Who may use the API** (`web/access.py`, #156). The server listens on `127.0.0.1` only, and answers only requests whose `Host` is a name of this computer (`CAMTRAP_ALLOWED_HOSTS`, whatever the port): what stops a page of another site made to resolve to `127.0.0.1` (DNS rebinding). The packaged app (`web/app_entry.py`) also makes a token each time it starts and opens the browser at `/?token=…`: that first load gets an `HttpOnly`, `SameSite=Strict` cookie and goes on to the address without it, and from then on every `/api/…` but `/api/health` asks for the cookie (401 with the code `access_refused` without it; the page then says it was not opened by the app). A cookie, not a header: the images and the downloads are links the page does not fetch itself. `uv run cli backend serve dev` starts the server with no token, and the Vite proxy says `Host: localhost:8765`, so neither needs anything; the tests add `testserver`, TestClient's name (`backend/tests/conftest.py`).
+**Who may use the API** (`web/access.py`, #156). The server listens on `127.0.0.1` only, and answers only requests whose `Host` is a name of this computer (`CAMTRAP_ALLOWED_HOSTS`, whatever the port): what stops a page of another site made to resolve to `127.0.0.1` (DNS rebinding). The packaged app (`web/app_entry.py`) also makes a token each time it starts and opens the browser at `/?token=…`: that first load gets an `HttpOnly`, `SameSite=Strict` cookie and goes on to the address without it, and from then on every `/api/…` but `/api/health` asks for the cookie (401 with the code `access_refused` without it; the page then says it was not opened by the app). A cookie, not a header: the images and the downloads are links the page does not fetch itself. `uv run cli backend serve dev|prod|debug` start the server with no token (only the packaged app makes one), and the Vite proxy says `Host: localhost:8765`, so neither needs anything; the tests add `testserver`, TestClient's name (`backend/tests/conftest.py`).
 
 ---
 
@@ -305,7 +305,7 @@ The backend is organised in modules with ports and adapters, like wildintel-uplo
 | `entrypoints/api/` | The routers. Each asks for a contract (`FromDishka[…]`). |
 | `entrypoints/wiring/` | The only place that chooses each adapter. |
 | `shared/` | Errors, the `Tables` port of the session's CSV files, settings. |
-| `web/` | The FastAPI app (`main.py`) and the entry point of the packaged binary. |
+| `web/` | The FastAPI app (`main.py`), who may use it (`access.py`) and the entry point of the packaged binary. |
 
 A layer only looks inwards, and a module uses another only through its domain.
 `backend/tests/unit/test_architecture.py` checks it, including which modules each one may use.

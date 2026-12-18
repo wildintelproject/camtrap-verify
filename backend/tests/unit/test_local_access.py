@@ -115,6 +115,75 @@ def test_the_log_does_not_write_the_token():
     assert "abc" not in record.getMessage() and "token=…&x=1" in record.getMessage()
 
 
+def test_a_token_or_a_cookie_with_other_characters_is_refused_not_an_error():
+    import asyncio
+    client = _client(TOKEN)
+    assert "set-cookie" not in client.get("/?token=%C3%B1", follow_redirects=False).headers
+    sent = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {"type": "http", "method": "GET", "path": "/api/fs/browse", "raw_path": b"/api/fs/browse", "query_string": b"",
+             "headers": [(b"host", b"127.0.0.1:8765"), (b"cookie", cookie_name(8765).encode() + b"=\xf1")],
+             "server": ("127.0.0.1", 8765), "scheme": "http"}
+    asyncio.run(_app(TOKEN)(scope, receive, send))
+    assert sent[0]["status"] == 401
+
+
+def test_the_description_of_the_api_asks_for_the_cookie_too():
+    from camtrap_verify.web.main import app
+    access.use_token(TOKEN)
+    try:
+        client = TestClient(app, base_url="http://127.0.0.1:8765")
+        assert client.get("/openapi.json").status_code == 401
+        client.get(f"/?token={TOKEN}", follow_redirects=False)
+        assert client.get("/openapi.json").status_code == 200
+    finally:
+        access.use_token(None)
+
+
+def test_a_websocket_asks_for_the_cookie_and_the_host_like_anything_else():
+    from starlette.websockets import WebSocketDisconnect
+    app = _app(TOKEN)
+
+    @app.websocket("/ws")
+    async def ws(websocket) -> None:
+        await websocket.accept()
+        await websocket.send_json({"ws": "data"})
+        await websocket.close()
+
+    client = TestClient(app, base_url="http://127.0.0.1:8765")
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/ws"):
+            pass
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/ws", headers={"host": "evil.example", "cookie": f"{cookie_name(8765)}={TOKEN}"}):
+            pass
+
+
+def test_the_allowed_hosts_may_be_written_with_a_port():
+    app = _app(None)
+    app.user_middleware.clear()
+    app.middleware_stack = None
+    app.add_middleware(LocalAccess, allowed_hosts=["127.0.0.1:8765", "LocalHost"], token=lambda: None)
+    client = TestClient(app, base_url="http://127.0.0.1:8765")
+    assert client.get("/api/health").status_code == 200
+
+
+def test_the_packaged_defaults_do_not_include_the_name_of_the_test_client():
+    from camtrap_verify.shared.infrastructure.settings import Settings
+    assert "testserver" not in Settings.model_fields["allowed_hosts"].default
+
+
+def test_the_redirect_keeps_the_path_it_was_asked():
+    answer = _client(TOKEN).get("/a%3Fb?token=the-token", follow_redirects=False)
+    assert answer.headers["location"] == "/a%3Fb"
+
+
 def test_the_examples_hold():
     result = doctest.testmod(access)
     assert result.attempted > 0 and result.failed == 0

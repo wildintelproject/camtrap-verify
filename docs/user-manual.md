@@ -145,7 +145,7 @@ The build targets Intel (x86_64) and runs on Apple Silicon Macs via Rosetta 2.
 
 ## 3. Getting Started
 
-Start CamTrap Verify: it starts a small server on your computer and opens the application in your default browser (`http://127.0.0.1:8765`, or the next free port). Only the browser it opens can use it: the address it opens carries a key, used once, that no other page or program of your computer has. If the browser does not open, open the whole address the window that started the application prints (`… — ábrelo en http://127.0.0.1:8765/?token=…`), with its key.
+Start CamTrap Verify: it starts a small server on your computer and opens the application in your default browser (`http://127.0.0.1:8765`, or the next free port). Only the browser it opens can use it: the address it opens carries a key that no other page or program of your computer has. If the browser does not open, open the whole address the window that started the application prints (`… — ábrelo en http://127.0.0.1:8765/?token=…`), with its key.
 
 If the page says **"This page was not opened by the app"**, it was opened without that key (from a bookmark, or the application was started again since). Close it and start CamTrap Verify again, or open the address its window printed.
 

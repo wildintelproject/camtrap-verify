@@ -20,8 +20,8 @@ from camtrap_verify.entrypoints.api import (
 from camtrap_verify.entrypoints.wiring.container import app_container
 from camtrap_verify.modules.sessions.domain.ports import SessionService
 from camtrap_verify.shared.errors import AppError
-from camtrap_verify.web.access import LocalAccess
 from camtrap_verify.shared.infrastructure.settings import configure_logging, settings
+from camtrap_verify.web.access import LocalAccess
 
 _BACKEND_DIR = Path(__file__).resolve().parents[3]
 

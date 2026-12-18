@@ -3,6 +3,13 @@ import type { CrossSpecies, McClassifier, McJob, McLabels, McRunRequest, Detecti
 /** Told on window when the API refuses the page because the app did not open it (#156): App says so above everything. */
 export const ACCESS_REFUSED = 'camtrap-access-refused'
 
+/** Tells the app when a refusal read by hand (a fetch that does not go through ``req``) says the page was not opened by it. */
+export function reportAccessRefused(body: string): void {
+  try {
+    if (JSON.parse(body).code === 'access_refused') window.dispatchEvent(new Event(ACCESS_REFUSED))
+  } catch { /* not JSON */ }
+}
+
 /** An error answered by the backend: ``status`` is its HTTP status, ``message`` what it said and ``code``, when
  *  it has one, which case it is (``ssl_certificate``: the certificate of a Trapper server cannot be verified). */
 export class ApiError extends Error {

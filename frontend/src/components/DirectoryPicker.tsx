@@ -1,4 +1,5 @@
 import { pathCrumbs } from '../utils/breadcrumbs'
+import { reportAccessRefused } from '../api'
 import { useEffect, useRef, useState } from 'react'
 
 interface DirEntry { name: string; path: string }
@@ -40,6 +41,7 @@ export default function DirectoryPicker({ onSelect, onClose, initialPath, showFi
       const r = await fetch(url)
       const text = await r.text()
       if (!r.ok) {
+        reportAccessRefused(text)
         let detail = r.statusText
         try { detail = JSON.parse(text).detail ?? r.statusText } catch { /* */ }
         throw new Error(`HTTP ${r.status} — ${detail}\n(URL: ${url})`)
