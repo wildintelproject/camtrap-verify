@@ -1704,14 +1704,34 @@ export interface components {
         };
         /** PreferencesAnswer */
         PreferencesAnswer: {
+            /** Classified By */
+            classified_by: string;
             /** Data Dir */
             data_dir: string;
             /** Expert */
             expert: boolean;
+            /** Extended Confirmation */
+            extended_confirmation: boolean;
+            /** Gap Seconds */
+            gap_seconds: number;
+            /** Include Burst Context */
+            include_burst_context: boolean;
             /** Log Level */
             log_level: string;
+            /** Min Score */
+            min_score: number;
+            /** Occasion Days */
+            occasion_days: number;
+            /** Occasion Hours */
+            occasion_hours: number;
             /** Output Dir */
             output_dir: string;
+            /** Record Rejection Species */
+            record_rejection_species: boolean;
+            /** Review Idle Seconds */
+            review_idle_seconds: number;
+            /** Review Order */
+            review_order: string;
             /** Show Welcome */
             show_welcome: boolean;
             /** Trapper Url */
@@ -1728,14 +1748,34 @@ export interface components {
          * @description Only what is sent changes.
          */
         PreferencesRequest: {
+            /** Classified By */
+            classified_by?: string | null;
             /** Data Dir */
             data_dir?: string | null;
             /** Expert */
             expert?: boolean | null;
+            /** Extended Confirmation */
+            extended_confirmation?: boolean | null;
+            /** Gap Seconds */
+            gap_seconds?: number | null;
+            /** Include Burst Context */
+            include_burst_context?: boolean | null;
             /** Log Level */
             log_level?: string | null;
+            /** Min Score */
+            min_score?: number | null;
+            /** Occasion Days */
+            occasion_days?: number | null;
+            /** Occasion Hours */
+            occasion_hours?: number | null;
             /** Output Dir */
             output_dir?: string | null;
+            /** Record Rejection Species */
+            record_rejection_species?: boolean | null;
+            /** Review Idle Seconds */
+            review_idle_seconds?: number | null;
+            /** Review Order */
+            review_order?: string | null;
             /** Show Welcome */
             show_welcome?: boolean | null;
             /** Trapper Url */

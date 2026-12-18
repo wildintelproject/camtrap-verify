@@ -770,6 +770,20 @@
     "config_cancel": "Abbrechen",
     "config_load_error": "Die Konfigurationen konnten nicht geladen werden.",
     "config_create_error": "Die Konfiguration konnte nicht erstellt werden.",
-    "config_switch_error": "Die Konfiguration konnte nicht gewechselt werden."
+    "config_switch_error": "Die Konfiguration konnte nicht gewechselt werden.",
+    "section_defaults": "Standardwerte",
+    "defaults_intro": "Die Werte, mit denen eine neue Sitzung im Assistenten beginnt. Sie lassen sich pro Sitzung ändern. Haben Sie schon eine Sitzung, beginnt der Assistent stattdessen mit den Parametern der letzten, damit sich eine Analyse wiederholen lässt.",
+    "defaults_sampling": "Stichprobe",
+    "defaults_sampling_desc": "Wie Bilder zu Erfassungszeiträumen gruppiert und in Detektionsereignisse aufgeteilt werden.",
+    "defaults_review": "Überprüfung",
+    "defaults_review_desc": "Was angezeigt wird und in welcher Reihenfolge, während Sie die Detektionsereignisse prüfen.",
+    "defaults_confirmation": "Bestätigung",
+    "defaults_confirmation_desc": "Was geschrieben wird, wenn Sie ein Detektionsereignis bestätigen oder ablehnen.",
+    "defaults_range": "Zwischen {{min}} und {{max}}.",
+    "defaults_fix": "Korrigieren Sie zuerst die rot markierten Werte.",
+    "order_score": "Nach Wert",
+    "order_score_hint": "Der sicherste zuerst: am wenigsten Fotos zu prüfen.",
+    "order_time": "Nach Zeit",
+    "order_time_hint": "Der früheste zuerst: für Time-to-Detection-Analysen."
   }
 }

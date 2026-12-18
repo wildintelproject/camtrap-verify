@@ -16,6 +16,8 @@ import SettingsPage from './SettingsPage'
 
 const prefs = {
   show_welcome: true, expert: true, data_dir: '', output_dir: '', log_level: 'INFO', trapper_url: '', trapper_user: '', trapper_verify_ssl: true,
+  occasion_days: 5, occasion_hours: 0, gap_seconds: 60, min_score: 0.5, review_order: 'score', include_burst_context: false,
+  review_idle_seconds: 120, classified_by: 'expert_review', extended_confirmation: false, record_rejection_species: false,
 }
 const configs = [
   { id: 'default', name: 'default', path: '/app/preferences.json', active: true },
@@ -217,6 +219,69 @@ describe('the sources', () => {
     const tabs = await openSources()
     expect(within(within(tabs).getByRole('tab', { name: /Trapper/ })).getByTitle('Set up')).toBeInTheDocument()
     expect(within(within(tabs).getByRole('tab', { name: /Local folder/ })).getByTitle('Not set up')).toBeInTheDocument()
+  })
+})
+
+describe('the defaults', () => {
+  async function openDefaults() {
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Defaults' }))
+  }
+
+  it('groups the parameters in Sampling, Review and Confirmation, and is there in Normal mode too', async () => {
+    api.getPreferences.mockResolvedValue({ ...prefs, expert: false })
+    await openDefaults()
+    const sampling = screen.getByRole('region', { name: 'Sampling' })
+    expect(within(sampling).getByRole('spinbutton', { name: 'Gap between detection events (seconds)' })).toHaveValue(60)
+    expect(within(sampling).getByRole('spinbutton', { name: /Duration of each sampling occasion/ })).toHaveValue(5)
+    const review = screen.getByRole('region', { name: 'Review' })
+    expect(within(review).getByRole('spinbutton', { name: 'Minimum detection confidence' })).toHaveValue(0.5)
+    expect(within(review).getByRole('radiogroup', { name: 'Order of the detection events' })).toBeInTheDocument()
+    expect(within(review).getByRole('checkbox', { name: 'Show all event frames' })).not.toBeChecked()
+    expect(within(review).getByRole('spinbutton', { name: /Idle threshold/ })).toHaveValue(120)
+    const confirmation = screen.getByRole('region', { name: 'Confirmation' })
+    expect(within(confirmation).getByRole('textbox', { name: 'Classified by' })).toHaveValue('expert_review')
+    expect(within(confirmation).getByRole('checkbox', { name: 'Extended confirmation' })).not.toBeChecked()
+    expect(within(confirmation).getByRole('checkbox', { name: /Record the actual species/ })).not.toBeChecked()
+  })
+
+  it('saves only what changed', async () => {
+    await openDefaults()
+    const gap = screen.getByRole('spinbutton', { name: 'Gap between detection events (seconds)' })
+    await userEvent.clear(gap)
+    await userEvent.type(gap, '30')
+    await userEvent.click(screen.getByRole('radio', { name: /By time/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Extended confirmation' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.savePreferences).toHaveBeenCalledWith({ gap_seconds: 30, review_order: 'time', extended_confirmation: true }))
+  })
+
+  it('counts the length of the occasion in hours when the unit is hours', async () => {
+    await openDefaults()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Unit|unit/ }), 'hours')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.savePreferences).toHaveBeenCalledWith({ occasion_hours: 1 }))
+  })
+
+  it('marks a number out of its limits and cannot be saved until it is fixed', async () => {
+    await openDefaults()
+    const score = screen.getByRole('spinbutton', { name: 'Minimum detection confidence' })
+    await userEvent.clear(score)
+    await userEvent.type(score, '3')
+    expect(score).toHaveAttribute('aria-invalid', 'true')
+    expect(await screen.findByText('Between 0 and 1.')).toBeInTheDocument()
+    expect(screen.getByText('Fix the values marked in red first.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await userEvent.clear(score)
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()          // an empty box is no number
+    await userEvent.type(score, '0.8')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+
+  it('cannot be saved with nothing in Classified by', async () => {
+    await openDefaults()
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Classified by' }))
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 })
 

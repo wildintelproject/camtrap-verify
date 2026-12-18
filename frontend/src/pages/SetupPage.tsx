@@ -12,6 +12,7 @@ import { occasionDuration } from '../utils/occasionDuration'
 import { wholeNumber } from '../utils/integer'
 import CsvImportForm from '../components/CsvImportForm'
 import type { WorkflowConfig } from '../types'
+import { startingValues } from '../utils/startingValues'
 
 interface Props { onSetup: () => void }
 
@@ -109,14 +110,18 @@ export default function SetupPage({ onSetup }: Props) {
     }).catch(() => {})
   }, [])
 
+  // It starts from the session left, if there is one (to repeat an analysis); else from the parameters of the settings.
   useEffect(() => {
-    api.getState().then((s) => {
-      if (s.config) {
-        setForm({ ...s.config, session_name: '' })      // a new session must not inherit the old name
-        setSelectedSpecies(new Set(s.config.target_species))
-        setAvailableSpecies(s.config.target_species)
+    void Promise.allSettled([api.getState(), api.getPreferences()]).then(([state, preferences]) => {
+      const config = state.status === 'fulfilled' ? state.value?.config : null
+      if (config) {
+        setForm({ ...config, session_name: '' })      // a new session must not inherit the old name
+        setSelectedSpecies(new Set(config.target_species))
+        setAvailableSpecies(config.target_species)
+      } else if (preferences.status === 'fulfilled' && preferences.value) {
+        setForm((f) => ({ ...f, ...startingValues(preferences.value) }))
       }
-    }).catch(() => {})
+    })
   }, [])
 
   useEffect(() => {

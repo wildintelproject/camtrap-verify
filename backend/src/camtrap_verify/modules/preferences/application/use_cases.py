@@ -15,10 +15,45 @@ DEFAULTS = {
     "trapper_user": "",            # the password is never kept
     "trapper_verify_ssl": True,
     "log_level": "INFO",           # what the activity log writes down
+    # The starting values of the parameters of a new session, as the setup asks them (the names of a session's config)
+    "occasion_days": 5,
+    "occasion_hours": 0,           # 0: the length is in days
+    "gap_seconds": 60,
+    "min_score": 0.5,
+    "review_order": "score",
+    "include_burst_context": False,
+    "review_idle_seconds": 120,
+    "classified_by": "expert_review",
+    "extended_confirmation": False,
+    "record_rejection_species": False,
 }
 # the values a preference may take, when not any of its kind
 CONFIG_ID = re.compile(r"[a-z0-9][a-z0-9_.-]{0,39}")
-CHOICES = {"log_level": ("ERROR", "WARNING", "INFO", "DEBUG")}
+CHOICES = {"log_level": ("ERROR", "WARNING", "INFO", "DEBUG"), "review_order": ("score", "time")}
+# the limits of the numbers (both included); the same the setup keeps to
+RANGES = {
+    "occasion_days": (1, 365), "occasion_hours": (0, 720), "gap_seconds": (1, 86400),
+    "min_score": (0.0, 1.0), "review_idle_seconds": (10, 3600),
+}
+MAX_TEXT = 120
+
+
+def _kind_fits(key: str, value: object) -> bool:
+    """Of the kind of the default: a number is not a bool (``True`` is an ``int`` in Python), and a float may be given whole."""
+    kind = type(DEFAULTS[key])
+    return type(value) in (int, float) if kind is float else type(value) is kind
+
+
+def _valid(key: str, value: object) -> bool:
+    if not _kind_fits(key, value):
+        return False
+    if key in CHOICES and value not in CHOICES[key]:
+        return False
+    if key in RANGES and not RANGES[key][0] <= value <= RANGES[key][1]:  # type: ignore[operator]
+        return False
+    if key == "classified_by":
+        return 0 < len(value.strip()) <= MAX_TEXT  # type: ignore[union-attr]
+    return True
 
 
 class PreferencesUseCases(PreferencesService):
@@ -27,18 +62,28 @@ class PreferencesUseCases(PreferencesService):
 
     def get(self) -> dict:
         saved = self._store.read()
-        return {key: saved[key] if isinstance(saved.get(key), type(default)) and saved[key] in CHOICES.get(key, (saved[key],))
-                else default for key, default in DEFAULTS.items()}
+        return {key: self._clean(key, saved[key]) if key in saved and _valid(key, saved[key]) else default
+                for key, default in DEFAULTS.items()}
+
+    @staticmethod
+    def _clean(key: str, value):
+        if isinstance(DEFAULTS[key], float):
+            return float(value)
+        return value.strip() if isinstance(value, str) else value
 
     def update(self, changes: dict) -> dict:
         for key, value in changes.items():
             if key not in DEFAULTS:
                 raise AppError(422, f"Unknown preference: {key}")
-            if not isinstance(value, type(DEFAULTS[key])):
+            if not _kind_fits(key, value):
                 raise AppError(422, f"The preference {key} must be a {type(DEFAULTS[key]).__name__}")
             if key in CHOICES and value not in CHOICES[key]:
                 raise AppError(422, f"The preference {key} must be one of {', '.join(CHOICES[key])}")
-        preferences = {**self.get(), **{k: v.strip() if isinstance(v, str) else v for k, v in changes.items()}}
+            if key in RANGES and not RANGES[key][0] <= value <= RANGES[key][1]:
+                raise AppError(422, f"The preference {key} must be between {RANGES[key][0]} and {RANGES[key][1]}")
+            if key == "classified_by" and not 0 < len(value.strip()) <= MAX_TEXT:
+                raise AppError(422, f"The preference {key} must have 1 to {MAX_TEXT} characters")
+        preferences = {**self.get(), **{k: self._clean(k, v) for k, v in changes.items()}}
         self._store.write(preferences)
         return preferences
 

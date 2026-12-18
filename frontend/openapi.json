@@ -1622,6 +1622,10 @@
       "PreferencesAnswer": {
         "additionalProperties": true,
         "properties": {
+          "classified_by": {
+            "title": "Classified By",
+            "type": "string"
+          },
           "data_dir": {
             "title": "Data Dir",
             "type": "string"
@@ -1630,12 +1634,48 @@
             "title": "Expert",
             "type": "boolean"
           },
+          "extended_confirmation": {
+            "title": "Extended Confirmation",
+            "type": "boolean"
+          },
+          "gap_seconds": {
+            "title": "Gap Seconds",
+            "type": "integer"
+          },
+          "include_burst_context": {
+            "title": "Include Burst Context",
+            "type": "boolean"
+          },
           "log_level": {
             "title": "Log Level",
             "type": "string"
           },
+          "min_score": {
+            "title": "Min Score",
+            "type": "number"
+          },
+          "occasion_days": {
+            "title": "Occasion Days",
+            "type": "integer"
+          },
+          "occasion_hours": {
+            "title": "Occasion Hours",
+            "type": "integer"
+          },
           "output_dir": {
             "title": "Output Dir",
+            "type": "string"
+          },
+          "record_rejection_species": {
+            "title": "Record Rejection Species",
+            "type": "boolean"
+          },
+          "review_idle_seconds": {
+            "title": "Review Idle Seconds",
+            "type": "integer"
+          },
+          "review_order": {
+            "title": "Review Order",
             "type": "string"
           },
           "show_welcome": {
@@ -1663,7 +1703,17 @@
           "trapper_url",
           "trapper_user",
           "trapper_verify_ssl",
-          "log_level"
+          "log_level",
+          "occasion_days",
+          "occasion_hours",
+          "gap_seconds",
+          "min_score",
+          "review_order",
+          "include_burst_context",
+          "review_idle_seconds",
+          "classified_by",
+          "extended_confirmation",
+          "record_rejection_species"
         ],
         "title": "PreferencesAnswer",
         "type": "object"
@@ -1671,6 +1721,17 @@
       "PreferencesRequest": {
         "description": "Only what is sent changes.",
         "properties": {
+          "classified_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classified By"
+          },
           "data_dir": {
             "anyOf": [
               {
@@ -1693,6 +1754,39 @@
             ],
             "title": "Expert"
           },
+          "extended_confirmation": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extended Confirmation"
+          },
+          "gap_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Seconds"
+          },
+          "include_burst_context": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include Burst Context"
+          },
           "log_level": {
             "anyOf": [
               {
@@ -1704,6 +1798,39 @@
             ],
             "title": "Log Level"
           },
+          "min_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Score"
+          },
+          "occasion_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occasion Days"
+          },
+          "occasion_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occasion Hours"
+          },
           "output_dir": {
             "anyOf": [
               {
@@ -1714,6 +1841,39 @@
               }
             ],
             "title": "Output Dir"
+          },
+          "record_rejection_species": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Rejection Species"
+          },
+          "review_idle_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Idle Seconds"
+          },
+          "review_order": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Order"
           },
           "show_welcome": {
             "anyOf": [

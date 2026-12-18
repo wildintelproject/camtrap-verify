@@ -7,6 +7,12 @@ from camtrap_verify.modules.preferences.infrastructure.file import PreferencesFi
 from camtrap_verify.shared.infrastructure.settings import settings
 
 
+# the starting values of the parameters of a new session
+PARAMETERS = {"occasion_days": 5, "occasion_hours": 0, "gap_seconds": 60, "min_score": 0.5, "review_order": "score",
+              "include_burst_context": False, "review_idle_seconds": 120, "classified_by": "expert_review",
+              "extended_confirmation": False, "record_rejection_species": False}
+
+
 @pytest.fixture
 def preferences(tmp_path):
     return PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"))
@@ -31,7 +37,8 @@ def test_a_file_that_cannot_be_read_means_the_defaults(preferences, tmp_path, co
 
 def test_each_preference_has_its_default_and_is_kept_apart(preferences):
     assert preferences.get() == {"show_welcome": True, "expert": False, "data_dir": "", "output_dir": "", "trapper_url": "", "trapper_user": "",
-                                 "trapper_verify_ssl": True, "log_level": "INFO"}
+                                 "trapper_verify_ssl": True, "log_level": "INFO",
+                                 **PARAMETERS}
     preferences.update({"trapper_url": " https://trapper.example ", "trapper_verify_ssl": False})
     assert preferences.get()["trapper_url"] == "https://trapper.example"      # trimmed
     assert preferences.get()["trapper_verify_ssl"] is False
@@ -171,3 +178,44 @@ def test_the_routes_of_the_configs(tmp_path, monkeypatch):
     assert downloaded.status_code == 200 and "lab-user" in downloaded.text
     assert "attachment" in downloaded.headers["content-disposition"]
     assert client.get("/api/preferences/configs/nope/download").status_code == 404
+
+
+# ── The parameters a new session starts from ─────────────────────────────
+
+def test_the_parameters_are_kept_and_the_others_stay(preferences):
+    answer = preferences.update({"occasion_days": 7, "min_score": 1, "review_order": "time", "classified_by": "  me "})
+    assert answer["occasion_days"] == 7 and answer["review_order"] == "time" and answer["classified_by"] == "me"
+    assert answer["min_score"] == 1.0 and isinstance(answer["min_score"], float)    # a whole number is a float here
+    assert answer["gap_seconds"] == 60
+
+
+@pytest.mark.parametrize("changes", [
+    {"occasion_days": 0}, {"occasion_days": 366}, {"occasion_days": True}, {"occasion_days": 2.5}, {"occasion_hours": -1},
+    {"gap_seconds": 0}, {"min_score": 1.01}, {"min_score": -0.1}, {"min_score": True}, {"min_score": "0.5"},
+    {"review_order": "random"}, {"review_idle_seconds": 9}, {"classified_by": "   "}, {"classified_by": "x" * 121},
+    {"include_burst_context": 1}, {"extended_confirmation": "yes"},
+])
+def test_a_parameter_out_of_its_limits_or_kind_is_refused_and_nothing_changes(preferences, changes):
+    from camtrap_verify.shared.errors import AppError
+    with pytest.raises(AppError) as caught:
+        preferences.update({"gap_seconds": 90, **changes})
+    assert caught.value.status_code == 422
+    assert preferences.get()["gap_seconds"] == 60                         # not even the valid one of the same call
+
+
+def test_a_saved_parameter_that_is_not_valid_means_its_default(preferences, tmp_path):
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "preferences.json").write_text('{"gap_seconds": 0, "min_score": true, "review_order": "x", "occasion_days": 9}')
+    got = preferences.get()
+    assert (got["gap_seconds"], got["min_score"], got["review_order"], got["occasion_days"]) == (60, 0.5, "score", 9)
+
+
+def test_the_parameters_through_the_route(tmp_path, monkeypatch):
+    from camtrap_verify.web.main import app
+    monkeypatch.setattr(settings, "app_dir", tmp_path / "params")
+    client = TestClient(app)
+    answer = client.post("/api/preferences", json={"gap_seconds": 30, "include_burst_context": True}).json()
+    assert answer["gap_seconds"] == 30 and answer["include_burst_context"] is True
+    assert client.post("/api/preferences", json={"gap_seconds": 0}).status_code == 422
+    assert client.post("/api/preferences", json={"gap_seconds": True}).status_code == 422
+    assert client.get("/api/preferences").json()["gap_seconds"] == 30

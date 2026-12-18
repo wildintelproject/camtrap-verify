@@ -780,6 +780,20 @@
     "config_cancel": "Anuluj",
     "config_load_error": "Nie udało się wczytać konfiguracji.",
     "config_create_error": "Nie udało się utworzyć konfiguracji.",
-    "config_switch_error": "Nie udało się przełączyć konfiguracji."
+    "config_switch_error": "Nie udało się przełączyć konfiguracji.",
+    "section_defaults": "Domyślne",
+    "defaults_intro": "Wartości, od których zaczyna się nowa sesja w kreatorze. Można je zmienić w każdej sesji. Jeśli masz już sesję, kreator zaczyna od parametrów ostatniej, aby można było powtórzyć analizę.",
+    "defaults_sampling": "Próbkowanie",
+    "defaults_sampling_desc": "Jak obrazy są grupowane w okazje próbkowania i dzielone na zdarzenia detekcji.",
+    "defaults_review": "Przegląd",
+    "defaults_review_desc": "Co jest pokazywane i w jakiej kolejności podczas przeglądu zdarzeń detekcji.",
+    "defaults_confirmation": "Potwierdzenie",
+    "defaults_confirmation_desc": "Co jest zapisywane przy potwierdzeniu lub odrzuceniu zdarzenia detekcji.",
+    "defaults_range": "Od {{min}} do {{max}}.",
+    "defaults_fix": "Najpierw popraw wartości zaznaczone na czerwono.",
+    "order_score": "Według wyniku",
+    "order_score_hint": "Najpewniejsze najpierw: najmniej zdjęć do sprawdzenia.",
+    "order_time": "Według czasu",
+    "order_time_hint": "Najwcześniejsze najpierw: do analiz czasu do detekcji."
   }
 }

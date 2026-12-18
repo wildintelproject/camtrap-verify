@@ -770,6 +770,20 @@
     "config_cancel": "Cancelar",
     "config_load_error": "No se pudieron cargar las configs.",
     "config_create_error": "No se pudo crear la config.",
-    "config_switch_error": "No se pudo cambiar de config."
+    "config_switch_error": "No se pudo cambiar de config.",
+    "section_defaults": "Por defecto",
+    "defaults_intro": "Los valores con los que empieza una sesión nueva en el asistente. Puedes cambiarlos en cada sesión. Si ya tienes una sesión, el asistente parte de los parámetros de la última, para poder repetir un análisis.",
+    "defaults_sampling": "Muestreo",
+    "defaults_sampling_desc": "Cómo se agrupan las imágenes en ocasiones de muestreo y se dividen en eventos de detección.",
+    "defaults_review": "Revisión",
+    "defaults_review_desc": "Qué se muestra y en qué orden mientras revisas los eventos de detección.",
+    "defaults_confirmation": "Confirmación",
+    "defaults_confirmation_desc": "Qué se escribe al confirmar o rechazar un evento de detección.",
+    "defaults_range": "Entre {{min}} y {{max}}.",
+    "defaults_fix": "Corrige antes los valores marcados en rojo.",
+    "order_score": "Por puntuación",
+    "order_score_hint": "Primero el más seguro: menos fotos que revisar.",
+    "order_time": "Por tiempo",
+    "order_time_hint": "Primero el más antiguo: para análisis de tiempo hasta la detección."
   }
 }

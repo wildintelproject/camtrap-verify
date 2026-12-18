@@ -28,6 +28,17 @@ export interface Preferences {
   trapper_user: string
   trapper_verify_ssl: boolean
   log_level: 'ERROR' | 'WARNING' | 'INFO' | 'DEBUG'
+  // the parameters a new session starts from (the names of a session's config)
+  occasion_days: number
+  occasion_hours: number
+  gap_seconds: number
+  min_score: number
+  review_order: 'score' | 'time'
+  include_burst_context: boolean
+  review_idle_seconds: number
+  classified_by: string
+  extended_confirmation: boolean
+  record_rejection_species: boolean
 }
 
 /** A saved set of all the preferences; the one ``active`` is what the app reads and saves. */

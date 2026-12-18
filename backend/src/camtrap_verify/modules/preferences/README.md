@@ -1,6 +1,6 @@
 # preferences
 
-What the user chose to keep between runs of the app (the settings page): whether the welcome page opens first, Normal or Expert mode, where the pickers of local data open, where new sessions are kept, the log level and the Trapper server, user and certificate option. The Trapper password is never kept.
+What the user chose to keep between runs of the app (the settings page): whether the welcome page opens first, Normal or Expert mode, where the pickers of local data open, where new sessions are kept, the log level, the starting values of the parameters of a new session and the Trapper server, user and certificate option. The Trapper password is never kept.
 
 There can be several **configs**, each a saved set of all the preferences, one of them in use (the others start from the defaults): the user switches between them in the settings.
 

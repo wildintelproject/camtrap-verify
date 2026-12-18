@@ -770,6 +770,20 @@
     "config_cancel": "Cancel",
     "config_load_error": "Could not load the configs.",
     "config_create_error": "Could not create the config.",
-    "config_switch_error": "Could not switch config."
+    "config_switch_error": "Could not switch config.",
+    "section_defaults": "Defaults",
+    "defaults_intro": "The values a new session starts from in the setup. You can still change them for each session. If you already have a session, the setup starts from the parameters of the last one instead, so you can repeat an analysis.",
+    "defaults_sampling": "Sampling",
+    "defaults_sampling_desc": "How images are grouped into sampling occasions and split into detection events.",
+    "defaults_review": "Review",
+    "defaults_review_desc": "What is shown and in which order while you review the detection events.",
+    "defaults_confirmation": "Confirmation",
+    "defaults_confirmation_desc": "What is written when you confirm or reject a detection event.",
+    "defaults_range": "Between {{min}} and {{max}}.",
+    "defaults_fix": "Fix the values marked in red first.",
+    "order_score": "By score",
+    "order_score_hint": "Most confident first: fewest photos to inspect.",
+    "order_time": "By time",
+    "order_time_hint": "Earliest first: for time-to-detection analyses."
   }
 }

@@ -198,6 +198,17 @@ The **⚙️** button of the header opens the **Settings**, kept on your compute
 
 A dot on a tab says the source is set up.
 
+**Defaults** — the values a new session starts from in the setup, in three groups. You can still change them for each session. If you already have a session, the setup starts from the parameters of the last one instead, so you can repeat an analysis.
+
+![Settings — Defaults](./img/screenshots/settings-defaults.png)
+*Settings, Defaults section.*
+
+- **Sampling** — the duration of each sampling occasion (in days or hours) and the gap between detection events.
+- **Review** — the minimum detection confidence, the order of the detection events, whether to show all event frames, and the idle threshold for the review time.
+- **Confirmation** — what *Classified by* says, whether the confirmation is extended and whether the actual species is recorded when rejecting.
+
+A number out of its limits is marked in red and the page cannot be saved until it is fixed.
+
 **Config** (Expert mode only) — a config is a saved set of all your settings. The one **in use** is what the application reads and saves. Keep several, for example one per Trapper server, and switch with **Use this one**; **New config** makes another from the default values, and each can be downloaded as a file. Switching takes effect straight away and drops what you had not saved. No password is kept in a config.
 
 ![Settings — Config](./img/screenshots/settings-config.png)

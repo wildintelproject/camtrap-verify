@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { api, type ConfigInfo, type LogInfo, type Preferences } from '../api'
 import DirectoryPicker from '../components/DirectoryPicker'
 import { DOCS_URL } from '../components/Navbar'
+import OccasionLength from '../components/OccasionLength'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 
 // The look of wildintel-zooniverse's and wildintel-uploader's settings: a side menu, a card for each group of
@@ -22,9 +23,18 @@ const SOURCES: { id: SourceId; used: (p: Preferences) => boolean }[] = [
   { id: 'agouti', used: () => false },
 ]
 
+/** The limits of the numbers a new session starts from (the backend keeps to the same). */
+const RANGES = {
+  occasion_days: [1, 365], occasion_hours: [0, 720], gap_seconds: [1, 86400], min_score: [0, 1], review_idle_seconds: [10, 3600],
+} as const
+const outOfRange = (key: keyof typeof RANGES, v: number) => !Number.isFinite(v) || v < RANGES[key][0] || v > RANGES[key][1]
+/** Whether the parameters of the draft can be saved. */
+const parametersValid = (p: Preferences) =>
+  (Object.keys(RANGES) as (keyof typeof RANGES)[]).every((k) => !outOfRange(k, p[k])) && p.classified_by.trim() !== ''
+
 const LEVELS = ['ERROR', 'WARNING', 'INFO', 'DEBUG'] as const
 
-type SectionId = 'general' | 'sources' | 'config'
+type SectionId = 'general' | 'sources' | 'defaults' | 'config'
 type SourceId = 'trapper' | 'local' | 'agouti'
 
 interface Props {
@@ -50,6 +60,7 @@ const GlobeIcon = () => (
     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
   </Icon>
 )
+const ChecklistIcon = () => <Icon><path d="m9 11 3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></Icon>
 const FileIcon = () => <Icon><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /></Icon>
 const DownloadIcon = () => <Icon><path d="M12 4v12M7 11l5 5 5-5M4 20h16" /></Icon>
 const BackIcon = () => <Icon><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></Icon>
@@ -57,6 +68,7 @@ const BackIcon = () => <Icon><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></I
 const SECTIONS: { id: SectionId; icon: () => ReactNode }[] = [
   { id: 'general', icon: SlidersIcon },
   { id: 'sources', icon: GlobeIcon },
+  { id: 'defaults', icon: ChecklistIcon },
   { id: 'config', icon: FileIcon },
 ]
 
@@ -98,6 +110,36 @@ function TextBox({ label, value, onChange, placeholder, mono, autoComplete = 'of
         aria-label={label} autoComplete={autoComplete} onChange={(e) => onChange(e.target.value)}
       />
     </BoxField>
+  )
+}
+
+/** A number in a filled box, with its label inside: red, and what is allowed, when it is out of its limits. */
+function NumberBox({ label, value, limits, step = 1, onChange, hint }: {
+  label: string; value: number; limits: readonly [number, number]; step?: number; onChange: (v: number) => void; hint?: string
+}) {
+  const { t } = useTranslation()
+  const [text, setText] = useState(String(value))
+  useEffect(() => { if (!Number.isNaN(value) && Number(text) !== value) setText(String(value)) }, [value])   // eslint-disable-line react-hooks/exhaustive-deps
+  const bad = Number.isNaN(value) || value < limits[0] || value > limits[1]
+  return (
+    <div>
+      <label className={`block rounded-xl px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border transition-colors focus-within:border-blue-500 ${bad ? 'border-red-500' : 'border-transparent'}`}>
+        <span className="block text-xs text-zinc-500 dark:text-zinc-400">{label}</span>
+        <input type="number" className={boxInput} aria-label={label} aria-invalid={bad} min={limits[0]} max={limits[1]} step={step} value={text}
+               onChange={(e) => { setText(e.target.value); onChange(e.target.value.trim() === '' ? NaN : Number(e.target.value)) }} />
+      </label>
+      {bad && <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1 px-1">{t('settings.defaults_range', { min: limits[0], max: limits[1] })}</p>}
+      {hint && !bad && <p className={`${hintClass} mt-1 px-1`}>{hint}</p>}
+    </div>
+  )
+}
+
+function CheckOptionWithHint({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div>
+      <CheckOption label={label} checked={checked} onChange={onChange} />
+      <p className={`${hintClass} ml-8`}>{hint}</p>
+    </div>
   )
 }
 
@@ -489,6 +531,35 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
           </div>
         )}
 
+        {draft && saved && current === 'defaults' && (
+          <div className="space-y-5 pt-5">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('settings.defaults_intro')}</p>
+            <GroupCard title={t('settings.defaults_sampling')} description={t('settings.defaults_sampling_desc')}>
+              <div>
+                <label htmlFor="defaults-occ" className="block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300">{t('setup.label_occasion_length')}</label>
+                <OccasionLength id="defaults-occ" days={draft.occasion_days} hours={draft.occasion_hours} inputClass="rounded-xl px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-transparent outline-none focus:border-blue-500"
+                                onChange={(d, h) => setDraft((x) => (x ? { ...x, occasion_days: d, occasion_hours: h } : x))} />
+                <p className={`${hintClass} mt-1`}>{draft.occasion_hours > 0 ? t('setup.hint_occasion_hours') : t('setup.hint_occasion_days')}</p>
+              </div>
+              <NumberBox label={t('setup.label_gap')} value={draft.gap_seconds} limits={RANGES.gap_seconds} hint={t('setup.hint_gap')} onChange={(v) => set('gap_seconds', v)} />
+            </GroupCard>
+            <GroupCard title={t('settings.defaults_review')} description={t('settings.defaults_review_desc')}>
+              <NumberBox label={t('setup.label_min_score')} value={draft.min_score} limits={RANGES.min_score} step={0.05} hint={t('setup.hint_min_score')} onChange={(v) => set('min_score', v)} />
+              <RadioCards label={t('setup.label_review_order')} value={draft.review_order} onChange={(v) => set('review_order', v)}
+                          options={[{ value: 'score', label: t('settings.order_score'), hint: t('settings.order_score_hint') },
+                                    { value: 'time', label: t('settings.order_time'), hint: t('settings.order_time_hint') }]} />
+              <CheckOptionWithHint label={t('setup.label_burst_context')} hint={t('setup.hint_burst_context')} checked={draft.include_burst_context} onChange={(v) => set('include_burst_context', v)} />
+              <NumberBox label={t('setup.label_review_idle_seconds')} value={draft.review_idle_seconds} limits={RANGES.review_idle_seconds} hint={t('setup.hint_review_idle_seconds')} onChange={(v) => set('review_idle_seconds', v)} />
+            </GroupCard>
+            <GroupCard title={t('settings.defaults_confirmation')} description={t('settings.defaults_confirmation_desc')}>
+              <TextBox label={t('setup.label_classified_by')} value={draft.classified_by} mono onChange={(v) => set('classified_by', v)} />
+              <p className={`${hintClass} -mt-2 px-1`}>{t('setup.hint_classified_by')}</p>
+              <CheckOptionWithHint label={t('setup.label_extended_confirmation')} hint={t('setup.hint_extended_confirmation')} checked={draft.extended_confirmation} onChange={(v) => set('extended_confirmation', v)} />
+              <CheckOptionWithHint label={t('setup.label_record_rejection_species')} hint={t('setup.hint_record_rejection_species')} checked={draft.record_rejection_species} onChange={(v) => set('record_rejection_species', v)} />
+            </GroupCard>
+          </div>
+        )}
+
         {draft && saved && current === 'sources' && (
           <div className="space-y-5 pt-5">
             <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('settings.sources_intro')}</p>
@@ -552,8 +623,9 @@ export default function SettingsPage({ version, onWelcomeHiddenChange }: Props) 
         {draft && current !== 'config' && (
           <div className="flex items-center justify-end gap-4 pt-5 mt-2 border-t border-zinc-200 dark:border-zinc-800">
             {status.kind === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400 mr-auto">{status.message}</p>}
+            {!parametersValid(draft) && <p className="text-sm text-red-600 dark:text-red-400 mr-auto">{t('settings.defaults_fix')}</p>}
             {status.kind === 'saved' && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400 mr-auto">{t('settings.saved')}</p>}
-            <button type="button" className={btnPrimary} disabled={!dirty || status.kind === 'saving'} onClick={() => void handleSave()}>
+            <button type="button" className={btnPrimary} disabled={!dirty || !parametersValid(draft) || status.kind === 'saving'} onClick={() => void handleSave()}>
               {status.kind === 'saving' ? t('settings.saving') : t('settings.save')}
             </button>
           </div>
