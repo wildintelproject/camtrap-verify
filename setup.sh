@@ -59,6 +59,10 @@ echo "==> Instalando dependencias del backend..."
 uv sync
 ok "Dependencias del backend instaladas."
 
+echo ""
+echo "==> Copiando las habilidades para agentes que traen las librerías (.claude/skills)..."
+uv run cli skills || warn "No se pudieron copiar. Puedes hacerlo luego con: uv run cli skills"
+
 # ── Node.js / npm ─────────────────────────────────────────────────────────────
 
 echo ""

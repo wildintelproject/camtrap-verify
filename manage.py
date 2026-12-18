@@ -17,6 +17,7 @@ Uso:
     uv run cli dev
     uv run cli simulate-random SESSION_DIR [--draws 1000] [--seed 42] [--output FILE.csv]
     uv run cli dump-source [-o source.txt] [--split] [--max-kb 500]
+    uv run cli skills [--check] [--venv RUTA]
     uv run cli package build [--format auto|deb|rpm|appimage|windows|macos|all] [--version 0.1.0]
 """
 import json
@@ -24,6 +25,7 @@ import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 import threading
 from enum import Enum
 from pathlib import Path
@@ -34,7 +36,7 @@ from rich.console import Console
 from rich.panel import Panel
 
 sys.path.insert(0, str(Path(__file__).parent / "backend" / "src"))
-from camtrap_verify.shared import source_dump  # noqa: E402
+from camtrap_verify.shared import library_skills, source_dump  # noqa: E402
 from camtrap_verify.shared.infrastructure.settings import settings  # noqa: E402
 
 # ── Constantes ────────────────────────────────────────────────────────────────
@@ -392,6 +394,44 @@ def dump_source(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         console.print(f"[green]✔[/green] {path} — {len(text.encode('utf-8')) / 1024:.1f} KB")
+
+
+# ── skills (las habilidades que traen las librerías) ──────────────────────────
+
+@app.command("skills")
+def skills(
+    check: bool = typer.Option(False, "--check", help="No copia nada: sale con error si falta alguna o está desactualizada."),
+    venv: Optional[Path] = typer.Option(None, "--venv", help="Entorno virtual donde mirar (por defecto el que ejecuta el comando)."),
+) -> None:
+    """Copia a .claude/skills/ las habilidades para agentes que traen las librerías instaladas (FastAPI, Typer…).
+
+    Mira en las librerías del entorno, así que coinciden con las versiones de uv.lock; sustituye la copia anterior y
+    nunca escribe fuera del proyecto. .claude/ no se versiona: es este comando lo que se reproduce."""
+    site_packages = library_skills.site_packages_of(venv) if venv else Path(sysconfig.get_paths()["purelib"])
+    if site_packages is None or not site_packages.is_dir():
+        console.print(f"[red]✘[/red] No encuentro las librerías de {venv}")
+        raise typer.Exit(1)
+    found, warnings = library_skills.discover(site_packages)
+    for warning in warnings:
+        console.print(f"[yellow]![/yellow] {warning}")
+    if not found:
+        console.print("Ninguna librería instalada trae habilidades.")
+        return
+    dest = ROOT_DIR / ".claude" / "skills"
+    try:
+        states = ({s.name: library_skills.status(s, dest) for s in found} if check
+                  else library_skills.install(found, dest, ROOT_DIR))
+    except ValueError as exc:
+        console.print(f"[red]✘[/red] {exc}")
+        raise typer.Exit(1)
+    verb = {library_skills.CURRENT: "al día", library_skills.MISSING: "falta" if check else "copiada",
+            library_skills.OUTDATED: "desactualizada" if check else "actualizada"}
+    for skill in found:
+        mark = "[green]✔[/green]" if states[skill.name] == library_skills.CURRENT or not check else "[red]✘[/red]"
+        console.print(f"{mark} {skill.name} — {skill.package} {skill.version}: {verb[states[skill.name]]}")
+    if check and any(state != library_skills.CURRENT for state in states.values()):
+        console.print("Ejecuta [bold]uv run cli skills[/bold] para ponerlas al día.")
+        raise typer.Exit(1)
 
 
 # ── package ───────────────────────────────────────────────────────────────────
