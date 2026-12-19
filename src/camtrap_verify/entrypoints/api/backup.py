@@ -19,7 +19,7 @@ def make_backup(backup: FromDishka[BackupService], sessions: bool = False) -> Re
     return Response(content, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
-@router.get("/plan", response_model=BackupPlanAnswer)
+@router.get("/plan", response_model=BackupPlanAnswer, response_model_exclude_unset=True)
 def plan_backup(backup: FromDishka[BackupService], sessions: bool = False) -> dict:
     """What a backup made now would hold of the sessions and what it would leave out, and why. Nothing is written."""
     return backup.plan(sessions)

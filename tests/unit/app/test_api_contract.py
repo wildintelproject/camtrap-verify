@@ -4,12 +4,15 @@ import importlib
 import pkgutil
 import typing
 
-from fastapi import APIRouter
+from fastapi import APIRouter, FastAPI
+from fastapi.testclient import TestClient
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
 
 import camtrap_verify.entrypoints.api as api
+from camtrap_verify.shared.answers import Answer
 from camtrap_verify.web import openapi
+from camtrap_verify.web.main import app
 
 # files, not JSON
 FILES = {"/api/image/{media_id}", "/api/proxy-image", "/api/results/download", "/api/session/export", "/api/log", "/api/backup",
@@ -37,6 +40,56 @@ def test_every_json_route_says_what_it_answers_with_a_schema():
     assert len(routes) > 40
     undeclared = sorted(r.path for r in routes if r.path not in FILES and not _said_by_a_schema(r.response_model))
     assert not undeclared, f"Routes that answer without a schema of an api_schemas: {undeclared}"
+
+
+def _models(kind) -> set:
+    found = set()
+    for arg in typing.get_args(kind):
+        found |= _models(arg)
+    if isinstance(kind, type) and issubclass(kind, BaseModel) and kind not in found:
+        found.add(kind)
+        for field in kind.model_fields.values():
+            found |= _models(field.annotation)
+    return found
+
+
+def _json_routes() -> list[APIRoute]:
+    return [r for r in _routes() if r.path not in FILES]
+
+
+def test_every_json_route_answers_with_what_it_leaves_out_left_out():
+    """The routes answer with response_model_exclude_unset, so a key an answer leaves out stays out."""
+    assert not sorted(f"{method} {r.path}" for r in _json_routes() if not r.response_model_exclude_unset for method in r.methods)
+
+
+def test_the_schemas_of_the_answers_are_made_of_answer_and_hold_what_they_do_not_say():
+    """An answer holds a key its schema does not say yet as it is (``extra="allow"``), never dropped: every schema is an ``Answer``
+    and none changes that."""
+    models = set().union(*(_models(r.response_model) for r in _json_routes()))
+    assert models
+    assert not sorted(m.__name__ for m in models if not issubclass(m, Answer))
+    assert not sorted(m.__name__ for m in models if m.model_config.get("extra") != "allow")
+
+
+def test_a_key_an_answer_holds_that_its_schema_does_not_say_is_passed_on_and_one_it_leaves_out_stays_out():
+    class Shown(Answer):
+        said: int
+        sometimes: typing.Optional[str] = None
+
+    shown_app = FastAPI()
+
+    @shown_app.get("/shown", response_model=Shown, response_model_exclude_unset=True)
+    def shown() -> dict:
+        return {"said": 1, "unsaid": "kept"}
+
+    assert TestClient(shown_app).get("/shown").json() == {"said": 1, "unsaid": "kept"}
+
+
+def test_every_route_of_the_app_is_one_of_the_routes_this_file_checks():
+    """``_routes()`` finds the routes of the modules of ``entrypoints.api``: a route added to the app anywhere else would escape every test of it."""
+    operations = {(method.upper(), path) for path, item in app.openapi()["paths"].items() for method in item}
+    found = {(method, r.path_format) for r in _routes() for method in r.methods if method != "HEAD"}
+    assert operations == found
 
 
 def test_the_openapi_of_the_frontend_is_the_one_of_the_routes():
