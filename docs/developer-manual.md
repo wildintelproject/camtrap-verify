@@ -312,7 +312,7 @@ The backend is organised in modules with ports and adapters, like wildintel-uplo
 | `modules/<name>/domain/` | Records and rules, the module's contract (`…Service`) and its ports, in `ports.py`. No framework. |
 | `modules/<name>/application/` | The use cases that implement the contract over the ports. |
 | `modules/<name>/infrastructure/` | Adapters (files, images, Trapper, GitHub) and the request models (`api_schemas.py`). |
-| `entrypoints/api/` | The routers. Each asks for a contract (`FromDishka[…]`). |
+| `entrypoints/api/` | The routers. Each asks for a contract (`FromDishka[…]`); every route is a plain `def` (FastAPI runs it in its thread pool) and the container is synchronous, as in wildintel-uploader and wildintel-zooniverse, so the ports of the modules are plain methods too (the Trapper SDK and `httpx.Client` are synchronous). What a router needs before every route (`deps.require_candidates`) asks for the container through `inject_sync`. A test holds it. |
 | `entrypoints/wiring/` | The only place that chooses each adapter. |
 | `shared/` | Errors, the `Tables` port of the session's CSV files, settings. |
 | `web/` | The FastAPI app (`main.py`), who may use it (`access.py`) and the entry point of the packaged binary. |

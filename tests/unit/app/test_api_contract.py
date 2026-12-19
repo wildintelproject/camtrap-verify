@@ -89,3 +89,15 @@ def test_every_route_of_the_app_is_one_of_the_routes_this_file_checks():
     operations = {(method.upper(), path) for path, item in app.openapi()["paths"].items() for method in item}
     found = {(method, r.path_format) for r in _routes() for method in r.methods if method != "HEAD"}
     assert operations == found
+
+
+def test_every_route_is_a_plain_def_and_asks_the_container_through_dishka_only():
+    """A route that is ``async`` cannot be injected by the synchronous container, and a helper that reaches into the request for the container
+    (``injected``) would be a second way to get a service: the routes are ``def`` with ``FromDishka``, as in the other two apps."""
+    import inspect
+
+    routes = _routes()
+    assert routes
+    assert [r.path for r in routes if inspect.iscoroutinefunction(r.endpoint)] == []
+    assert not [f for f in (importlib.import_module(f"{api.__name__}.{m.name}") for m in pkgutil.iter_modules(api.__path__))
+                if hasattr(f, "injected")]

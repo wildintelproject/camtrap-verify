@@ -11,9 +11,9 @@ class GitHubReleases(Releases):
     def current(self) -> str:
         return app_version()
 
-    async def latest(self) -> tuple[str, str | None]:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            r = await client.get(_GITHUB_RELEASES, headers={"Accept": "application/vnd.github+json"})
+    def latest(self) -> tuple[str, str | None]:
+        with httpx.Client(timeout=5.0) as client:
+            r = client.get(_GITHUB_RELEASES, headers={"Accept": "application/vnd.github+json"})
             r.raise_for_status()
             data = r.json()
             return data.get("tag_name", ""), data.get("html_url")

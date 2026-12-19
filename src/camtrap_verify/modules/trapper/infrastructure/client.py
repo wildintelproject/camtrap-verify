@@ -1,15 +1,14 @@
-"""Trapper integration — thin async wrapper around wildintel-trapper-sdk.
+"""Trapper integration — thin wrapper around wildintel-trapper-sdk.
 
 wildintel-trapper-sdk's TrapperClient is synchronous (a plain httpx.Client
-under the hood); every call into it here runs inside asyncio.to_thread() so
-it never blocks this backend's event loop.
+under the hood), and so is this wrapper: the routes that call it are plain
+``def`` ones, which FastAPI runs in its thread pool.
 
 One connection is kept at a time: ``login`` first, then the projects and the package.
 """
 
 from __future__ import annotations
 
-import asyncio
 import contextlib
 import gzip
 import logging
@@ -162,7 +161,7 @@ class SdkTrapper(TrapperGateway):
             raise RuntimeError("No hay conexión activa. Llama a login() primero.")
         return self._client
 
-    async def login(self, url: str, username: str, password: str, verify_ssl: bool = True) -> dict[str, Any]:
+    def login(self, url: str, username: str, password: str, verify_ssl: bool = True) -> dict[str, Any]:
         """HTTP Basic Auth (via TrapperClient's user_name/user_password): no session/CSRF to manage."""
         base_url = url.rstrip("/")
         host = urlsplit(base_url).hostname or "?"      # the URL may carry credentials: only the host is logged
@@ -174,7 +173,7 @@ class SdkTrapper(TrapperGateway):
         try:
             candidate = TrapperClient(base_url=base_url, user_name=username, user_password=password,
                                       verify_ssl=verify_ssl)
-            result = await asyncio.to_thread(candidate.research_projects.get, page=1, page_size=1)
+            result = candidate.research_projects.get(page=1, page_size=1)
         except err.UnauthorizedError as exc:
             logger.warning("Login failed for user %s at %s (401 Unauthorized)", username, host)
             raise AppError(401, "Credenciales incorrectas o acceso denegado") from exc
@@ -191,22 +190,21 @@ class SdkTrapper(TrapperGateway):
         logger.info("Login successful: %d research projects available", count)
         return {"ok": True, "base_url": base_url, "research_projects_count": count}
 
-    async def research_projects(self) -> list[dict[str, Any]]:
+    def research_projects(self) -> list[dict[str, Any]]:
         try:
-            return await asyncio.to_thread(_fetch_research_projects, self._require_client())
+            return _fetch_research_projects(self._require_client())
         except Exception as exc:
             raise _app_error(exc) from exc
 
-    async def classification_projects(self, research_project_pk: int) -> list[dict[str, Any]]:
+    def classification_projects(self, research_project_pk: int) -> list[dict[str, Any]]:
         try:
-            return await asyncio.to_thread(_fetch_classification_projects, self._require_client(), research_project_pk)
+            return _fetch_classification_projects(self._require_client(), research_project_pk)
         except Exception as exc:
             raise _app_error(exc) from exc
 
-    async def download_package(self, classification_project_pk: int, output_dir: Path, clear_cache: bool) -> Path:
+    def download_package(self, classification_project_pk: int, output_dir: Path, clear_cache: bool) -> Path:
         try:
-            return await asyncio.to_thread(_generate_and_download, self._require_client(), classification_project_pk,
-                                           output_dir, clear_cache)
+            return _generate_and_download(self._require_client(), classification_project_pk, output_dir, clear_cache)
         except Exception as exc:
             if _is_certificate_error(exc):
                 raise _app_error(exc) from exc

@@ -36,7 +36,7 @@ class MediaService(ABC):
         """How many photos of ``media.csv`` are on this computer."""
 
     @abstractmethod
-    async def remote(self, url: str) -> tuple[bytes, str]:
+    def remote(self, url: str) -> tuple[bytes, str]:
         """A remote photo, as ``(bytes, media type)``; a placeholder image when it cannot be had."""
 
     @abstractmethod
@@ -82,5 +82,5 @@ class MediaFiles(ABC):
 
 class RemoteImages(ABC):
     @abstractmethod
-    async def fetch(self, url: str) -> tuple[int, bytes, str]:
+    def fetch(self, url: str) -> tuple[int, bytes, str]:
         """Status, content and media type of a remote photo."""
