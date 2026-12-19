@@ -52,7 +52,7 @@ In **development mode**, the Vite dev server runs on port 5173 and proxies `/api
 
 | Tool | Version | Purpose |
 |---|---|---|
-| Python | 3.13+ | Backend |
+| Python | 3.12+ (3.13 for development and the releases) | Backend |
 | [uv](https://github.com/astral-sh/uv) | latest | Python package manager |
 | Node.js | 18+ | Frontend build |
 | npm | 9+ | Frontend dependencies |
@@ -159,7 +159,11 @@ uv run cli backend test unit      # unit tests only
 uv run cli backend test integration
 
 uv run cli frontend lint          # oxlint
+
+uv run mypy                       # the type checker, over what [tool.mypy] lists — run by CI too
 ```
+
+**Types** (#197), as in wildintel-zooniverse and wildintel-uploader. CI runs `uv run mypy` over the modules listed in `[tool.mypy]` of `pyproject.toml`: `web`, `files` and `updates` keep to their types today, and the rest do not yet — `shared`, `entrypoints`, `backup`, `camtrapdp`, `media`, `multiclassifier`, `preferences`, `results`, `review`, `sessions`, `trapper`, `workflow` and `manage.py`. A module joins the list when mypy finds nothing in it: fix it first, then list it, one at a time. The code runs on Python 3.12 (the whole suite passes there) and is developed and released on 3.13, which is what mypy checks against.
 
 **Who may use the API** (`web/access.py`, #156). The server listens on `127.0.0.1` only, and answers only requests whose `Host` is a name of this computer (`CAMTRAP_ALLOWED_HOSTS`, whatever the port): what stops a page of another site made to resolve to `127.0.0.1` (DNS rebinding). The packaged app (`web/app_entry.py`) also makes a token each time it starts and opens the browser at `/?token=…`: that first load gets an `HttpOnly`, `SameSite=Strict` cookie and goes on to the address without it, and from then on every `/api/…` but `/api/health` asks for the cookie (401, a problem of the kind `not-opened-by-the-app`, without it; the page then says it was not opened by the app). Every answer says `Cross-Origin-Resource-Policy: same-origin`. A cookie, not a header: the images and the downloads are links the page does not fetch itself. `uv run cli backend serve dev|prod|debug` start the server with no token (only the packaged app makes one), and the Vite proxy says `Host: localhost:8765`, so neither needs anything; the tests add `testserver`, TestClient's name (`tests/conftest.py`).
 
@@ -246,7 +250,7 @@ and packages are run by hand, from GitHub's **Actions** tab → the workflow →
 
 ### `ci.yml` — Tests
 
-Backend tests; frontend lint, tests and build. Runs on pushes and pull requests to `main`, and by hand:
+Backend tests and type check (`uv run mypy`); frontend lint, tests and build. Runs on pushes and pull requests to `main`, and by hand:
 
 ```bash
 gh workflow run ci.yml --ref development
