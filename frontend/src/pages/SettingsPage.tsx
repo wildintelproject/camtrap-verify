@@ -146,7 +146,7 @@ function UpdateCheckButton() {
     setState({ kind: 'checking' })
     try {
       const v = await api.checkVersion()
-      if (v.latest === null && v.current !== 'dev') {      // the server answers 200 with no release when it could not look: that is "could not tell", not "up to date"
+      if (v.error || (v.latest === null && v.current !== 'dev')) {      // the server says why it could not look (`error`); an answer with no release is "could not tell" too, not "up to date"
         setState({ kind: 'error', message: t('settings.update_error') })
         return
       }

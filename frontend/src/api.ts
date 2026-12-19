@@ -424,7 +424,7 @@ export const api = {
     req<{ ok: boolean; path: string }>('/api/open-folder', { method: 'POST' }),
 
   checkVersion: () =>
-    req<{ current: string; latest: string | null; update_available: boolean; release_url: string | null }>('/api/version'),
+    req<{ current: string; latest: string | null; update_available: boolean; release_url: string | null; error?: string | null }>('/api/version'),
 
   checkHealth: async (): Promise<boolean> => {
     try {
