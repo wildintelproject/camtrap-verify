@@ -147,6 +147,37 @@ def test_the_headers_of_an_http_exception_are_kept():
     assert only_problem(answer, 401)["detail"] == "Log in." and answer.headers["www-authenticate"] == "Basic"
 
 
+def test_the_title_of_a_status_that_http_has_no_name_for_is_error_and_does_not_fail():
+    assert problems.problem(499, detail="Closed.")["title"] == "Error"
+
+
+def test_an_http_exception_of_a_server_error_with_no_kind_of_its_own_is_the_kind_server_error():
+    from fastapi import HTTPException
+    app = FastAPI()
+    problems.install(app)
+
+    @app.get("/broken")
+    def broken() -> dict:
+        raise HTTPException(503, "Down.")
+
+    body = only_problem(TestClient(app).get("/broken"), 503)
+    assert body["type"] == problems.SERVER_ERROR.type and body["detail"] == "Down."
+
+
+def test_a_detail_that_is_a_message_with_members_says_them_and_the_fields_that_are_wrong_say_no_value():
+    from fastapi import HTTPException
+    app = FastAPI()
+    problems.install(app)
+
+    @app.get("/fields")
+    def fields() -> dict:
+        raise HTTPException(422, {"message": "No.", "field": "acronym", "errors": [{"type": "missing", "loc": ("body", "a"), "msg": "Required", "input": "s3cret"}]})
+
+    body = only_problem(TestClient(app).get("/fields"), 422)
+    assert body["detail"] == "No." and body["field"] == "acronym"
+    assert body["errors"] == [{"type": "missing", "loc": ["body", "a"], "msg": "Required"}]
+
+
 # ── The access ───────────────────────────────────────────────────────────────
 
 def test_the_refusals_of_the_access_are_problems_of_their_own_kind(client):
