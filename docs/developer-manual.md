@@ -341,7 +341,19 @@ Each module has a `README.md` with its contract.
 
 ### The API contract
 
-Every JSON route declares its `response_model`, a schema of its module's `api_schemas.py`. After changing a route
+Every JSON route declares its `response_model`, a schema of its module's `api_schemas.py`, made of `shared.answers.Answer`, and
+answers with `response_model_exclude_unset=True` (#165), as in wildintel-uploader and wildintel-zooniverse: a key a route leaves out stays
+out, and one it gives that its schema does not say yet is passed on as it is (`extra="allow"`), never dropped. A key a route may leave out
+has `= None`, and **a schema never asks for more than the domain guarantees**: it asks for a key only if every answer the domain gives has it.
+`tests/unit/app/test_api_contract.py` fails for a JSON route that does not answer with `exclude_unset`, for a schema that is not an `Answer`,
+and for a route of the app that its tests do not reach.
+
+A schema says that its fields with a default are **always** in the answer with
+`model_config = ConfigDict(json_schema_serialization_defaults_required=True)` (as `DeploymentOfSession` does in wildintel-uploader): the OpenAPI,
+and the types made from it, then take them as required. It goes only on a schema whose route answers every one of them; a key a route may
+leave out has `= None` and no option. No schema of this app uses it.
+
+After changing a route
 or a schema, write the OpenAPI document again and regenerate the frontend's types (tests and CI fail otherwise):
 
 ```bash

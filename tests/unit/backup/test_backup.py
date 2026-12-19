@@ -786,3 +786,17 @@ def test_a_folder_with_a_config_that_cannot_be_read_is_not_taken_for_a_session(c
     assert client.post("/api/backup/read", json={"zip_path": str(path)}).json()["sessions"][0]["blocked"] is True
     done = client.post("/api/backup/restore", json={"zip_path": str(path), "replace": True}).json()
     assert done["sessions"]["replaced"] == 0 and (folder / "rejected_media.json").read_text() == '["mine"]'
+
+
+def test_a_backup_of_only_the_minimum_is_read(client, tmp_path):
+    """The schemas of the answers do not ask for more than the domain does: a manifest of only its format and version, no settings and no sessions."""
+    from camtrap_verify.modules.backup.domain.records import FORMAT, MANIFEST, SETTINGS
+    path = tmp_path / "minimum.zip"
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr(MANIFEST, json.dumps({"format": FORMAT, "version": 1}))
+        zf.writestr(SETTINGS, json.dumps({}))
+    answer = client.post("/api/backup/read", json={"zip_path": str(path)})
+    assert answer.status_code == 200
+    read = answer.json()
+    assert read["sessions"] == [] and counts(read["settings"]) == {"new": 0, "same": 0, "different": 0, "ignored": 0}
+    assert read["manifest"]["version"] == 1
