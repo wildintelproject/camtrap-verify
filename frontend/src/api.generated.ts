@@ -1291,8 +1291,6 @@ export interface components {
         ClassifiedByAnswer: {
             /** Classified By */
             classified_by: string;
-        } & {
-            [key: string]: unknown;
         };
         /** ClassifiedByRequest */
         ClassifiedByRequest: {
@@ -1319,8 +1317,6 @@ export interface components {
         ClearedLogAnswer: {
             /** Deleted */
             deleted: number;
-        } & {
-            [key: string]: unknown;
         };
         /** ConfigAnswer */
         ConfigAnswer: {
@@ -1343,8 +1339,6 @@ export interface components {
             key: string;
             /** Success */
             success: boolean;
-        } & {
-            [key: string]: unknown;
         };
         /** CrossRemovedAnswer */
         CrossRemovedAnswer: {
@@ -1352,8 +1346,6 @@ export interface components {
             removed: number;
             /** Success */
             success: boolean;
-        } & {
-            [key: string]: unknown;
         };
         /**
          * CrossRequest
@@ -1401,15 +1393,11 @@ export interface components {
              * @enum {string}
              */
             status: "none" | "cross" | "confirmed";
-        } & {
-            [key: string]: unknown;
         };
         /** CrossStatusAnswer */
         CrossStatusAnswer: {
             /** Species */
             species: components["schemas"]["CrossSpecies"][];
-        } & {
-            [key: string]: unknown;
         };
         /** CsvConvertRequest */
         CsvConvertRequest: {
@@ -1458,8 +1446,6 @@ export interface components {
             confirmed: number;
             /** Success */
             success: boolean;
-        } & {
-            [key: string]: unknown;
         };
         /** DecisionsRequest */
         DecisionsRequest: {
@@ -1634,8 +1620,6 @@ export interface components {
         HealthAnswer: {
             /** Status */
             status: string;
-        } & {
-            [key: string]: unknown;
         };
         /** ImageCheckAnswer */
         ImageCheckAnswer: {
@@ -1743,8 +1727,6 @@ export interface components {
             file: string;
             /** Level Override */
             level_override?: string | null;
-        } & {
-            [key: string]: unknown;
         };
         /** NewConfigRequest */
         NewConfigRequest: {
@@ -1805,8 +1787,6 @@ export interface components {
             };
             /** Session Dir */
             session_dir: string;
-        } & {
-            [key: string]: unknown;
         };
         /**
          * PendingDecisionsRequest
@@ -1834,8 +1814,6 @@ export interface components {
             rejected: number;
             /** Success */
             success: boolean;
-        } & {
-            [key: string]: unknown;
         };
         /** PlannedSessionAnswer */
         PlannedSessionAnswer: {
@@ -2087,8 +2065,6 @@ export interface components {
             relink: {
                 [key: string]: unknown;
             };
-        } & {
-            [key: string]: unknown;
         };
         /** RenameSessionRequest */
         RenameSessionRequest: {
@@ -2111,8 +2087,6 @@ export interface components {
             restored: number;
             /** Success */
             success: boolean;
-        } & {
-            [key: string]: unknown;
         };
         /** RestorationAnswer */
         RestorationAnswer: {
@@ -2224,8 +2198,6 @@ export interface components {
             saved: number;
             /** Success */
             success: boolean;
-        } & {
-            [key: string]: unknown;
         };
         /** RunRequest */
         RunRequest: {
@@ -2393,8 +2365,6 @@ export interface components {
             ok: boolean;
             /** Session Dir */
             session_dir: string;
-        } & {
-            [key: string]: unknown;
         };
         /** SetupRequest */
         SetupRequest: {

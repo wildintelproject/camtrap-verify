@@ -1,16 +1,16 @@
 """What the routes that belong to no module answer."""
-from camtrap_verify.shared.answers import Answer
+from camtrap_verify.shared.answers import ExactAnswer
 
 
-class HealthAnswer(Answer):
+class HealthAnswer(ExactAnswer):
     status: str
 
 
-class LogInfoAnswer(Answer):
+class LogInfoAnswer(ExactAnswer):
     file: str
     exists: bool
     level_override: str | None = None
 
 
-class ClearedLogAnswer(Answer):
+class ClearedLogAnswer(ExactAnswer):
     deleted: int
