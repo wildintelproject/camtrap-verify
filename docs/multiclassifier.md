@@ -1,6 +1,6 @@
 # Combining several classifiers: methods and workflow
 
-How the **Classifiers and reference** data format works (setup wizard, local data, Option E in the [user manual](user-manual.md)). Code: `backend/src/camtrap_verify/modules/multiclassifier/`.
+How the **Classifiers and reference** data format works (setup wizard, local data, Option E in the [user manual](user-manual.md)). Code: `src/camtrap_verify/modules/multiclassifier/`.
 
 ## Purpose
 

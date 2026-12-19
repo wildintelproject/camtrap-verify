@@ -13,6 +13,13 @@ build-backend = "setuptools.build_meta"
 # module is renamed, to something unlikely to collide with any dependency.
 py-modules = ["manage"]
 
+[tool.setuptools.package-dir]
+"" = "."
+camtrap_verify = "src/camtrap_verify"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
 [project]
 name = "camtrap-verify"
 version = "0.6.0"

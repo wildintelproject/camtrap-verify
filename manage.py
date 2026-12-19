@@ -32,7 +32,7 @@ import typer
 from rich.console import Console
 from rich.panel import Panel
 
-sys.path.insert(0, str(Path(__file__).parent / "backend" / "src"))
+sys.path.insert(0, str(Path(__file__).parent / "src"))
 from camtrap_verify.shared import library_skills, source_dump  # noqa: E402
 from camtrap_verify.shared.infrastructure.settings import settings  # noqa: E402
 
@@ -536,7 +536,7 @@ def _pyinstaller_onefile(version: str) -> Path:
             "--onefile",
             "--name", "camtrap-verify",
             "--copy-metadata", "camtrap-verify",
-            "--add-data", "../frontend/dist:static",
+            "--add-data", "frontend/dist:static",
             "--hidden-import", "uvicorn.logging",
             "--hidden-import", "uvicorn.loops.auto",
             "--hidden-import", "uvicorn.protocols.http.auto",

@@ -139,7 +139,6 @@ jobs:
         run: echo '__version__ = "${{ steps.ver.outputs.version }}"' > src/_version.py
 
       - name: Build Windows executable
-        working-directory: backend
         shell: bash
         run: |
           uv run pyinstaller src/camtrap_verify/web/app_entry.py \
@@ -147,7 +146,7 @@ jobs:
             --onefile \
             --name camtrap-verify \
             --copy-metadata camtrap-verify \
-            --add-data "../frontend/dist:static" \
+            --add-data "frontend/dist:static" \
             --hidden-import uvicorn.logging \
             --hidden-import uvicorn.loops.auto \
             --hidden-import uvicorn.protocols.http.auto \
@@ -232,14 +231,13 @@ jobs:
         run: echo '__version__ = "${{ steps.ver.outputs.version }}"' > src/_version.py
 
       - name: Build macOS executable
-        working-directory: backend
         run: |
           uv run pyinstaller src/camtrap_verify/web/app_entry.py \
             --paths src \
             --onefile \
             --name camtrap-verify \
             --copy-metadata camtrap-verify \
-            --add-data "../frontend/dist:static" \
+            --add-data "frontend/dist:static" \
             --hidden-import uvicorn.logging \
             --hidden-import uvicorn.loops.auto \
             --hidden-import uvicorn.protocols.http.auto \
