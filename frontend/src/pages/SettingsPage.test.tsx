@@ -410,6 +410,14 @@ describe('what CodeRabbit found on the pull request (#160)', () => {
     expect(screen.queryByText(/up to date/)).toBeNull()
   })
 
+  it('says it could not tell when the server says why it could not look at the releases (#185)', async () => {
+    api.checkVersion.mockResolvedValueOnce({ current: '1.2.3', latest: null, update_available: false, release_url: null, error: 'Could not check for updates: offline' })
+    renderSettings()
+    await userEvent.click(await screen.findByRole('button', { name: 'Check for updates' }))
+    expect(await screen.findByText(/Could not check for updates/)).toBeInTheDocument()
+    expect(screen.queryByText(/up to date/)).toBeNull()
+  })
+
   it('does not call a development build out of date or broken for having no release to compare', async () => {
     api.checkVersion.mockResolvedValueOnce({ current: 'dev', latest: null, update_available: false, release_url: null })
     renderSettings()

@@ -1,5 +1,9 @@
 """The updates contract over the published releases."""
-from camtrap_verify.modules.updates.domain.ports import Releases, UpdatesService
+import logging
+
+from camtrap_verify.modules.updates.domain.ports import Releases, ReleasesUnavailable, UpdatesService
+
+logger = logging.getLogger(__name__)
 
 
 def _parse(v: str) -> tuple[int, ...]:
@@ -23,5 +27,6 @@ class UpdatesUseCases(UpdatesService):
             latest = tag.lstrip("v")
             return {"current": current, "latest": latest, "update_available": _parse(latest) > _parse(current),
                     "release_url": url}
-        except Exception:
-            return nothing
+        except ReleasesUnavailable as exc:
+            logger.warning("Could not check for updates: %s", exc)
+            return {**nothing, "error": f"Could not check for updates: {exc}"}

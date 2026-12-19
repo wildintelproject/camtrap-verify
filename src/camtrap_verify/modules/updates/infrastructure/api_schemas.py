@@ -7,3 +7,4 @@ class VersionAnswer(Answer):
     latest: str | None
     update_available: bool
     release_url: str | None
+    error: str | None = None

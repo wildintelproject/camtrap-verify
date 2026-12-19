@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
@@ -968,7 +969,7 @@ def test_version_github_unreachable(client):
     mock_client = MagicMock()
     mock_client.__enter__ = MagicMock(return_value=mock_client)
     mock_client.__exit__ = MagicMock(return_value=False)
-    mock_client.get = MagicMock(side_effect=Exception("network error"))
+    mock_client.get = MagicMock(side_effect=httpx.ConnectError("network error"))
 
     with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="0.1.0"), \
          patch("camtrap_verify.modules.updates.infrastructure.github.httpx.Client", return_value=mock_client):
@@ -978,6 +979,51 @@ def test_version_github_unreachable(client):
     data = resp.json()
     assert data["update_available"] is False
     assert data["latest"] is None
+    assert data["error"] == "Could not check for updates: network error"
+
+
+def test_version_github_unreachable_is_logged(client, caplog):
+    mock_client = MagicMock()
+    mock_client.__enter__ = MagicMock(return_value=mock_client)
+    mock_client.__exit__ = MagicMock(return_value=False)
+    mock_client.get = MagicMock(side_effect=httpx.ConnectError("network error"))
+
+    with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="0.1.0"), \
+         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.Client", return_value=mock_client), \
+         caplog.at_level("WARNING"):
+        client.get("/api/version")
+
+    assert "Could not check for updates: network error" in caplog.text
+
+
+def test_version_a_body_that_is_not_json_is_not_up_to_date_either(client):
+    mock_response = MagicMock()
+    mock_response.raise_for_status = MagicMock()
+    mock_response.json.side_effect = ValueError("Expecting value")
+    mock_client = MagicMock()
+    mock_client.__enter__ = MagicMock(return_value=mock_client)
+    mock_client.__exit__ = MagicMock(return_value=False)
+    mock_client.get = MagicMock(return_value=mock_response)
+
+    with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="0.1.0"), \
+         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.Client", return_value=mock_client):
+        data = client.get("/api/version").json()
+
+    assert data["update_available"] is False and data["latest"] is None and "Expecting value" in data["error"]
+
+
+def test_version_leaves_error_out_when_it_could_look(client):
+    mock_response = MagicMock()
+    mock_response.raise_for_status = MagicMock()
+    mock_response.json.return_value = {"tag_name": "v0.1.0", "html_url": "https://example.org/r"}
+    mock_client = MagicMock()
+    mock_client.__enter__ = MagicMock(return_value=mock_client)
+    mock_client.__exit__ = MagicMock(return_value=False)
+    mock_client.get = MagicMock(return_value=mock_response)
+
+    with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="0.1.0"), \
+         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.Client", return_value=mock_client):
+        assert "error" not in client.get("/api/version").json()
 
 
 # ─── /api/session/load ────────────────────────────────────────────────────────

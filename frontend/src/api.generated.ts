@@ -2672,6 +2672,8 @@ export interface components {
         VersionAnswer: {
             /** Current */
             current: string;
+            /** Error */
+            error?: string | null;
             /** Latest */
             latest: string | null;
             /** Release Url */
