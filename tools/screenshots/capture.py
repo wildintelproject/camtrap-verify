@@ -50,7 +50,7 @@ def backend(work: Path) -> Iterator[int]:
     env = {**os.environ, "CAMTRAP_APP_DIR": str(work / "app"), "CAMTRAP_DEFAULT_OUTPUT_DIR": str(work / "sessions")}
     proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "camtrap_verify.web.main:app", "--port", str(port)],
-        cwd=ROOT / "backend" / "src", env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        cwd=ROOT / "src", env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     try:
         for _ in range(120):

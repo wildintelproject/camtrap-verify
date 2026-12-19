@@ -128,7 +128,7 @@ def test_the_native_builds_use_the_arguments_of_the_release(monkeypatch, tmp_pat
     built = manage._pyinstaller_onefile("1.2.3")
     (args, kwargs), = ran
     assert npm == [("run", "build")] and kwargs["cwd"] == tmp_path
-    for needed in ("--onefile", "--copy-metadata", "--add-data", "../frontend/dist:static", "httpx", "platformdirs"):
+    for needed in ("--onefile", "--copy-metadata", "--add-data", "frontend/dist:static", "httpx", "platformdirs"):
         assert needed in args
     assert built.name in ("camtrap-verify", "camtrap-verify.exe")
     assert not (tmp_path / "_version.py").exists()          # written for the build, not left behind

@@ -46,6 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Windows cross-compilation with Docker and Wine** (`Dockerfile.build.windows`), which did not build: the Windows package is built on Windows, or by GitHub Actions, as in the other WildINTEL apps. The native build now uses the arguments of `release.yml` (it left out the frontend).
 
 #### Fixed
+- **The paths of the flattened repository** (#175): `uv run cli` did not start (`manage.py` put `backend/src` on the path, and `camtrap_verify` was not installed in the environment: `pyproject.toml` declares it now, as in the other two apps), and the Windows and macOS builds of `release.yml`, the PyInstaller build of `manage.py`, `examples/` and `tools/screenshots` took their files from `backend/`. A test holds the layout.
 - The documentation workflow no longer fails on pushes to `main` (`version 'latest' already exists`): releases publish the documentation from their tag.
 
 ## Released 

@@ -64,19 +64,17 @@ In **development mode**, the Vite dev server runs on port 5173 and proxies `/api
 
 ```
 camtrap-verify/
-├── backend/
-│   ├── src/
-│   │   └── camtrap_verify/
-│   │       ├── modules/        # one folder per module: domain, application, infrastructure
-│   │       ├── entrypoints/    # API routers and the wiring (Dishka)
-│   │       ├── shared/         # what every part may use (errors, tables, settings)
-│   │       └── web/            # the FastAPI app, who may use it (access.py) and the PyInstaller entry point
-│   ├── docs/                   # MkDocs source (backend / API docs)
-│   ├── tests/
-│   │   ├── unit/
-│   │   └── integration/
-│   ├── Dockerfile.build        # Linux package builder (fpm + PyInstaller)
-│   └── mkdocs.yml
+├── src/
+│   └── camtrap_verify/
+│       ├── modules/            # one folder per module: domain, application, infrastructure
+│       ├── entrypoints/        # API routers and the wiring (Dishka)
+│       ├── shared/             # what every part may use (errors, tables, settings)
+│       └── web/                # the FastAPI app, who may use it (access.py) and the PyInstaller entry point
+├── tests/
+│   ├── unit/
+│   └── integration/
+├── Dockerfile.build            # Linux package builder (fpm + PyInstaller)
+├── mkdocs.yml
 ├── frontend/
 │   ├── src/
 │   │   ├── components/         # Shared UI components
@@ -86,7 +84,7 @@ camtrap-verify/
 │   │   └── main.tsx            # App entry point
 │   ├── public/
 │   └── vite.config.ts
-├── docs/                       # User-facing documentation (this directory)
+├── docs/                       # MkDocs source: the user documentation and the backend / API docs (this directory)
 ├── installer/
 │   └── windows.iss             # Inno Setup script
 ├── .github/
@@ -227,7 +225,7 @@ Output goes to `dist/`.
 ### How the Windows build works
 
 1. The frontend is built with `npm run build` → `frontend/dist/`.
-2. PyInstaller bundles the backend with `--onefile`, embedding the frontend via `--add-data "../frontend/dist:static"`.
+2. PyInstaller bundles the backend with `--onefile`, embedding the frontend via `--add-data "frontend/dist:static"`.
 3. The result is a single `.exe` that starts a local server and opens the browser automatically.
 4. Inno Setup wraps the `.exe` in an installer (`installer/windows.iss`).
 

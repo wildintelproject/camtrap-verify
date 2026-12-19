@@ -18,7 +18,7 @@ This guide covers setting up a development environment, running the test suite, 
 ## Project structure
 
 ```
-backend/
+camtrap-verify/
 ├── src/                            application source code
 │   └── camtrap_verify/
 │       ├── modules/                domain, application and infrastructure of each module
