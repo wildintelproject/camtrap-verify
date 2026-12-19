@@ -45,9 +45,10 @@ class ZipBackupArchive(BackupArchive):
             if sum(info.file_size for info in infos) > MAX_BYTES:
                 raise _refused("El archivo es demasiado grande para ser una copia.")
             manifest = self._json(zf, MANIFEST)
-            if manifest.get("format") != FORMAT or not isinstance(manifest.get("version"), int) or isinstance(manifest.get("version"), bool):
+            version = manifest.get("version")
+            if manifest.get("format") != FORMAT or not isinstance(version, int) or isinstance(version, bool):
                 raise _refused("El archivo no es una copia de CamTrap Verify.")
-            if manifest["version"] > VERSION:
+            if version > VERSION:
                 raise _refused("La copia es de una versión más nueva de la aplicación: actualízala para restaurarla.")
             settings = self._json(zf, SETTINGS)
             listed = manifest.get("sessions", [])

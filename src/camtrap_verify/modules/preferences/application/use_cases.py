@@ -75,7 +75,7 @@ def _valid(key: str, value: object) -> bool:
     if key in RANGES and not RANGES[key][0] <= value <= RANGES[key][1]:  # type: ignore[operator]
         return False
     if key == "classified_by":
-        return 0 < len(value.strip()) <= MAX_TEXT  # type: ignore[union-attr]
+        return isinstance(value, str) and 0 < len(value.strip()) <= MAX_TEXT
     return True
 
 
