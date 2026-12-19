@@ -13,7 +13,7 @@ from camtrap_verify.modules.backup.domain.records import (
 from camtrap_verify.modules.sessions.domain.ports import SessionArchive
 from camtrap_verify.modules.sessions.domain.records import is_folder_name
 from camtrap_verify.shared.documents import Document
-from camtrap_verify.shared.errors import BACKUP_REFUSED, AppError
+from camtrap_verify.shared.errors import AppError, BackupRefused
 
 MAX_TEXT = 200
 BROKEN = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, OSError, UnicodeDecodeError, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read: bzip2 says OSError, lzma its own, a name that is not UTF-8 says UnicodeDecodeError
@@ -21,7 +21,7 @@ BROKEN = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, OSError, UnicodeDecode
 
 def _refused(detail: str) -> AppError:
     """The file is not a backup that can be read (the API answers it as the kind ``backup-refused``)."""
-    return AppError(400, detail, BACKUP_REFUSED)
+    return BackupRefused(400, detail)
 
 
 class ZipBackupArchive(BackupArchive):
