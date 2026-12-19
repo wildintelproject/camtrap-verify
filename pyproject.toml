@@ -25,7 +25,7 @@ name = "camtrap-verify"
 version = "0.6.0"
 description = "CamTrap Verify — FastAPI backend for iterative camera trap verification"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 dependencies = [
     "dishka>=1.10",
     "fastapi>=0.138.0",
@@ -50,6 +50,7 @@ dev = [
     "mike>=2.0",
     "mkdocs-material>=9.7.6",
     "mkdocs-with-pdf>=0.9.3",
+    "mypy>=2.4.1",
     "playwright>=1.66.0",
     "pyinstaller>=6.21.0",
     "pytest>=8.0",
@@ -69,3 +70,15 @@ cli = "manage:app"
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration"]
+
+[tool.mypy]
+# The modules that keep to their types — checked in CI (uv run mypy). One at a time: a module joins when mypy finds nothing in it.
+files = [
+    "src/camtrap_verify/modules/files",
+    "src/camtrap_verify/modules/updates",
+    "src/camtrap_verify/web",
+]
+python_version = "3.13"
+# panoptes-client, the Trapper SDK and others ship no types.
+ignore_missing_imports = true
+follow_imports = "silent"

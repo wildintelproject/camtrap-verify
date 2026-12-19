@@ -24,6 +24,9 @@ jobs:
       - name: Run tests
         run: uv run pytest -v
 
+      - name: Type check (what [tool.mypy] lists)
+        run: uv run mypy
+
   frontend:
     name: Frontend lint, tests & build
     runs-on: ubuntu-latest
