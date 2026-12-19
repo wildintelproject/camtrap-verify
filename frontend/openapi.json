@@ -1114,7 +1114,7 @@
         "type": "object"
       },
       "ImageCheckAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "ambiguous": {
             "items": {
@@ -3729,7 +3729,7 @@
         "type": "object"
       },
       "VersionAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "current": {
             "title": "Current",

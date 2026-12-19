@@ -67,7 +67,7 @@ def test_every_json_route_answers_with_what_it_leaves_out_left_out():
 
 # The modules whose answers the app builds itself (#189): their schemas are exact. The rest read files written by another version, a CSV or
 # the answer of another service, which can hold more than the schema says, and stay an ``Answer``. A module joins this tuple when it is looked at.
-EXACT_MODULES = ("multiclassifier",)
+EXACT_MODULES = ("media", "multiclassifier", "updates")
 
 
 def _module_of(model: type) -> str:
