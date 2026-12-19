@@ -90,6 +90,14 @@ class SessionService(ABC):
         """Candidate manifest of the active session, or None."""
 
     @abstractmethod
+    def loaded_candidates(self) -> pd.DataFrame:
+        """The candidate manifest of the session in use; an ``AppError`` (400) when there is none."""
+
+    @abstractmethod
+    def loaded_config(self) -> Document:
+        """``config.json`` of the session in use; an ``AppError`` (400) when there is none."""
+
+    @abstractmethod
     def rejected_media(self) -> set[str]:
         """Photos removed by hand."""
 

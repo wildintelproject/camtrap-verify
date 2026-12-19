@@ -2,7 +2,7 @@
 import json
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Optional
+from typing import Optional, cast
 
 import pandas as pd
 
@@ -333,7 +333,7 @@ def build_candidates(
                 context_rows.append({
                     "site_occasion_key":         key,
                     "rank":                      int(burst["rank"].iloc[0]),
-                    "burst_id":                  int(burst_id_val),
+                    "burst_id":                  int(cast(int, burst_id_val)),
                     "burst_seq":                 None,
                     "observationID":             f"ctx_{row['mediaID']}",
                     "mediaID":                   str(row["mediaID"]),

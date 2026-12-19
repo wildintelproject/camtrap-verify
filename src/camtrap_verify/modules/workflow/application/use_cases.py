@@ -1,4 +1,5 @@
 """The workflow contract: sessions, review and results put to work together."""
+from typing import cast
 import logging
 from dataclasses import asdict
 from datetime import date, datetime
@@ -71,7 +72,7 @@ class WorkflowUseCases(WorkflowService):
         if req.flat_search and req.image_base_dir:
             ambiguous = self._media.ambiguities(med, req.image_base_dir)
             if ambiguous:
-                examples = ", ".join(a["fileName"] for a in ambiguous[:5])
+                examples = ", ".join(str(a["fileName"]) for a in ambiguous[:5])
                 logger.warning(
                     "Setup aborted: %d ambiguous flat-search match(es) under %s",
                     len(ambiguous), req.image_base_dir,
@@ -143,8 +144,8 @@ class WorkflowUseCases(WorkflowService):
         """Save confirmed observations for one round and regenerate all output files."""
         session, decisions = self._session.tables(), self._session.decisions()
         decisions.ensure()
-        candidates = self._session.candidates()
-        config = self._session.config()
+        candidates = self._session.loaded_candidates()
+        config = self._session.loaded_config()
         logger.info(
             "Saving decisions: species=%s iteration=%d confirmed=%d",
             req.species, req.iteration, len(req.confirmed),
@@ -168,7 +169,7 @@ class WorkflowUseCases(WorkflowService):
             & (~candidates["site_occasion_key"].isin(conf_keys))
             & (~candidates["mediaID"].isin(rejected))
         ]
-        done = len(next_cands) == 0 or next_iter > config["total_iterations"]
+        done = len(next_cands) == 0 or next_iter > cast(int, config["total_iterations"])
         logger.info("Decisions saved: done=%s next_iteration=%s remaining=%d", done,
                     next_iter if not done else None,
                     int(next_cands["site_occasion_key"].nunique()) if not done else 0)
@@ -205,7 +206,7 @@ class WorkflowUseCases(WorkflowService):
         )
         decisions = self._session.decisions()
         decisions.ensure()
-        candidates = self._session.candidates()
+        candidates = self._session.loaded_candidates()
         sp_cands = candidates[candidates["species_safe"] == species_safe]
         rounds_done = rounds_completed(decisions).get(species_safe, 0)
         previous = confirmed_observations(decisions, sp_cands)       # cell -> event already confirmed
@@ -234,7 +235,7 @@ class WorkflowUseCases(WorkflowService):
                     prob_col = pd.to_numeric(
                         key_cands["classificationProbability"], errors="coerce"
                     ).fillna(0)
-                    confirmed_rows.append(key_cands.loc[prob_col.idxmax()])
+                    confirmed_rows.append(cast(pd.Series, key_cands.loc[cast(int, prob_col.idxmax())]))
             if confirmed_rows:
                 cols = ["observationID", "site_occasion_key", "mediaID",
                         "scientificName", "siteID", "occasion"]
@@ -270,11 +271,11 @@ class WorkflowUseCases(WorkflowService):
         """Apply an expert's verdict on pending cells and refresh the outputs."""
         decisions = self._session.decisions()
         n_conf, n_rej = resolve_pending(
-            decisions, self._session.candidates(), species_safe, confirmed_ids, rejected_keys,
+            decisions, self._session.loaded_candidates(), species_safe, confirmed_ids, rejected_keys,
         )
         clear_progress(decisions, species_safe, "pending", 0)
         self._results.rebuild(export=False)
-        sp_cands = self._session.candidates()
+        sp_cands = self._session.loaded_candidates()
         sp_cands = sp_cands[sp_cands["species_safe"] == species_safe]
         left = int((cell_states(sp_cands, decisions)["status"] == "pending").sum())
         logger.info("Pending cells settled for %s: confirmed=%d rejected=%d still pending=%d",
@@ -317,7 +318,7 @@ class WorkflowUseCases(WorkflowService):
         for f in (dec_file, unc_file):
             d.set_aside(f, stamp)
 
-        candidates = self._session.candidates()
+        candidates = self._session.loaded_candidates()
         events = get_events(candidates, d, self._session.rejected_media(), species_safe, rounds)
 
         def _of(ev: dict, ids: set[str]) -> bool:
@@ -343,7 +344,7 @@ class WorkflowUseCases(WorkflowService):
         return {"success": True, "iteration": rounds, "restored": len(decisions)}
 
     def _target_species(self) -> list[str]:
-        return list((self._session.config() or {}).get("target_species", []))
+        return list(cast("list[str]", (self._session.config() or {}).get("target_species", [])))
 
     def cross_status(self, site_id: str, occasion: int) -> list[dict]:
         """State of every target species at one site and occasion.

@@ -1,5 +1,5 @@
 """The cards of the gallery."""
-from typing import Optional
+from typing import Optional, cast
 
 import pandas as pd
 
@@ -107,7 +107,7 @@ def _build_events(
             decision_rows["classificationProbability"], errors="coerce"
         ).fillna(0)
         rep_idx = prob_col.idxmax()
-        rep_obs = decision_rows.loc[rep_idx, "observationID"]
+        rep_obs = decision_rows.loc[cast(int, rep_idx), "observationID"]
         max_prob = float(prob_col.max())
 
         frames = []
@@ -304,7 +304,7 @@ def get_review_events(
             decision_rows["classificationProbability"], errors="coerce"
         ).fillna(0)
         rep_idx = prob_col.idxmax()
-        rep_obs = decision_rows.loc[rep_idx, "observationID"]
+        rep_obs = decision_rows.loc[cast(int, rep_idx), "observationID"]
         max_prob = float(prob_col.max())
 
         frames = []
@@ -316,7 +316,7 @@ def get_review_events(
                 resolver=resolver,
             )
             row_is_ctx = bool(row.get("is_context", False))
-            row_prob = pd.to_numeric(row.get("classificationProbability"), errors="coerce")
+            row_prob = pd.to_numeric(cast("float | str", row.get("classificationProbability")), errors="coerce")
             frames.append({
                 "obsId":     row["observationID"],
                 "mediaId":   str(row["mediaID"]),
@@ -334,7 +334,7 @@ def get_review_events(
             "occasion": int(group["occasion"].iloc[0]),
             "rank": int(group["rank"].iloc[0]),
             "totalSeqs": int(total_seqs_by_key.get(key, 1)),
-            "repObsId": confirmed_obs[key] if confirmed_obs.get(key) in {str(f["obsId"]) for f in frames} else rep_obs,
+            "repObsId": confirmed_obs[str(key)] if confirmed_obs.get(str(key), "") in {str(f["obsId"]) for f in frames} else rep_obs,
             "maxProb": max_prob,
             "frames": frames,
             "status": "confirmed" if key in conf_keys else "not_confirmed",
