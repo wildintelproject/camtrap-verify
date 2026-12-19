@@ -1,5 +1,5 @@
-"""The contract of the web API: every JSON route says what it answers with a schema of an ``api_schemas``, and the
-OpenAPI kept for the frontend is the one of the routes."""
+"""The contract of the web API: every JSON route says what it answers with a schema of an ``api_schemas``, in the shape of an answer; the
+OpenAPI kept for the frontend is held by test_openapi.py."""
 import importlib
 import pkgutil
 import typing
@@ -11,7 +11,6 @@ from pydantic import BaseModel
 
 import camtrap_verify.entrypoints.api as api
 from camtrap_verify.shared.answers import Answer
-from camtrap_verify.web import openapi
 from camtrap_verify.web.main import app
 
 # files, not JSON
@@ -90,9 +89,3 @@ def test_every_route_of_the_app_is_one_of_the_routes_this_file_checks():
     operations = {(method.upper(), path) for path, item in app.openapi()["paths"].items() for method in item}
     found = {(method, r.path_format) for r in _routes() for method in r.methods if method != "HEAD"}
     assert operations == found
-
-
-def test_the_openapi_of_the_frontend_is_the_one_of_the_routes():
-    assert openapi.FILE.read_text(encoding="utf-8") == openapi.schema_text(), (
-        "frontend/openapi.json is out of date: run `uv run python -m camtrap_verify.web.openapi` from src, "
-        "then `npm run api:types` in frontend/")
