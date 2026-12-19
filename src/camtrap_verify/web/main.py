@@ -25,6 +25,11 @@ from camtrap_verify.web.access import LocalAccess
 
 _ROOT_DIR = Path(__file__).resolve().parents[3]
 
+ROUTERS = (
+    health.router, fs.router, session.router, species.router, decisions.router, media.router, results.router, trapper.router,
+    convert.router, multiclassifier.router, cross.router, preferences.router, log.router, backup.router,
+)
+
 
 def _static_dir() -> Path | None:
     if getattr(sys, "frozen", False):
@@ -50,8 +55,8 @@ def create_app(container: Container) -> FastAPI:
     # Added last, so it runs first: only this computer's names and, when the app was started with a token, only who has its
     # cookie (#156). The CORS middleware is added before it, so a refusal carries no CORS headers.
     app.add_middleware(LocalAccess, allowed_hosts=settings.allowed_hosts)
-    for module in (health, fs, session, species, decisions, media, results, trapper, convert, multiclassifier, cross, preferences, log, backup):
-        app.include_router(module.router)
+    for router in ROUTERS:
+        app.include_router(router)
     setup_dishka(container, app)
 
     docs_dir = _ROOT_DIR / "site"
