@@ -3,7 +3,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from camtrap_verify.shared.answers import Answer, Document, Number, Scalar
+from camtrap_verify.shared.answers import Document, ExactAnswer, Number, Scalar
 
 
 class ClassifierIn(BaseModel):
@@ -46,11 +46,11 @@ class RunRequest(BaseModel):
     output_name: Optional[str] = None
 
 
-class DefaultsAnswer(Answer):
+class DefaultsAnswer(ExactAnswer):
     output_dir: str
 
 
-class LabelsAnswer(Answer):
+class LabelsAnswer(ExactAnswer):
     labels: list[Document]
     families: list[object]
     n_photos: int
@@ -59,17 +59,17 @@ class LabelsAnswer(Answer):
     remote_paths: Number
 
 
-class GroupsAnswer(Answer):
+class GroupsAnswer(ExactAnswer):
     groups: Document
     aliases: dict[str, str]
 
 
-class JobStartedAnswer(Answer):
+class JobStartedAnswer(ExactAnswer):
     job_id: str
     out_dir: str
 
 
-class JobAnswer(Answer):
+class JobAnswer(ExactAnswer):
     status: Literal["running", "done", "error"]
     log: list[str]
     out_dir: str
