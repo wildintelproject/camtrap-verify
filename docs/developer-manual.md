@@ -348,6 +348,12 @@ has `= None`, and **a schema never asks for more than the domain guarantees**: i
 `tests/unit/app/test_api_contract.py` fails for a JSON route that does not answer with `exclude_unset`, for a schema that is not an `Answer`,
 and for a route of the app that its tests do not reach.
 
+**What a route receives** is Pydantic's own (#173): a model of a request ignores a key it does not know and reads a value as its field says (`"3"` is a 3),
+so that a client that sends one more key does not break, and the frontend sends what its types say. The exception is a body that **changes only what it
+sends** — a partial update, which reads `model_dump(exclude_unset=True)` —: there an unknown key is refused, `model_config = ConfigDict(extra="forbid")`, as a typo
+would answer "saved" and save nothing, and the strict types (`StrictBool`, `StrictInt`…) go where the value must not be converted. The model says why in its
+docstring, as `PreferencesRequest` does. Making a model strict can break a client, so each one is a change of its own.
+
 A schema says that its fields with a default are **always** in the answer with
 `model_config = ConfigDict(json_schema_serialization_defaults_required=True)` (as `DeploymentOfSession` does in wildintel-uploader): the OpenAPI,
 and the types made from it, then take them as required. It goes only on a schema whose route answers every one of them; a key a route may
