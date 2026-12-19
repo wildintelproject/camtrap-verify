@@ -278,7 +278,7 @@ class MediaResolver:
         exact, lower = listing
         return name in exact or (_CASE_INSENSITIVE_FS and name.lower() in lower)
 
-    def status(self, path: Path) -> str:
+    def status(self, path: Path | str) -> str:
         """``'ok'``, ``'missing'`` or ``'denied'`` for a file path (cached)."""
         parent, name = os.path.split(str(path))
         listing = self._listing(parent)
@@ -397,7 +397,7 @@ class MediaResolver:
         """Same rules as :func:`resolve_media_path`, using the cached listings,
         plus the lookup by deployment folder (:meth:`by_deployment_folder`)
         before the slower fallbacks."""
-        if self.image_base_dir:
+        if self.image_base_dir and self._base_path is not None:      # one is set with the other
             # Fast path for the two common hits (structured layout, filePath
             # suffix) with plain strings: building Path objects dominated the
             # cost of checking hundreds of thousands of records.
@@ -505,12 +505,12 @@ def find_flat_search_ambiguities(med: pd.DataFrame, image_base_dir: str) -> list
     # A structured path that exists is necessarily under the indexed root, so
     # existence can be answered from the index instead of one stat per record.
     indexed_paths = {_norm(h) for hits in duplicated.values() for h in hits}
-    base = str(image_base_dir)
+    base_str = str(image_base_dir)
     ambiguous: list[dict] = []
     for media_id, dep_id, file_name, name_lower in zip(
         _col("mediaID")[mask], _col("deploymentID")[mask], file_names[mask], lower[mask],
     ):
-        if _norm(os.path.join(base, dep_id, file_name)) in indexed_paths:
+        if _norm(os.path.join(base_str, dep_id, file_name)) in indexed_paths:
             continue
         hits = duplicated[name_lower]
         by_dep = [h for h in hits if dep_id and dep_id in h]

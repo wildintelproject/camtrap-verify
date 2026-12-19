@@ -74,9 +74,13 @@ testpaths = ["tests/unit", "tests/integration"]
 [tool.mypy]
 # The modules that keep to their types — checked in CI (uv run mypy). One at a time: a module joins when mypy finds nothing in it.
 files = [
+    "manage.py",
+    "src/camtrap_verify/entrypoints",
     "src/camtrap_verify/shared",
     "src/camtrap_verify/modules/backup",
+    "src/camtrap_verify/modules/camtrapdp",
     "src/camtrap_verify/modules/files",
+    "src/camtrap_verify/modules/media",
     "src/camtrap_verify/modules/preferences",
     "src/camtrap_verify/modules/updates",
     "src/camtrap_verify/web",

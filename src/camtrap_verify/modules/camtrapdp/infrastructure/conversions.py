@@ -68,7 +68,8 @@ def deepfaune_to_camtrapdp(
     media_ids = [f"m{i:07d}" for i in range(1, n + 1)]
     obs_ids = [f"o{i:07d}" for i in range(1, n + 1)]
 
-    sci_names, obs_types = [], []
+    sci_names: list[str | None] = []
+    obs_types: list[str] = []
     for label, score in zip(labels, scores):
         if label in nonanimal:
             sci_names.append(None)
@@ -151,7 +152,8 @@ def generic_csv_to_camtrapdp(
     media_ids = [f"m{i:07d}" for i in range(1, n + 1)]
     obs_ids   = [f"o{i:07d}" for i in range(1, n + 1)]
 
-    sci_names, obs_types = [], []
+    sci_names: list[str | None] = []
+    obs_types: list[str] = []
     for label in labels:
         if label in nonanimal:
             sci_names.append(None)

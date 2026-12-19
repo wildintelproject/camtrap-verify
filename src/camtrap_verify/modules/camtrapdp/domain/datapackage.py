@@ -57,6 +57,7 @@ def generate_default_datapackage(
 
     lat = pd.to_numeric(dep.get("latitude", pd.Series(dtype=str)), errors="coerce").dropna()
     lon = pd.to_numeric(dep.get("longitude", pd.Series(dtype=str)), errors="coerce").dropna()
+    spatial: dict[str, object]
     if not lat.empty and not lon.empty:
         spatial = {
             "type": "Polygon",
