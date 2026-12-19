@@ -697,7 +697,7 @@
         "type": "object"
       },
       "DefaultsAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "output_dir": {
             "title": "Output Dir",
@@ -1053,7 +1053,7 @@
         "type": "object"
       },
       "GroupsAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "aliases": {
             "additionalProperties": {
@@ -1224,7 +1224,7 @@
         "type": "object"
       },
       "JobAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "error": {
             "anyOf": [
@@ -1293,7 +1293,7 @@
         "type": "object"
       },
       "JobStartedAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "job_id": {
             "title": "Job Id",
@@ -1312,7 +1312,7 @@
         "type": "object"
       },
       "LabelsAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "date_max": {
             "anyOf": [

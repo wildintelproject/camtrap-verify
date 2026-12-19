@@ -1522,8 +1522,6 @@ export interface components {
         DefaultsAnswer: {
             /** Output Dir */
             output_dir: string;
-        } & {
-            [key: string]: unknown;
         };
         /** Entry */
         Entry: {
@@ -1640,8 +1638,6 @@ export interface components {
             groups: {
                 [key: string]: unknown;
             };
-        } & {
-            [key: string]: unknown;
         };
         /** GroupsRequest */
         GroupsRequest: {
@@ -1711,8 +1707,6 @@ export interface components {
             status: "running" | "done" | "error";
             /** Unmapped */
             unmapped?: string[] | null;
-        } & {
-            [key: string]: unknown;
         };
         /** JobStartedAnswer */
         JobStartedAnswer: {
@@ -1720,8 +1714,6 @@ export interface components {
             job_id: string;
             /** Out Dir */
             out_dir: string;
-        } & {
-            [key: string]: unknown;
         };
         /** LabelsAnswer */
         LabelsAnswer: {
@@ -1739,8 +1731,6 @@ export interface components {
             n_photos: number;
             /** Remote Paths */
             remote_paths: number;
-        } & {
-            [key: string]: unknown;
         };
         /** LabelsRequest */
         LabelsRequest: {
