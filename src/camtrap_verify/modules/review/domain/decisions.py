@@ -286,7 +286,7 @@ def pending_queue(decisions: Tables, species_safe: str, keys: set[str]) -> dict[
     out: dict[str, tuple[list[int], int]] = {}
     for key, grp in unsure.groupby("site_occasion_key"):
         ranks = sorted(set(grp["round"].astype(int)))
-        out[key] = ([r for r in ranks if (key, r) not in rejected], len(ranks))
+        out[str(key)] = ([r for r in ranks if (key, r) not in rejected], len(ranks))
     return out
 
 

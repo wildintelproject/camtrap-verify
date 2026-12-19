@@ -82,7 +82,10 @@ files = [
     "src/camtrap_verify/modules/files",
     "src/camtrap_verify/modules/media",
     "src/camtrap_verify/modules/preferences",
+    "src/camtrap_verify/modules/review",
+    "src/camtrap_verify/modules/trapper",
     "src/camtrap_verify/modules/updates",
+    "src/camtrap_verify/modules/workflow",
     "src/camtrap_verify/web",
 ]
 python_version = "3.13"

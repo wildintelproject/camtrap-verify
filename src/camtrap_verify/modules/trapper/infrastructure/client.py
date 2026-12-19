@@ -16,8 +16,9 @@ import shutil
 import ssl
 import zipfile
 from io import BytesIO
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
 import httpx
@@ -25,6 +26,10 @@ from trapper_client import TrapperClient, err
 
 from camtrap_verify.modules.trapper.domain.ports import TrapperGateway
 from camtrap_verify.shared.errors import AppError, TrapperCertificate
+
+if TYPE_CHECKING:
+    from trapper_client.schemas.classifications import ClassificationProject as SdkClassificationProject
+    from trapper_client.schemas.research_projects import ResearchProject as SdkResearchProject
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +77,7 @@ def _app_error(exc: Exception) -> AppError:
 def _fetch_research_projects(client: TrapperClient) -> list[dict[str, Any]]:
     return [
         {"pk": p.pk, "name": p.name, "acronym": p.acronym}
-        for p in client.research_projects.where(page_size=500)
+        for p in cast("Iterator[SdkResearchProject]", client.research_projects.where(page_size=500))
     ]
 
 
@@ -80,13 +85,13 @@ def _fetch_classification_projects(
     client: TrapperClient, research_project_pk: int
 ) -> list[dict[str, Any]]:
     # Resolve the research project name (classification list uses it as a field)
-    rp = client.research_projects.find(pk=research_project_pk)
+    rp = cast("SdkResearchProject", client.research_projects.find(pk=research_project_pk))
     rp_name = rp.name or ""
 
     # search is fuzzy — narrow to exact match
     return [
         {"pk": p.pk, "name": p.name, "is_active": p.is_active}
-        for p in client.classification_projects.where(search=rp_name, page_size=500)
+        for p in cast("Iterator[SdkClassificationProject]", client.classification_projects.where(search=rp_name, page_size=500))
         if p.research_project == rp_name
     ]
 

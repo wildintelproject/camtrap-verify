@@ -11,6 +11,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 from tests.support import fresh_session
+from camtrap_verify.shared.errors import NOT_LOADED, AppError
 from camtrap_verify.modules.results.domain.ports import ResultsService
 from camtrap_verify.modules.sessions.infrastructure.transfer import extract_zip
 from camtrap_verify.shared.infrastructure.settings import settings
@@ -2908,3 +2909,13 @@ def test_a_generation_of_trapper_that_fails_says_why_and_an_unknown_task_is_a_40
             time.sleep(0.05)
     assert status == {"status": "error", "path": None, "error": "the server said no"}
     assert client.get("/api/trapper/generate/unknown").status_code == 404
+
+
+def test_what_needs_a_loaded_session_is_refused_with_a_400_without_one(client):
+    """`loaded_candidates()` and `loaded_config()` never hand out a None: the use cases that need them get the 400 of `require_candidates`."""
+    sessions = app_container().get(SessionService)
+    assert sessions.candidates() is None
+    for loaded in (sessions.loaded_candidates, sessions.loaded_config):
+        with pytest.raises(AppError) as caught:
+            loaded()
+        assert caught.value.status_code == 400 and caught.value.detail == NOT_LOADED

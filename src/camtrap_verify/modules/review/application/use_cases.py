@@ -1,7 +1,7 @@
 """The review contract over the active session."""
 import logging
 from pathlib import Path
-from typing import Optional
+from typing import Optional, cast
 
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
 from camtrap_verify.modules.review.domain import events as cards
@@ -32,18 +32,18 @@ class ReviewUseCases(ReviewService):
 
     def _photos(self) -> dict:
         """Where the photos of the session are looked up, matching how they are served."""
-        return {"image_base_dir": self._session.config().get("image_base_dir", ""),
+        return {"image_base_dir": self._session.loaded_config().get("image_base_dir", ""),
                 "resolver": self._photo_service.resolver()}
 
     def _species_candidates(self, species_safe: str):
-        candidates = self._session.candidates()
+        candidates = self._session.loaded_candidates()
         return candidates[candidates["species_safe"] == species_safe]
 
     def species_list(self) -> list[dict]:
         decisions = self._session.decisions()
         decisions.ensure()
-        candidates = self._session.candidates()
-        stats = cards.species_stats(candidates, decisions, self._session.config()["total_iterations"])
+        candidates = self._session.loaded_candidates()
+        stats = cards.species_stats(candidates, decisions, cast(int, self._session.loaded_config()["total_iterations"]))
         logger.debug("Species list requested: %d species returned", len(stats))
         for sp in stats:
             media_ids = self._species_candidates(sp["species_safe"])["mediaID"].drop_duplicates().head(4).tolist()
@@ -56,7 +56,7 @@ class ReviewUseCases(ReviewService):
         decisions.ensure()
         photos = self._photos()
         return self._with_image_token(cards.get_events(
-            self._session.candidates(), decisions, self._session.rejected_media(), species_safe, iteration, **photos))
+            self._session.loaded_candidates(), decisions, self._session.rejected_media(), species_safe, iteration, **photos))
 
     def review_events(self, species_safe: str) -> list[dict]:
         decisions = self._session.decisions()
@@ -94,7 +94,7 @@ class ReviewUseCases(ReviewService):
         return list(self._session.rejected_media())
 
     def reject_burst(self, media_id: str) -> list[str]:
-        candidates = self._session.candidates()
+        candidates = self._session.loaded_candidates()
         logger.info("Reject burst request for mediaId=%s", media_id)
         row = candidates[candidates["mediaID"] == media_id]
         if row.empty:

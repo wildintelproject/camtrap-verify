@@ -20,7 +20,7 @@ from camtrap_verify.modules.sessions.domain.records import (
     folders_of,
     is_folder_name,
 )
-from camtrap_verify.shared.errors import AppError, NoSession
+from camtrap_verify.shared.errors import NOT_LOADED, AppError, NoSession
 from camtrap_verify.shared.tables import Tables
 
 logger = logging.getLogger(__name__)
@@ -47,6 +47,18 @@ class SessionUseCases(SessionService):
 
     def candidates(self) -> Optional[pd.DataFrame]:
         return self.state.get("candidates")
+
+    def loaded_candidates(self) -> pd.DataFrame:
+        candidates = self.candidates()
+        if candidates is None:
+            raise AppError(400, NOT_LOADED)
+        return candidates
+
+    def loaded_config(self) -> dict:
+        config = self.config()
+        if config is None:
+            raise AppError(400, NOT_LOADED)
+        return config
 
     def rejected_media(self) -> set[str]:
         return self.state.get("rejected_media", set())
