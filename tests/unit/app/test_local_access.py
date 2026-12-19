@@ -266,3 +266,8 @@ def test_the_log_hides_the_token_whatever_the_arguments_are_made_of():
 def test_the_examples_hold():
     result = doctest.testmod(access)
     assert result.attempted > 0 and result.failed == 0
+
+
+def test_every_answer_says_only_the_app_itself_may_load_it():
+    for answer in (_client().get("/api/fs/browse"), _client(TOKEN).get("/api/fs/browse"), _client().get("/api/fs/browse", headers={"host": "evil.example"})):
+        assert answer.headers["cross-origin-resource-policy"] == "same-origin"

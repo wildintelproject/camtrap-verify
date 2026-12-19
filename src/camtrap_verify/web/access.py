@@ -21,10 +21,10 @@ import secrets
 from collections.abc import Callable, Iterable
 from urllib.parse import quote
 
-from starlette.datastructures import Headers
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import HTTPConnection, Request
 from starlette.responses import RedirectResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from starlette.websockets import WebSocketClose
 
 from camtrap_verify.entrypoints.api import problems
@@ -90,6 +90,16 @@ def cookie_name(port: int | None) -> str:
     return f"camtrap_verify_access_{port or 0}"
 
 
+def _same_origin_only(send: Send) -> Send:
+    """``send``, adding ``Cross-Origin-Resource-Policy: same-origin`` to the answer: the browser does not hand it to a page of another origin
+    that embeds it (an image, a script, a download)."""
+    async def with_policy(message: Message) -> None:
+        if message["type"] == "http.response.start":
+            MutableHeaders(scope=message)["Cross-Origin-Resource-Policy"] = "same-origin"
+        await send(message)
+    return with_policy
+
+
 class LocalAccess:
     """The ASGI middleware that answers only this computer's names and, with a token, only who has its cookie.
 
@@ -109,6 +119,8 @@ class LocalAccess:
             await self.app(scope, receive, send)
             return
         websocket = scope["type"] == "websocket"
+        if not websocket:
+            send = _same_origin_only(send)
         if host_of(Headers(scope=scope).get("host", "")) not in self.allowed_hosts:
             await (WebSocketClose(1008) if websocket else problems.answer(problems.problem(400, kind=problems.WRONG_HOST, detail=WRONG_HOST_DETAIL, instance=scope.get("path"))))(scope, receive, send)
             return

@@ -13,9 +13,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## Upcoming release
 
 #### Security
+- **Every answer says `Cross-Origin-Resource-Policy: same-origin`** (#177), as in wildintel-zooniverse and wildintel-uploader: the browser does not hand an image, a script or a download of the app to a page of another origin that embeds it.
 - **Only the browser the app opens can use it** (#156): the server answered any request to `127.0.0.1`, and a page of another site made to resolve there (DNS rebinding) could read the sessions, the folders of the disk and the Trapper connection that is open. Now it answers only the names of this computer, and each time the app starts it opens the browser with a key that only that browser keeps; a page opened without it says so, and how to open the app again.
 
 #### Changed
+- **`problems._http_exception` is annotated with what it answers** (`Response`: a 204 or a 304 has no body) and `tests/unit/app/test_create_app.py` checks `create_app(container)`, as in the other two apps (#177).
 - **The developer manual says when a model of what a route receives refuses what it does not know** (#173): only a body that changes only what it sends, as `PreferencesRequest` does.
 - **`web/openapi.py` and its test are the same as in wildintel-uploader and wildintel-zooniverse** (#171): `frontend/openapi.json` is written with the same line endings on every system (no CRLF on Windows), and its tests are in `tests/unit/app/test_openapi.py`.
 - **The web stack is the same as in wildintel-uploader and wildintel-zooniverse** (#169): `dishka>=1.10` and `pydantic>=2.12` are dependencies, and `uv.lock` has the same versions of FastAPI, Starlette, Uvicorn, httpx and Pydantic.
