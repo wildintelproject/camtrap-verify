@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, Union
 
 import numpy as np
 import pandas as pd
@@ -60,8 +60,12 @@ def _other_vote(df: pd.DataFrame, v: str, by: list[str]) -> np.ndarray:
     return np.where(n == 1, 0.0, np.where(vals == m1, second, m1))
 
 
-def iou(x1: "np.typing.ArrayLike", y1: "np.typing.ArrayLike", w1: "np.typing.ArrayLike", h1: "np.typing.ArrayLike",
-        x2: "np.typing.ArrayLike", y2: "np.typing.ArrayLike", w2: "np.typing.ArrayLike", h2: "np.typing.ArrayLike") -> np.ndarray:
+# A side of one box, or of as many as there are pairs.
+Coordinate = Union["pd.Series", np.ndarray, float]
+
+
+def iou(x1: Coordinate, y1: Coordinate, w1: Coordinate, h1: Coordinate,
+        x2: Coordinate, y2: Coordinate, w2: Coordinate, h2: Coordinate) -> np.ndarray:
     iw = np.maximum(0, np.minimum(x1 + w1, x2 + w2) - np.maximum(x1, x2))
     ih = np.maximum(0, np.minimum(y1 + h1, y2 + h2) - np.maximum(y1, y2))
     inter = iw * ih
@@ -145,11 +149,11 @@ def prepare(ing: Ingested, cfg: PipelineConfig, log: Log = lambda _m: None) -> P
     C["n_says"] = says.sum(axis=1)
     C["n_cover"] = np.column_stack([C[f"state_{c}"].ne("not_covered") for c in A]).sum(axis=1)
     C["ai_any"] = C["n_says"] > 0
-    pattern = pd.Series("", index=C.index)
+    pattern: pd.Series = pd.Series("", index=C.index)
     for c in A:
         hit = C[f"state_{c}"].eq("says")
-        pattern = np.where(hit, np.where(pattern == "", c, pattern + "+" + c), pattern)
-        pattern = pd.Series(pattern, index=C.index)
+        joined = np.where(hit, np.where(pattern == "", c, pattern + "+" + c), pattern)
+        pattern = pd.Series(joined, index=C.index)
     C["pattern"] = pattern
 
     # ── reference (the first in the list has priority)
@@ -167,7 +171,8 @@ def prepare(ing: Ingested, cfg: PipelineConfig, log: Log = lambda _m: None) -> P
              s["unidentified"].eq(True).to_numpy(), s["empty"].eq(True).to_numpy(), s["human"].eq(True).to_numpy()],
             ["confirms", "contradicts", "unidentified", "empty", "human"], default="",
         )
-        st = np.where(st == "", None, st)
+        st = st.astype(object)
+        st[st == ""] = None
         C.loc[cub, "ref_state"] = st[cub]
         C.loc[cub, "ref_p"] = rp[cub]
     rs_ = C["ref_state"]

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Optional
+from typing import Optional, cast
 
 import numpy as np
 import pandas as pd
@@ -76,7 +76,7 @@ def classify_rows(o: pd.DataFrame, cfg: PipelineConfig, default_prob: float) -> 
         ["target", "other_animal", "unidentified", "empty", "human"],
         default="other",
     )
-    p = pd.to_numeric(o.get("classificationProbability"), errors="coerce") \
+    p = pd.to_numeric(o["classificationProbability"], errors="coerce") \
         if "classificationProbability" in o else pd.Series(np.nan, index=o.index)
     o["p"] = p.fillna(default_prob).astype(float)
     return o
@@ -262,7 +262,7 @@ def ingest(cfg: PipelineConfig, log: Log = lambda _m: None) -> Ingested:
                  .drop_duplicates(["mediaID", "scientificName"]))
             f["clf"] = c.name
             rows.append(f)
-            num = lambda v: pd.to_numeric(o[v], errors="coerce") if v in o else pd.Series(np.nan, index=o.index)
+            num = lambda v: pd.to_numeric(cast("pd.Series", o[v]), errors="coerce") if v in o else pd.Series(np.nan, index=o.index)
             b = pd.DataFrame({
                 "mediaID": o["mediaID"], "grupo": o["grupo"], "especie": o["especie"], "p": o["p"],
                 "x": num("bboxX"), "y": num("bboxY"), "w": num("bboxWidth"), "h": num("bboxHeight"),
@@ -289,9 +289,9 @@ def ingest(cfg: PipelineConfig, log: Log = lambda _m: None) -> Ingested:
 
     dp = None
     for c in ai_sources:
-        f = Path(c.path) / "datapackage.json"
-        if f.exists():
-            dp = f
+        package = Path(c.path) / "datapackage.json"
+        if package.exists():
+            dp = package
             break
 
     ing = Ingested(
@@ -377,13 +377,13 @@ def label_inventory(classifiers: list[ClassifierSource], date_start: Optional[st
     day = media["timestamp"].astype("string").str.slice(0, 10)
     full_range = (day.min(), day.max()) if day.notna().any() else (None, None)
     universe = set(media.loc[_in_period(day, date_start, date_end).to_numpy(), "mediaID"])
-    out = []
+    out: list[dict[str, object]] = []
     for c in classifiers:
         o = read_table(find_table(Path(c.path), "observations"), ("mediaID", "observationType", "scientificName"))
         o = o[o["mediaID"].isin(universe) & o["observationType"].eq("animal") & o["scientificName"].notna()]
         n = o.groupby("scientificName")["mediaID"].nunique()
         out.extend({"classifier": c.name, "label": k, "photos": int(v)} for k, v in n.items())
-    labels = sorted({r["label"] for r in out})
+    labels = sorted({cast(str, r["label"]) for r in out})
     return {
         "date_min": None if pd.isna(full_range[0]) else str(full_range[0]),
         "date_max": None if pd.isna(full_range[1]) else str(full_range[1]),

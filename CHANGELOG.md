@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Only the browser the app opens can use it** (#156): the server answered any request to `127.0.0.1`, and a page of another site made to resolve there (DNS rebinding) could read the sessions, the folders of the disk and the Trapper connection that is open. Now it answers only the names of this computer, and each time the app starts it opens the browser with a key that only that browser keeps; a page opened without it says so, and how to open the app again.
 
 #### Changed
+- **`mypy` checks `multiclassifier` too** (#207), the last module left out: its typing errors are fixed, and its results are the same.
 - **`mypy` checks `results` and `sessions` too** (#205): their typing errors are fixed; only `multiclassifier` is left out. What the API answers does not change.
 - **`mypy` checks `trapper`, `review` and `workflow` too** (#203): their typing errors are fixed. The session has `loaded_candidates()` and `loaded_config()`, which give the use cases that need a session the same 400 as `require_candidates` when none is loaded; what the API answers does not change.
 - **`mypy` checks `manage.py`, `media`, `camtrapdp` and `entrypoints` too** (#201): their typing errors are fixed; what they do does not change.

@@ -7,7 +7,7 @@ so coefficients match the R workflow this module was ported from.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, cast
 
 import numpy as np
 import pandas as pd
@@ -216,7 +216,7 @@ def fit(st: Strategy, P: Prepared, train: Subset, cfg: PipelineConfig) -> Model:
     if st.species == "learned" and P.An is not None:
         # every animal of a photo where the reference fixed a single species is
         # taken as that species; each photo weighs 1
-        S = P.An[train.An]
+        S = cast(pd.DataFrame, P.An[train.An])
         S = S[S["ai_any"] & S["y_esp"].notna()]
         if S["mediaID"].nunique() >= cfg.min_ref_species / 2:
             mod.b_sp_common = fit_logit(x_species(S, A, P.voters, st.context), S["y_esp"].to_numpy(),
@@ -249,7 +249,7 @@ def predict(mod: Model, P: Prepared, idx: Optional[Subset] = None) -> Prediction
     elif st.agreement == "levels":
         pp = np.maximum(0, (C["n_says"].to_numpy() - 1 + qmax) / np.maximum(1, C["n_cover"].to_numpy()))
     elif st.agreement == "learned":
-        pp = pred_logit(mod.b_pres, x_presence(C, A, q, mod.groups, st.context))
+        pp = pred_logit(cast(np.ndarray, mod.b_pres), x_presence(C, A, q, mod.groups, st.context))
     else:
         raise ValueError(f"Unknown agreement '{st.agreement}'")
     C["p_pres"] = np.where(C["ai_any"], pp, 0.0)
@@ -273,7 +273,7 @@ def predict(mod: Model, P: Prepared, idx: Optional[Subset] = None) -> Prediction
             # species animal by animal: each species' probability for each animal
             # (they add up to 1 per animal); the photo takes species s with the
             # probability of the animal that is most clearly s
-            An = None if P.An is None else (P.An if idx is None else P.An[idx.An]).copy()
+            An = None if P.An is None else cast(pd.DataFrame, P.An if idx is None else P.An[idx.An]).copy()
             S["p_esp"] = np.nan
             if An is not None and len(An):
                 if st.species == "learned" and mod.b_sp_common is not None:
@@ -281,7 +281,7 @@ def predict(mod: Model, P: Prepared, idx: Optional[Subset] = None) -> Prediction
                     for g, b in mod.b_sp_group.items():
                         i = (An["grupo"] == g).to_numpy()
                         if i.any():
-                            z[i] = pred_logit(b, x_species(An[i], A, P.voters, st.context, mod.groups_sp[g]))
+                            z[i] = pred_logit(b, x_species(cast(pd.DataFrame, An[i]), A, P.voters, st.context, mod.groups_sp[g]))
                 else:
                     z = np.full(len(An), 0.5)
                     g = An["grupo"].to_numpy()
@@ -300,7 +300,7 @@ def predict(mod: Model, P: Prepared, idx: Optional[Subset] = None) -> Prediction
                 # no boxes: species unknown, split evenly among the rows without a value
                 n_na = na.groupby([S["mediaID"], S["grupo"]]).transform("sum").to_numpy(float)
                 S.loc[na, "p_esp"] = 1 / n_na[na.to_numpy()]
-    return Prediction(C=C, S=S)
+    return Prediction(C=C, S=cast("Optional[pd.DataFrame]", S))
 
 
 def combine(pr: Prediction, cfg: PipelineConfig, with_ref: bool = False) -> pd.DataFrame:
@@ -317,7 +317,9 @@ def combine(pr: Prediction, cfg: PipelineConfig, with_ref: bool = False) -> pd.D
     single["p_esp"] = 1.0
     single["ref_es"] = sc.to_numpy()
     single["ref_n"] = sc.astype(int).to_numpy()
-    single["ref_especie"] = np.where(sc, single["grupo"], None)
+    named = single["grupo"].to_numpy(dtype=object, copy=True)
+    named[~sc.to_numpy(dtype=bool)] = None
+    single["ref_especie"] = named
     parts = [single]
     if S is not None:
         m = S[["mediaID", "grupo"]].merge(C[["mediaID", "grupo", "p_pres"]], on=["mediaID", "grupo"], how="left")

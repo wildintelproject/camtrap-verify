@@ -17,7 +17,7 @@ import json
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, Optional, cast
 
 import numpy as np
 import pandas as pd
@@ -68,9 +68,9 @@ def precision_table(P: Prepared) -> pd.DataFrame:
 def agreement_table(P: Prepared) -> pd.DataFrame:
     """What the reference says, by which AI classifiers agree (and what the others say)."""
     C, A = P.C, P.A
-    lab = np.where(C["n_says"] == len(A), "all agree",
-                   np.where(C["n_says"] == 1, "only " + C["pattern"], "agree " + C["pattern"]))
-    lab = pd.Series(lab, index=C.index)
+    agreement = np.where(C["n_says"] == len(A), "all agree",
+                         np.where(C["n_says"] == 1, "only " + C["pattern"], "agree " + C["pattern"]))
+    lab: pd.Series = pd.Series(agreement, index=C.index)
     if len(A) == 2:
         for c in A:
             o = [x for x in A if x != c][0]
@@ -151,7 +151,7 @@ def _observations(keep: pd.DataFrame, ing: Ingested, pr: Prediction, P: Prepared
                                         keep[f"state_{c}"].fillna("").astype(str)))
     comment = pd.Series(parts[0], index=keep.index)
     for p in parts[1:]:
-        comment = comment + "; " + p
+        comment = comment + "; " + cast(pd.Series, p)
     if P.R:
         refname = "+".join(P.R)
         detail = np.where(keep["ref_especie"].notna(), "(" + keep["ref_especie"].fillna("").astype(str) + ")",
@@ -271,13 +271,13 @@ def run(cfg: PipelineConfig, out_dir: Path, log: Log = lambda _m: None,
         if cfg.strategy_by_name(strategy).agreement == "learned" or cfg.strategy_by_name(strategy).calibration:
             raise ValueError(f"Strategy '{strategy}' needs a reference classifier.")
 
-    st: Strategy = cfg.strategy_by_name(strategy)
-    use_ref = cfg.use_reference_in_output and has_ref
+    st = cfg.strategy_by_name(strategy)
+    use_ref = bool(cfg.use_reference_in_output and has_ref)
     log(f"Step 4/4: scoring with strategy '{strategy}' and writing the CamtrapDP")
     mod = fit(st, P, all_rows(P), cfg)
     pr = predict(mod, P)
     X = combine(pr, cfg, with_ref=use_ref)
-    X = X[X["ai_any"] | (use_ref & X["protected"] & X["ref_state"].eq("confirms"))]
+    X = X[X["ai_any"] | (X["protected"] & X["ref_state"].eq("confirms") & use_ref)]
     raw = Strategy("raw", calibration=False, agreement="max", context=False, species=False)
     br = combine(predict(fit(raw, P, all_rows(P), cfg), P), cfg)
     X = X.merge(br[["mediaID", "especie", "score"]].rename(columns={"score": "score_raw"}),
