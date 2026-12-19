@@ -81,7 +81,8 @@ def review_time_by_species(log: pd.DataFrame, idle_seconds: int = 120) -> dict:
         Empty ``by_species`` and zeros when there is no log (sessions made
         before this was recorded).
     """
-    out = {"by_species": {}, "seconds": 0.0, "credited": 0, "timed": 0, "idle_seconds": idle_seconds}
+    by_species: dict[object, object] = {}
+    out = {"by_species": by_species, "seconds": 0.0, "credited": 0, "timed": 0, "idle_seconds": idle_seconds}
     if log.empty:
         return out
     t = pd.to_datetime(log["decided_at"], errors="coerce", utc=True)
@@ -91,7 +92,7 @@ def review_time_by_species(log: pd.DataFrame, idle_seconds: int = 120) -> dict:
     gap = df["_t"].diff().dt.total_seconds()
     df["_credit"] = gap.where((gap >= 0) & (gap <= idle_seconds))
     for sp, g in df.groupby("scientificName"):
-        out["by_species"][sp] = {"seconds": float(g["_credit"].fillna(0).sum()),
+        by_species[sp] = {"seconds": float(g["_credit"].fillna(0).sum()),
                                  "credited": int(g["_credit"].notna().sum()), "timed": int(len(g))}
     out["seconds"] = float(df["_credit"].fillna(0).sum())
     out["credited"] = int(df["_credit"].notna().sum())
@@ -329,8 +330,7 @@ def build_species_effort(
 
     def stats(values: list[float], prefix: str, names=("min", "median", "max")) -> dict:
         s_ = pd.Series(values, dtype=float).dropna()
-        fn = {"min": s_.min, "median": s_.median, "max": s_.max, "mean": s_.mean}
-        return {f"{prefix}_{n}": (round(float(fn[n]()), 3) if not s_.empty else None) for n in names}
+        return {f"{prefix}_{n}": (round(float(getattr(s_, n)()), 3) if not s_.empty else None) for n in names}
 
     def build_row(label: str, acc: dict) -> dict:
         n_cells = acc["det"] + acc["non"] + acc["pend"] + acc["unv"]
