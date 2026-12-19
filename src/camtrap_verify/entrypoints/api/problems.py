@@ -235,7 +235,7 @@ def _detail_and_extra(detail: Any) -> tuple[str | None, dict[str, Any]]:
     return str(detail), {}
 
 
-async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
+async def _http_exception(request: Request, exc: Exception) -> Response:
     """An ``HTTPException`` as a problem: the kind of the error it was raised from, if it has one, its status, its words.
 
     Args:
