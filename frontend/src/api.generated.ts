@@ -1667,8 +1667,6 @@ export interface components {
             permission_denied: number;
             /** Total */
             total: number;
-        } & {
-            [key: string]: unknown;
         };
         /** ImportSessionRequest */
         ImportSessionRequest: {
@@ -2670,8 +2668,6 @@ export interface components {
             release_url: string | null;
             /** Update Available */
             update_available: boolean;
-        } & {
-            [key: string]: unknown;
         };
     };
     responses: never;

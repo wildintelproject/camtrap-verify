@@ -1,8 +1,8 @@
 """What the updates routes are asked and answer."""
-from camtrap_verify.shared.answers import Answer
+from camtrap_verify.shared.answers import ExactAnswer
 
 
-class VersionAnswer(Answer):
+class VersionAnswer(ExactAnswer):
     current: str
     latest: str | None
     update_available: bool

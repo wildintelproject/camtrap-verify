@@ -1,8 +1,8 @@
 """What the media routes are asked and answer."""
-from camtrap_verify.shared.answers import Answer, Document
+from camtrap_verify.shared.answers import Document, ExactAnswer
 
 
-class ImageCheckAnswer(Answer):
+class ImageCheckAnswer(ExactAnswer):
     total: int
     missing: int
     permission_denied: int
