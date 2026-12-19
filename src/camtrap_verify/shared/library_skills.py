@@ -87,7 +87,7 @@ def discover(site_packages: Path) -> tuple[list[Skill], list[str]]:
             if ".." in parts:
                 warnings.append(f"{package}/{name}: su ruta sale de la carpeta de librerías; se omite")
                 continue
-            source = Path(dist.locate_file(entry)).parent
+            source = Path(str(dist.locate_file(entry))).parent
             key = name.lower()              # Foo and foo are one folder on Windows and macOS
             problem = _problem(package, name, source, root)
             if problem is None and key in found:
