@@ -4,6 +4,7 @@ Only the review state travels (config, candidate manifest, decisions and logs); 
 CamtrapDP stay where they are and are re-linked on the receiving computer. Outputs are not shipped:
 they are regenerated from the decisions.
 """
+from typing import Any
 import io
 import json
 import logging
@@ -38,7 +39,7 @@ MAX_MEMBERS = 5000
 MAX_ENTRIES = 2 * MAX_MEMBERS                  # every entry of the zip, also the ones that would be ignored: the central directory is read whole
 MAX_CONFIG_BYTES = 2 * 1024**2                # a config is read whole
 # how the app reads the manifest of a session: a ZIP is checked with the same, so one the app could not open is never restored
-MANIFEST_OPTIONS = {"dtype": {"mediaID": str, "observationID": str}, "parse_dates": ["ts"]}
+MANIFEST_OPTIONS: dict[str, Any] = {"dtype": {"mediaID": str, "observationID": str}, "parse_dates": ["ts"]}
 BAD_JSON = (ValueError, RecursionError)       # a document nested deeper than the parser allows is not a config either
 BROKEN = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, OSError, UnicodeDecodeError, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read: bzip2 says OSError, lzma its own, a name that is not UTF-8 says UnicodeDecodeError
 

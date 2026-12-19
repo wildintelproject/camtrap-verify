@@ -224,7 +224,7 @@ def build_occupancy_inputs(
                     pass
                 if hours_mode:
                     start_dt, end_dt = _deployment_interval(row["deploymentStart"], row["deploymentEnd"])
-                    if start_dt is not None:
+                    if start_dt is not None and end_dt is not None:
                         activity_dt.setdefault(s, []).append((start_dt, end_dt))
 
     if hours_mode:
@@ -243,15 +243,15 @@ def build_occupancy_inputs(
                     op[i, j] = math.ceil(min(active, full))      # any operation in the window counts
     for i, site in enumerate(sites) if not hours_mode else ():
         periods = activity.get(site, [])
-        for j, (lo, hi) in enumerate(windows):
-            full = (hi - lo).days + 1
+        for j, (first_day, last_day) in enumerate(windows):
+            full = (last_day - first_day).days + 1
             if not periods:
                 op[i, j] = full
             else:
                 active = 0
                 for ps, pe in periods:
-                    a = max(lo, ps)
-                    b = min(hi, pe)
+                    a = max(first_day, ps)
+                    b = min(last_day, pe)
                     if b >= a:
                         active += (b - a).days + 1
                 op[i, j] = min(active, full)

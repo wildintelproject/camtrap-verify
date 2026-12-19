@@ -3,7 +3,7 @@ import hashlib
 import json
 import logging
 from pathlib import Path
-from typing import Optional
+from typing import Optional, cast
 
 from camtrap_verify.modules.media.domain.paths import count_boxes
 from camtrap_verify.modules.media.domain.ports import MediaLocator, MediaService
@@ -26,8 +26,8 @@ class PhotoUseCases(PhotoService):
         config = self._session.config()
         if config is None:
             return None
-        image_base_dir = config.get("image_base_dir", "") or ""
-        camtrap_dir = config.get("camtrap_dir", "")
+        image_base_dir = cast(str, config.get("image_base_dir", "") or "")
+        camtrap_dir = cast(str, config.get("camtrap_dir", ""))
         flat_search = bool(config.get("flat_search", False))
         key = (self._session.revision(), str(self._session.session_dir()), camtrap_dir, image_base_dir, flat_search)
         cur = self._cache.get("_resolver")
@@ -41,9 +41,9 @@ class PhotoUseCases(PhotoService):
 
     def resolve_image_path(self, media_id: str) -> Optional[Path]:
         row = self.media_lookup(media_id)
-        if row is None:
-            return None
         resolver = self.resolver()
+        if row is None or resolver is None:
+            return None
         cache = self._cache["_resolver"][2]
         if media_id not in cache:
             cache[media_id] = resolver.resolve(str(row["filePath"]), str(row.get("deploymentID", "")),
@@ -57,6 +57,8 @@ class PhotoUseCases(PhotoService):
             logger.warning("Image not found: mediaId=%s", media_id)
             raise AppError(404, f"Media {media_id} not found")
         file_path = self.resolve_image_path(media_id)
+        if file_path is None:
+            raise AppError(404, f"Media {media_id} not found")
         try:
             self._store.reach(file_path)
         except FileNotFoundError:
@@ -67,7 +69,7 @@ class PhotoUseCases(PhotoService):
             raise AppError(403, "Permiso denegado. Revisa los permisos de acceso de la aplicación.")
         if boxes and observation_id:
             raw = self.observation_boxes(observation_id)
-            if count_boxes(raw):
+            if raw is not None and count_boxes(raw):
                 try:
                     content, media_type = self._media.with_boxes(file_path, json.loads(raw))
                     return Photo(file_path, content, media_type)

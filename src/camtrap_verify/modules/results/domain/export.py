@@ -1,6 +1,6 @@
 """The observations of the verified package."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Optional, cast
 
 import pandas as pd
 
@@ -227,7 +227,7 @@ def verified_observations(
             pairs = pd.Series(list(zip(obs["mediaID"], obs["scientificName"])), index=obs.index)
             for i, pair in pairs[pairs.isin(rev)].items():
                 if i not in tag_by_row:                       # a confirmed photo is not also "rejected"
-                    tag_by_row[i] = rev[pair]
+                    tag_by_row[cast(int, i)] = rev[pair]
     if tag_by_row:
         if "observationTags" not in obs.columns:
             obs["observationTags"] = ""
@@ -269,9 +269,9 @@ def verified_observations(
             outside = added_cross_keys(decisions, candidates)
             if outside:
                 rows = cross[cross["site_occasion_key"].isin(outside)]
-                pairs = set(zip(rows["mediaID"].astype(str), rows["scientificName"].astype(str)))
+                added_pairs = set(zip(rows["mediaID"].astype(str), rows["scientificName"].astype(str)))
                 is_pair = pd.Series(list(zip(obs["mediaID"].astype(str), obs["scientificName"].astype(str))),
-                                    index=obs.index).isin(pairs)
+                                    index=obs.index).isin(added_pairs)
                 obs.loc[is_pair, "observationTags"] = obs.loc[is_pair, "observationTags"].fillna("").astype(str).map(
                     lambda t: t if TAG_ADDED in t.split("|") else "|".join([x for x in (t, TAG_ADDED) if x]))
 

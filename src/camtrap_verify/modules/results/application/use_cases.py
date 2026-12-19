@@ -1,4 +1,5 @@
 """The results contract over the active session."""
+from typing import cast
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -34,13 +35,13 @@ class ResultsUseCases(ResultsService):
     def _write_package(self) -> None:
         """Rewrites the whole observations table from the current decisions."""
         p = self._session.paths()
-        config = self._session.config()
+        config = self._session.loaded_config()
         corr = load_rejection_corrections(self._session.tables())
         self._package.write(
-            Path(config["camtrap_dir"]), p["camtrap_out"], self._session.decisions(),
-            classified_by_label=config.get("classified_by", "expert_review"),
+            Path(cast(str, config["camtrap_dir"])), p["camtrap_out"], self._session.decisions(),
+            classified_by_label=cast(str, config.get("classified_by", "expert_review")),
             extended_confirmation=bool(config.get("extended_confirmation", False)),
-            candidates=self._session.candidates(),
+            candidates=self._session.loaded_candidates(),
             corrections=dict(zip(corr["observationID"], corr["actual_species"])) if not corr.empty else {},
         )
         self._session.unmark(EXPORT_STALE_MARKER)
@@ -67,8 +68,8 @@ class ResultsUseCases(ResultsService):
 
     def rebuild(self, export: bool = True) -> None:
         logger.info("Rebuilding output files")
-        config = self._session.config()
-        candidates = self._session.candidates()
+        config = self._session.loaded_config()
+        candidates = self._session.loaded_candidates()
         session, decisions, outputs = self._session.tables(), self._session.decisions(), self._session.outputs()
 
         if "archive_stats" not in config:                      # a session made before they were stored: once
@@ -82,7 +83,7 @@ class ResultsUseCases(ResultsService):
             self._session.mark(EXPORT_STALE_MARKER)
         self._session.unmark(OUTPUTS_STALE_MARKER)
         build_occupancy_inputs(candidates, decisions, config,
-                               self._camtrap.deployments(Path(config["camtrap_dir"])), outputs)
+                               self._camtrap.deployments(Path(cast(str, config["camtrap_dir"]))), outputs)
         build_review_effort(candidates, decisions, config, self._camtrap.archive_stats(config), outputs)
         exclusions = session.read("min_score_exclusions.csv", dtype=None) \
             if session.has("min_score_exclusions.csv") else None
@@ -90,12 +91,12 @@ class ResultsUseCases(ResultsService):
             candidates, decisions, outputs, rounds_completed(decisions),
             exclusions=exclusions,
             review_log=load_review_log(session),
-            idle_seconds=int(config.get("review_idle_seconds", 120)),
+            idle_seconds=int(cast(int, config.get("review_idle_seconds", 120))),
         )
         build_false_positive_sources(effort, decisions, session, outputs)
         # Also with occasions in hours; Results and the manual caution that the estimate is not
         # meaningful when the occasions are hours of the same day.
-        fit_naive_vs_verified(outputs, config.get("target_species", []))
+        fit_naive_vs_verified(outputs, cast("list[str]", config.get("target_species", [])))
         logger.info("Output files rebuilt successfully")
 
     def summary(self) -> dict:
@@ -126,7 +127,7 @@ class ResultsUseCases(ResultsService):
         config = self._session.config()
         if config is None:
             raise NoSession(400, "No hay sesión activa.")
-        results = fit_naive_vs_verified(outputs, config.get("target_species", []))
+        results = fit_naive_vs_verified(outputs, cast("list[str]", config.get("target_species", [])))
         if not results:
             raise AppError(404, "No se encontraron historiales de detección. Ejecuta primero una sesión completa.")
         return results

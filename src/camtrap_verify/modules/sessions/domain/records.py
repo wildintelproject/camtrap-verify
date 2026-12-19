@@ -1,4 +1,5 @@
 """The names a session folder keeps its state under."""
+from typing import Optional
 import re
 from pathlib import Path
 
@@ -24,7 +25,7 @@ def folder_name_of(name: str) -> str:
     return clean if is_folder_name(clean) else f"s-{clean}"[:100].rstrip("._-")
 
 
-def clean_session_name(name: str) -> str:
+def clean_session_name(name: Optional[str]) -> str:
     """A session name with its whitespace collapsed (an empty name means "no name")."""
     return " ".join((name or "").split())
 

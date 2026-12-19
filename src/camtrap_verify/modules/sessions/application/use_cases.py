@@ -4,7 +4,7 @@ import logging
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Optional, cast
 
 import pandas as pd
 
@@ -63,6 +63,13 @@ class SessionUseCases(SessionService):
     def rejected_media(self) -> set[str]:
         return self.state.get("rejected_media", set())
 
+    def _open_dir(self) -> Path:
+        """The folder of the session in use; a ``NoSession`` when there is none."""
+        sd = self.session_dir()
+        if sd is None:
+            raise NoSession(400, "No hay sesión activa. POST /api/setup primero.")
+        return sd
+
     def paths(self) -> dict[str, Path]:
         sd = self.session_dir()
         if sd is None:
@@ -70,8 +77,7 @@ class SessionUseCases(SessionService):
         return folders_of(sd)
 
     def tables(self) -> Tables:
-        self.paths()
-        return self._store.tables(self.session_dir())
+        return self._store.tables(self._open_dir())
 
     def decisions(self) -> Tables:
         return self._store.tables(self.paths()["decisions"])
@@ -83,10 +89,10 @@ class SessionUseCases(SessionService):
         return self._store.has_contents(self.paths()["occupancy_out"])
 
     def mark(self, marker: str, text: str = "") -> None:
-        self._store.mark(self.session_dir(), marker, text)
+        self._store.mark(self._open_dir(), marker, text)
 
     def unmark(self, marker: str) -> None:
-        self._store.unmark(self.session_dir(), marker)
+        self._store.unmark(self._open_dir(), marker)
 
     def marked(self, marker: str) -> bool:
         sd = self.session_dir()
@@ -179,7 +185,7 @@ class SessionUseCases(SessionService):
         valid: list[dict] = []
         for entry in entries:
             try:
-                config = self._store.read_config(Path(entry["session_dir"]))
+                config = self._store.read_config(Path(cast(str, entry["session_dir"])))
             except (OSError, json.JSONDecodeError):
                 continue
             valid.append({
@@ -202,7 +208,7 @@ class SessionUseCases(SessionService):
     # ── Changing the session ──────────────────────────────────────────────
 
     def save_config(self) -> None:
-        self._store.write_config(self.session_dir(), self.config())
+        self._store.write_config(self._open_dir(), self.loaded_config())
 
     def rename(self, session_dir: str, name: str) -> dict:
         """Only the active session or a recent one can be renamed, so this cannot be used to write
@@ -211,7 +217,7 @@ class SessionUseCases(SessionService):
         target = Path(session_dir) if session_dir else active
         if target is None:
             raise NoSession(400, "No hay sesión activa.")
-        known = {os.path.normcase(str(Path(e["session_dir"]))) for e in self._store.read_recent()}
+        known = {os.path.normcase(str(Path(cast(str, e["session_dir"])))) for e in self._store.read_recent()}
         if active is not None:
             known.add(os.path.normcase(str(Path(active))))
         if os.path.normcase(str(Path(target))) not in known:
@@ -236,7 +242,7 @@ class SessionUseCases(SessionService):
         if self.config() is None or self.session_dir() is None:
             raise NoSession(400, "No hay sesión activa.")
         clean = " ".join((value or "").split()) or DEFAULT_CLASSIFIED_BY
-        self.config()["classified_by"] = clean
+        self.loaded_config()["classified_by"] = clean
         self.save_config()
         logger.info("Session %s: classified_by set to %r", self.session_dir(), clean)
         return clean
@@ -320,7 +326,7 @@ class SessionUseCases(SessionService):
             return status
         current = self.session_dir()
         for entry in self._store.read_recent():
-            other = Path(entry.get("session_dir", ""))
+            other = Path(cast(str, entry.get("session_dir", "")))
             if current is not None and other == current:
                 continue
             try:
@@ -328,8 +334,8 @@ class SessionUseCases(SessionService):
             except (OSError, ValueError):
                 continue
             cdir = other_cfg.get("camtrap_dir", "")
-            if cdir and self._store.is_dir(Path(cdir)) and self._camtrap.fingerprint(Path(cdir)) == fp:
-                self._update_paths(cdir, other_cfg.get("image_base_dir", "") or "",
+            if cdir and self._store.is_dir(Path(cast(str, cdir))) and self._camtrap.fingerprint(Path(cast(str, cdir))) == fp:
+                self._update_paths(cast(str, cdir), cast(str, other_cfg.get("image_base_dir", "") or ""),
                                    bool(other_cfg.get("flat_search", False)))
                 return self.relink_status()
         return status
@@ -350,8 +356,9 @@ class SessionUseCases(SessionService):
         logger.info("Unrejected %d media IDs (total rejected: %d)", len(media_ids), len(rm))
 
     def _persist_rejected(self, rm: set[str]) -> None:
-        if self.session_dir() is not None:
-            self._store.write_rejected(self.session_dir(), rm)
+        sd = self.session_dir()
+        if sd is not None:
+            self._store.write_rejected(sd, rm)
 
     # ── Export and import ─────────────────────────────────────────────────
 
@@ -432,9 +439,9 @@ class SessionUseCases(SessionService):
     def remember_restored(self, folders: list[str]) -> None:
         out = self.default_output_dir()
         previous = self._store.read_recent()
-        known = {os.path.normcase(e["session_dir"]) for e in previous}
+        known = {os.path.normcase(cast(str, e["session_dir"])) for e in previous}
         now = datetime.now().isoformat()
-        fresh = []
+        fresh: list[dict[str, object]] = []
         for folder in folders:
             path = str(out / folder)
             if is_folder_name(folder) and os.path.normcase(path) not in known:
