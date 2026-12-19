@@ -9,7 +9,7 @@ shows the person, ``type`` the kind of error, the same for every error of its ki
 entry in the documentation (``docs/errors.md``).
 
 What a use case refuses is an ``AppError`` with its status and its words; the ones a page has to tell from the others, or a person looks
-up, also say a ``code``, and the handler takes the kind from it (``KINDS``). An error with no kind of its own is ``about:blank``, its title
+up, are an ``AppError`` of their own class, and the handler takes the kind from it (``KINDS``). An error with no kind of its own is ``about:blank``, its title
 the name of its status. FastAPI's own errors — a request that does not match its schema — and what fails unforeseen are problems too, and so
 are the 400, the 401 and the 403 of ``web.access``.
 """
@@ -28,7 +28,7 @@ from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse, Response
 
-from camtrap_verify.shared.errors import BACKUP_REFUSED, NO_SESSION, TRAPPER_CERTIFICATE, AppError
+from camtrap_verify.shared.errors import AppError, BackupRefused, NoSession, TrapperCertificate
 
 logger = logging.getLogger(__name__)
 
@@ -63,11 +63,11 @@ class Kind:
         return DOCS + self.slug
 
 
-# The kinds of the errors of the modules, by the ``code`` of their ``AppError``.
-KINDS: dict[str, Kind] = {
-    TRAPPER_CERTIFICATE: Kind("trapper-certificate", "The certificate of the Trapper server can't be verified"),
-    BACKUP_REFUSED: Kind("backup-refused", "The file is not a backup that can be put back"),
-    NO_SESSION: Kind("no-session", "No session is open"),
+# The kinds of the errors of the modules, by their class: an error takes the kind of the nearest of its classes here.
+KINDS: dict[type[BaseException], Kind] = {
+    TrapperCertificate: Kind("trapper-certificate", "The certificate of the Trapper server can't be verified"),
+    BackupRefused: Kind("backup-refused", "The file is not a backup that can be put back"),
+    NoSession: Kind("no-session", "No session is open"),
 }
 
 # The kinds the entry points say themselves.
@@ -118,7 +118,7 @@ class Problem(BaseModel):
 
 
 def kind_of(exc: BaseException | None) -> Kind | None:
-    """The kind of an error: the one of its ``code``, if it says one.
+    """The kind of an error: that of the nearest of its classes in ``KINDS``.
 
     Args:
         exc: The error, or None.
@@ -127,15 +127,16 @@ def kind_of(exc: BaseException | None) -> Kind | None:
         Its kind, or None when it has none.
 
     Examples:
-        >>> kind_of(AppError(400, "No hay sesión activa.", NO_SESSION)).slug
+        >>> kind_of(NoSession(400, "No hay sesión activa.")).slug
         'no-session'
         >>> kind_of(AppError(400, "Mal.")) is None
         True
         >>> kind_of(ValueError("x")) is None
         True
     """
-    code = getattr(exc, "code", None)
-    return KINDS.get(code) if isinstance(code, str) else None
+    if exc is None:
+        return None
+    return next((KINDS[cls] for cls in type(exc).__mro__ if cls in KINDS), None)
 
 
 def _phrase(status: int | None) -> str:
@@ -197,7 +198,7 @@ def answer(content: dict[str, Any], headers: dict[str, str] | None = None) -> JS
 
 
 async def _app_error(request: Request, exc: Exception) -> JSONResponse:
-    """What a use case refused, as a problem: the kind of its code, its status, its words.
+    """What a use case refused, as a problem: the kind of its class, its status, its words.
 
     Args:
         request: The request.

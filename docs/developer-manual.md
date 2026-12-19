@@ -376,13 +376,14 @@ Every error of the API is a problem detail (RFC 9457, `application/problem+json`
 all in `entrypoints/api/problems.py`, installed by `web/main.py` (`problems.install(app)`, and `responses=problems.RESPONSES` so that the
 OpenAPI says every route can answer one). The people who read the answers are in `docs/errors.md`: one entry per kind.
 
-- A use case refuses with `AppError(status, detail)`. If a page has to tell the error from the others, or a person will look it up, it also
-  says a `code` (the constants are in `shared/errors.py`) and `KINDS` gives that code its `Kind`: its `slug`, which is the end of the `type`
-  (`…/errors/#no-session`), and its `title`. An error with no kind is `about:blank`, titled as its status.
+- A use case refuses with `AppError(status, detail)`. If a page has to tell the error from the others, or a person will look it up, it is a
+  subclass of its own (`NoSession`, `BackupRefused`, `TrapperCertificate`, in `shared/errors.py`) and `KINDS` gives that class its `Kind`
+  (the nearest class of the error that is in it): its `slug`, which is the end of the `type` (`…/errors/#no-session`), and its `title`. An
+  error of no class of its own is `about:blank`, titled as its status. As in wildintel-zooniverse and wildintel-uploader.
 - FastAPI's own errors (a request that does not match its schema: each wrong field in `errors`, `detail` a sentence), the ones of
   `HTTPException` and what fails unforeseen (a 500 that says nothing of the error; the traceback goes to the log) are problems too, and so
   are the 400, the 401 and the 403 of `web/access.py`.
-- A new kind needs: its code in `shared/errors.py`, its entry in `KINDS`, its entry in `docs/errors.md` (a test checks that the two agree).
+- A new kind needs: its class in `shared/errors.py`, its entry in `KINDS`, its entry in `docs/errors.md` (a test checks that the two agree).
 
 ---
 

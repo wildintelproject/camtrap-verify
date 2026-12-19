@@ -24,7 +24,7 @@ import httpx
 from trapper_client import TrapperClient, err
 
 from camtrap_verify.modules.trapper.domain.ports import TrapperGateway
-from camtrap_verify.shared.errors import TRAPPER_CERTIFICATE, AppError
+from camtrap_verify.shared.errors import AppError, TrapperCertificate
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,6 @@ def _is_certificate_error(exc: BaseException | None) -> bool:
     return False
 
 
-CERTIFICATE_CODE = TRAPPER_CERTIFICATE      # answered as the kind ``trapper-certificate``: the page explains the self-signed option
 _CERTIFICATE_DETAIL = ("No se pudo verificar el certificado del servidor (autofirmado o de una autoridad desconocida). "
                        "Si es un servidor tuyo, marca que usa un certificado autofirmado.")
 
@@ -60,7 +59,7 @@ _CERTIFICATE_DETAIL = ("No se pudo verificar el certificado del servidor (autofi
 def _app_error(exc: Exception) -> AppError:
     # First of all: an ``ssl.SSLCertVerificationError`` is a ``ValueError`` and httpx may wrap it in anything
     if _is_certificate_error(exc):
-        return AppError(502, _CERTIFICATE_DETAIL, code=CERTIFICATE_CODE)
+        return TrapperCertificate(502, _CERTIFICATE_DETAIL)   # answered as the kind ``trapper-certificate``: the page explains the self-signed option
     if isinstance(exc, err.APIError):
         return AppError(_ERR_STATUS.get(type(exc), 400), str(exc))
     if isinstance(exc, httpx.HTTPStatusError):

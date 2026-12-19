@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from camtrap_verify.entrypoints.api import problems
-from camtrap_verify.shared.errors import BACKUP_REFUSED, NO_SESSION, TRAPPER_CERTIFICATE, AppError
+from camtrap_verify.shared.errors import AppError, BackupRefused, NoSession, TrapperCertificate
 from tests.support import fresh_session
 
 DOCS = Path(__file__).resolve().parents[3] / "docs" / "errors.md"
@@ -37,16 +37,16 @@ def only_problem(answer, status: int) -> dict:
 # ── What a use case refuses ──────────────────────────────────────────────────
 
 def test_an_error_with_no_kind_of_its_own_is_about_blank_titled_as_its_status(client):
-    body = only_problem(client.post("/api/preferences", json={"min_score": 5}), 422)           # an AppError with no code (out of range)
+    body = only_problem(client.post("/api/preferences", json={"min_score": 5}), 422)           # an AppError of no class of its own (out of range)
     assert body["type"] == "about:blank" and body["title"] == HTTPStatus(422).phrase and "min_score" in body["detail"]
     assert body["instance"] == "/api/preferences"
 
 
-def test_an_error_that_says_its_code_has_its_kind(client):
+def test_an_error_of_a_class_with_a_kind_has_it(client):
     for route in ("/api/results", "/api/results/occupancy"):                                   # they need a session and none is open
         body = only_problem(client.get(route), 400)
-        assert body["type"] == problems.KINDS[NO_SESSION].type and body["type"].endswith("#no-session"), route
-        assert body["title"] == problems.KINDS[NO_SESSION].title and "sesión" in body["detail"]
+        assert body["type"] == problems.KINDS[NoSession].type and body["type"].endswith("#no-session"), route
+        assert body["title"] == problems.KINDS[NoSession].title and "sesión" in body["detail"]
 
 
 def test_no_candidates_loaded_is_not_taken_for_no_session_open(client):
@@ -62,12 +62,18 @@ def test_a_file_that_is_not_a_backup_is_the_kind_backup_refused(client, tmp_path
     assert body["type"].endswith("#backup-refused") and body["instance"] == "/api/backup/read"
 
 
-def test_the_kind_of_an_error_is_the_one_of_its_code_and_none_when_it_has_none():
-    assert problems.kind_of(AppError(502, "x", TRAPPER_CERTIFICATE)).slug == "trapper-certificate"
-    assert problems.kind_of(AppError(400, "x", BACKUP_REFUSED)).slug == "backup-refused"
-    assert problems.kind_of(AppError(400, "x")) is None
-    assert problems.kind_of(AppError(400, "x", "a code nobody knows")) is None                   # nothing is made up for it
+def test_the_kind_of_an_error_is_the_one_of_its_class_and_none_when_it_has_none():
+    assert problems.kind_of(TrapperCertificate(502, "x")).slug == "trapper-certificate"
+    assert problems.kind_of(BackupRefused(400, "x")).slug == "backup-refused"
+    assert problems.kind_of(AppError(400, "x")) is None                                           # nothing is made up for it
     assert problems.kind_of(ValueError("x")) is None and problems.kind_of(None) is None
+
+
+def test_a_subclass_of_a_class_with_a_kind_takes_its_kind():
+    class SessionGone(NoSession):
+        pass
+
+    assert problems.kind_of(SessionGone(400, "x")).slug == "no-session"
 
 
 # ── What FastAPI itself refuses, and what fails ──────────────────────────────
@@ -249,10 +255,10 @@ def test_the_media_type_is_moved_only_where_the_problem_is_said_and_whatever_a_p
     assert problems._as_problem_media({"paths": {"/y": {"get": {"responses": {"200": {"content": None}}}}}})        # a null content is left alone
 
 
-def test_every_code_of_the_errors_has_its_kind_and_no_kind_is_of_a_code_that_does_not_exist():
+def test_every_kind_of_a_module_is_of_a_subclass_of_app_error_that_exists():
     from camtrap_verify.shared import errors
-    codes = {value for name, value in vars(errors).items() if name.isupper() and isinstance(value, str)}
-    assert codes == set(problems.KINDS)
+    classes = {value for value in vars(errors).values() if isinstance(value, type) and issubclass(value, AppError) and value is not AppError}
+    assert classes == set(problems.KINDS)
 
 
 def test_every_kind_has_its_entry_in_the_documentation_and_no_entry_is_without_a_kind():

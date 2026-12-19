@@ -27,7 +27,7 @@ Every error of the web API is a **problem detail** ([RFC 9457](https://www.rfc-e
 **The file is not a backup that can be put back.** The file is not a ZIP, is not a backup of CamTrap Verify, is of a newer version of the
 application, is damaged, or holds a session that can't be restored. Nothing was changed. Choose another file, or update the application.
 
-<small>Raised with the code `backup_refused`.</small>
+<small>Raised as `BackupRefused`.</small>
 
 ### `invalid-request`
 
@@ -39,7 +39,7 @@ application, is damaged, or holds a session that can't be restored. Nothing was 
 
 **No session is open.** What was asked needs a session, and none is open. Open one from the welcome page, or set one up.
 
-<small>Raised with the code `no_session`.</small>
+<small>Raised as `NoSession`.</small>
 
 ### `not-opened-by-the-app`
 
@@ -66,7 +66,7 @@ port of this computer.
 **The certificate of the Trapper server can't be verified.** The server uses a self-signed certificate or one of an unknown authority. If
 you trust the server, turn on the self-signed option in the Trapper settings and try again.
 
-<small>Raised with the code `trapper_certificate`.</small>
+<small>Raised as `TrapperCertificate`.</small>
 
 ### `wrong-host`
 

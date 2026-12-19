@@ -7,7 +7,7 @@ from camtrap_verify.modules.backup.domain.ports import BackupArchive, BackupServ
 from camtrap_verify.modules.backup.domain.records import FORMAT, MAX_BYTES, MAX_JSON_BYTES, MAX_SESSION_BYTES, MAX_SESSIONS, VERSION, LeftOut
 from camtrap_verify.modules.preferences.domain.ports import PreferencesService
 from camtrap_verify.modules.sessions.domain.ports import SessionArchive, SessionService
-from camtrap_verify.shared.errors import BACKUP_REFUSED, AppError
+from camtrap_verify.shared.errors import AppError, BackupRefused
 
 logger = logging.getLogger(__name__)
 
@@ -91,7 +91,7 @@ class BackupUseCases(BackupService):
             try:
                 self._sessions.check_zip(backup.data[entry.folder])
             except AppError as exc:
-                raise AppError(400, f"La sesión «{entry.folder}» de la copia no es válida: {exc.detail}", BACKUP_REFUSED) from exc
+                raise BackupRefused(400, f"La sesión «{entry.folder}» de la copia no es válida: {exc.detail}") from exc
         settings = self._preferences.restore(backup.settings, replace)
         counts = {"added": 0, "replaced": 0, "kept": 0}
         failed: list[dict] = []
