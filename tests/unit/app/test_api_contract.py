@@ -1,6 +1,7 @@
 """The contract of the web API: every JSON route says what it answers with a schema of an ``api_schemas``, in the shape of an answer; the
 OpenAPI kept for the frontend is held by test_openapi.py."""
 import importlib
+import inspect
 import pkgutil
 import typing
 
@@ -13,11 +14,6 @@ import camtrap_verify.entrypoints.api as api
 from camtrap_verify.shared.answers import Answer
 from camtrap_verify.web.main import app
 
-# files, not JSON
-FILES = {"/api/image/{media_id}", "/api/proxy-image", "/api/results/download", "/api/session/export", "/api/log", "/api/backup",
-         "/api/preferences/configs/{config_id}/download"}
-
-
 def _routes() -> list[APIRoute]:
     found = []
     for module in pkgutil.iter_modules(api.__path__):
@@ -25,6 +21,12 @@ def _routes() -> list[APIRoute]:
         for router in {id(v): v for v in vars(loaded).values() if isinstance(v, APIRouter)}.values():
             found += [route for route in router.routes if isinstance(route, APIRoute)]
     return found
+
+
+def _not_json(route: APIRoute) -> bool:
+    """A file or an image: what it answers is not a JSON document, and it says so by its annotation (a ``Response``), not by its path, so a
+    route that shares its path with one of them (``DELETE /api/log``, next to the download of the log) is checked."""
+    return route.response_model is None and "Response" in str(inspect.unwrap(route.endpoint).__annotations__.get("return"))
 
 
 def _said_by_a_schema(kind) -> bool:
@@ -37,7 +39,8 @@ def _said_by_a_schema(kind) -> bool:
 def test_every_json_route_says_what_it_answers_with_a_schema():
     routes = _routes()
     assert len(routes) > 40
-    undeclared = sorted(r.path for r in routes if r.path not in FILES and not _said_by_a_schema(r.response_model))
+    undeclared = sorted(f"{method} {r.path}" for r in routes if not _not_json(r) and not _said_by_a_schema(r.response_model)
+                        for method in r.methods)
     assert not undeclared, f"Routes that answer without a schema of an api_schemas: {undeclared}"
 
 
@@ -53,7 +56,7 @@ def _models(kind) -> set:
 
 
 def _json_routes() -> list[APIRoute]:
-    return [r for r in _routes() if r.path not in FILES]
+    return [r for r in _routes() if not _not_json(r)]
 
 
 def test_every_json_route_answers_with_what_it_leaves_out_left_out():
@@ -89,6 +92,14 @@ def test_every_route_of_the_app_is_one_of_the_routes_this_file_checks():
     operations = {(method.upper(), path) for path, item in app.openapi()["paths"].items() for method in item}
     found = {(method, r.path_format) for r in _routes() for method in r.methods if method != "HEAD"}
     assert operations == found
+
+
+def test_the_routes_that_answer_a_file_are_the_ones_known_and_delete_log_is_checked_as_json():
+    """What is left out of the JSON checks is what answers a file or an image: if a route joins them it is a decision, not a slip."""
+    files = sorted(f"{method} {r.path}" for r in _routes() if _not_json(r) for method in r.methods)
+    assert files == ["GET /api/backup", "GET /api/image/{media_id}", "GET /api/log", "GET /api/preferences/configs/{config_id}/download",
+                     "GET /api/proxy-image", "GET /api/results/download", "GET /api/session/export"]
+    assert "DELETE /api/log" in {f"{method} {r.path}" for r in _json_routes() for method in r.methods}
 
 
 def test_every_route_is_a_plain_def_and_asks_the_container_through_dishka_only():
