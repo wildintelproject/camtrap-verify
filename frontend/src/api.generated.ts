@@ -1277,8 +1277,6 @@ export interface components {
             files: components["schemas"]["Entry"][];
             /** Parent */
             parent: string | null;
-        } & {
-            [key: string]: unknown;
         };
         /** BurstRejectedAnswer */
         BurstRejectedAnswer: {
@@ -1439,15 +1437,11 @@ export interface components {
         CsvConvertedAnswer: {
             /** Camtrap Dir */
             camtrap_dir: string;
-        } & {
-            [key: string]: unknown;
         };
         /** CsvHeadersAnswer */
         CsvHeadersAnswer: {
             /** Columns */
             columns: string[];
-        } & {
-            [key: string]: unknown;
         };
         /** CsvLabelsAnswer */
         CsvLabelsAnswer: {
@@ -1457,8 +1451,6 @@ export interface components {
             prefilled: {
                 [key: string]: string;
             };
-        } & {
-            [key: string]: unknown;
         };
         /** DecisionsReplacedAnswer */
         DecisionsReplacedAnswer: {
@@ -1515,8 +1507,6 @@ export interface components {
             label_col: string;
             /** Score Col */
             score_col: string;
-        } & {
-            [key: string]: unknown;
         };
         /** DefaultsAnswer */
         DefaultsAnswer: {
@@ -1529,8 +1519,6 @@ export interface components {
             name: string;
             /** Path */
             path: string;
-        } & {
-            [key: string]: unknown;
         };
         /** FailedSessionAnswer */
         FailedSessionAnswer: {
@@ -1614,8 +1602,6 @@ export interface components {
         GenerationStartedAnswer: {
             /** Task Id */
             task_id: string;
-        } & {
-            [key: string]: unknown;
         };
         /** GenerationStatusAnswer */
         GenerationStatusAnswer: {
@@ -1625,8 +1611,6 @@ export interface components {
             path: string | null;
             /** Status */
             status: string;
-        } & {
-            [key: string]: unknown;
         };
         /** GroupsAnswer */
         GroupsAnswer: {
@@ -1683,8 +1667,6 @@ export interface components {
             study_end: string | null;
             /** Study Start */
             study_start: string | null;
-        } & {
-            [key: string]: unknown;
         };
         /** JobAnswer */
         JobAnswer: {
@@ -1801,8 +1783,6 @@ export interface components {
             psi_verified_lo: number | null;
             /** Species */
             species: string;
-        } & {
-            [key: string]: unknown;
         };
         /** OpenFolderAnswer */
         OpenFolderAnswer: {
@@ -1810,8 +1790,6 @@ export interface components {
             ok: boolean;
             /** Path */
             path: string;
-        } & {
-            [key: string]: unknown;
         };
         /** OpenedSessionAnswer */
         OpenedSessionAnswer: {
@@ -2213,8 +2191,6 @@ export interface components {
             total: number;
             /** Unverified */
             unverified: number;
-        } & {
-            [key: string]: unknown;
         };
         /** ReviewDecisionsRequest */
         ReviewDecisionsRequest: {
@@ -2531,8 +2507,6 @@ export interface components {
             species: string;
             /** Unverified */
             unverified: number;
-        } & {
-            [key: string]: unknown;
         };
         /** SpeciesEventCounts */
         SpeciesEventCounts: {
@@ -2544,8 +2518,6 @@ export interface components {
             species: string;
             /** Unverified */
             unverified: number;
-        } & {
-            [key: string]: unknown;
         };
         /** SpeciesStats */
         SpeciesStats: {
@@ -2618,8 +2590,6 @@ export interface components {
             ok: boolean;
             /** Research Projects Count */
             research_projects_count: number;
-        } & {
-            [key: string]: unknown;
         };
         /** TrapperLoginRequest */
         TrapperLoginRequest: {
@@ -2641,8 +2611,6 @@ export interface components {
             results: {
                 [key: string]: unknown;
             }[];
-        } & {
-            [key: string]: unknown;
         };
         /** UnrejectRequest */
         UnrejectRequest: {

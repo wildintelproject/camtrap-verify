@@ -2854,3 +2854,57 @@ def test_trapper_login_answers_an_unverifiable_certificate_with_a_502_and_its_co
     assert response.headers["content-type"] == "application/problem+json"
     assert problem["type"].endswith("#trapper-certificate") and problem["status"] == 502 and problem["instance"] == "/api/trapper/login"
     assert "autofirmado" in problem["detail"]
+
+
+# ─── The answers of the CSV routes and of Trapper are checked by their own tests (#193: they are exact) ──────────────
+
+def test_the_headers_and_the_labels_of_a_csv_are_what_the_routes_answer(client, tmp_path):
+    csv = tmp_path / "labels.csv"
+    csv.write_text("file,label\na.jpg,Fox\nb.jpg,fox \nc.jpg,Wolf\n", encoding="utf-8")
+    assert client.get("/api/fs/csv-headers", params={"path": str(csv)}).json() == {"columns": ["file", "label"]}
+    labels = client.get("/api/fs/csv-labels", params={"path": str(csv), "col": "label"}).json()
+    assert set(labels) == {"labels", "prefilled"}
+    assert labels["labels"] == ["fox", "wolf"]
+    assert set(labels["prefilled"]) <= set(labels["labels"])
+
+
+def test_the_projects_of_trapper_are_answered_in_a_list_called_results(client):
+    from camtrap_verify.modules.trapper.infrastructure.client import SdkTrapper
+    projects = [{"pk": 1, "name": "Alpha"}, {"pk": 2, "name": "Beta"}]
+    with patch.object(SdkTrapper, "research_projects", return_value=projects), \
+            patch.object(SdkTrapper, "classification_projects", return_value=projects[:1]) as classification:
+        assert client.get("/api/trapper/research-projects").json() == {"results": projects}
+        assert client.get("/api/trapper/classification-projects/7").json() == {"results": projects[:1]}
+    assert classification.call_args.args == (7,)
+
+
+def test_a_generation_of_trapper_answers_its_task_and_then_the_state_of_it(client, tmp_path):
+    import time
+    from pathlib import Path
+    from camtrap_verify.modules.trapper.infrastructure.client import SdkTrapper
+    out = tmp_path / "package"
+    with patch.object(SdkTrapper, "download_package", return_value=Path(out)):
+        started = client.post("/api/trapper/generate", json={"classification_project_pk": 3, "output_dir": str(tmp_path)})
+        assert started.status_code == 200 and set(started.json()) == {"task_id"}
+        task_id = started.json()["task_id"]
+        for _ in range(100):
+            status = client.get(f"/api/trapper/generate/{task_id}").json()
+            if status["status"] != "running":
+                break
+            time.sleep(0.05)
+    assert status == {"status": "done", "path": str(out), "error": None}
+
+
+def test_a_generation_of_trapper_that_fails_says_why_and_an_unknown_task_is_a_404(client, tmp_path):
+    import time
+    from camtrap_verify.modules.trapper.infrastructure.client import SdkTrapper
+    with patch.object(SdkTrapper, "download_package", side_effect=RuntimeError("the server said no")):
+        task_id = client.post("/api/trapper/generate",
+                              json={"classification_project_pk": 3, "output_dir": str(tmp_path)}).json()["task_id"]
+        for _ in range(100):
+            status = client.get(f"/api/trapper/generate/{task_id}").json()
+            if status["status"] != "running":
+                break
+            time.sleep(0.05)
+    assert status == {"status": "error", "path": None, "error": "the server said no"}
+    assert client.get("/api/trapper/generate/unknown").status_code == 404

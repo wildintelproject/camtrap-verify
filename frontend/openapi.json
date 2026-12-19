@@ -128,7 +128,7 @@
         "type": "object"
       },
       "BrowseAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "current": {
             "title": "Current",
@@ -530,7 +530,7 @@
         "type": "object"
       },
       "CsvConvertedAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "camtrap_dir": {
             "title": "Camtrap Dir",
@@ -544,7 +544,7 @@
         "type": "object"
       },
       "CsvHeadersAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "columns": {
             "items": {
@@ -561,7 +561,7 @@
         "type": "object"
       },
       "CsvLabelsAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "labels": {
             "items": {
@@ -673,7 +673,7 @@
         "type": "object"
       },
       "DeepfauneConvertedAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "camtrap_dir": {
             "title": "Camtrap Dir",
@@ -711,7 +711,7 @@
         "type": "object"
       },
       "Entry": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "name": {
             "title": "Name",
@@ -1001,7 +1001,7 @@
         "type": "object"
       },
       "GenerationStartedAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "task_id": {
             "title": "Task Id",
@@ -1015,7 +1015,7 @@
         "type": "object"
       },
       "GenerationStatusAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "error": {
             "anyOf": [
@@ -1168,7 +1168,7 @@
         "type": "object"
       },
       "InspectAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "datapackage_errors": {
             "anyOf": [
@@ -1502,7 +1502,7 @@
         "type": "object"
       },
       "OccupancyFit": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "degenerate_naive": {
             "anyOf": [
@@ -1718,7 +1718,7 @@
         "type": "object"
       },
       "OpenFolderAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "ok": {
             "title": "Ok",
@@ -2591,7 +2591,7 @@
         "type": "object"
       },
       "ResultsAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "added": {
             "title": "Added",
@@ -3404,7 +3404,7 @@
         "type": "object"
       },
       "SpeciesCounts": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "confirmed": {
             "title": "Confirmed",
@@ -3438,7 +3438,7 @@
         "type": "object"
       },
       "SpeciesEventCounts": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "confirmed": {
             "title": "Confirmed",
@@ -3629,7 +3629,7 @@
         "type": "object"
       },
       "TrapperLoginAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "base_url": {
             "title": "Base Url",
@@ -3681,7 +3681,7 @@
         "type": "object"
       },
       "TrapperProjectsAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "results": {
             "items": {

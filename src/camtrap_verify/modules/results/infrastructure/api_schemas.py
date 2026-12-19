@@ -1,8 +1,8 @@
 """What the results routes are asked and answer."""
-from camtrap_verify.shared.answers import Answer, Document, Number
+from camtrap_verify.shared.answers import Document, ExactAnswer, Number
 
 
-class SpeciesCounts(Answer):
+class SpeciesCounts(ExactAnswer):
     species: str
     confirmed: int
     rejected: int
@@ -10,14 +10,14 @@ class SpeciesCounts(Answer):
     unverified: int
 
 
-class SpeciesEventCounts(Answer):
+class SpeciesEventCounts(ExactAnswer):
     species: str
     confirmed: int
     rejected: int
     unverified: int
 
 
-class ResultsAnswer(Answer):
+class ResultsAnswer(ExactAnswer):
     session_dir: str
     output_dir: str
     occupancy_dir: str
@@ -45,7 +45,7 @@ class ResultsAnswer(Answer):
     min_score_by_species: dict[str, Number]
 
 
-class OccupancyFit(Answer):
+class OccupancyFit(ExactAnswer):
     species: str
     psi_naive: Number | None
     psi_naive_lo: Number | None
@@ -63,6 +63,6 @@ class OccupancyFit(Answer):
     degenerate_verified: bool | None = None
 
 
-class OpenFolderAnswer(Answer):
+class OpenFolderAnswer(ExactAnswer):
     ok: bool
     path: str
