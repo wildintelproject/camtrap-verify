@@ -81,6 +81,7 @@ files = [
     "src/camtrap_verify/modules/camtrapdp",
     "src/camtrap_verify/modules/files",
     "src/camtrap_verify/modules/media",
+    "src/camtrap_verify/modules/multiclassifier",
     "src/camtrap_verify/modules/preferences",
     "src/camtrap_verify/modules/results",
     "src/camtrap_verify/modules/review",

@@ -7,7 +7,7 @@ import uuid
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Optional, cast
 
 from camtrap_verify.modules.multiclassifier.domain.config import ClassifierSource, PipelineConfig
 from camtrap_verify.modules.multiclassifier.domain.ports import Combiner, MulticlassifierService, RunOptions
@@ -95,7 +95,7 @@ class MulticlassifierUseCases(MulticlassifierService):
     def _load_memory(self) -> dict:
         """{"groups": species -> group, "aliases": label -> group or species}."""
         d = self._combiner.read_memory()
-        return {"groups": dict(d.get("groups") or {}), "aliases": dict(d.get("aliases") or {})}
+        return {"groups": dict(cast("dict[str, str]", d.get("groups") or {})), "aliases": dict(cast("dict[str, str]", d.get("aliases") or {}))}
 
     def _remember(self, groups: dict[str, list[str]], aliases: dict[str, str]) -> None:
         m = self._load_memory()
