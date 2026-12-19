@@ -318,6 +318,7 @@ def dev(
     )
 
     def _stream(proc: subprocess.Popen, label: str, color: str) -> None:
+        assert proc.stdout is not None      # both are opened with stdout=PIPE
         for raw in iter(proc.stdout.readline, b""):
             line = raw.decode(errors="replace").rstrip()
             if line:
@@ -591,10 +592,11 @@ def package_build(
     """Construye paquetes de distribución. Cada sistema construye los suyos (PyInstaller no hace compilación cruzada):
     los de Linux con Docker, el de Windows en Windows y el de macOS en un Mac."""
     if fmt == PackageFormat.auto:
-        fmt = _NATIVE.get(sys.platform)
-        if fmt is None:
+        native = _NATIVE.get(sys.platform)
+        if native is None:
             console.print(f"[red]✘  No hay formato propio para este sistema ({sys.platform}).[/red]")
             raise typer.Exit(1)
+        fmt = native
     v = _get_version(version)
     console.print(Panel(f"[bold]Versión:[/bold] {v}   [bold]Formato:[/bold] {fmt.value}",
                         title="CamTrap Verify — package"))

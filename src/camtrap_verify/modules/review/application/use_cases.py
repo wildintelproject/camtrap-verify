@@ -116,8 +116,8 @@ class ReviewUseCases(ReviewService):
     def progress(self, species_safe: str, mode: Optional[str], iteration: Optional[int]) -> Optional[dict]:
         return saved.load_progress(self._session.decisions(), species_safe, mode, iteration)
 
-    def save_progress(self, species_safe: str, mode: str, iteration: int, decisions: dict, chosen_rep: dict,
-                      corrections: dict, decision_times: dict) -> str:
+    def save_progress(self, species_safe: str, mode: str, iteration: int, decisions: dict[str, str], chosen_rep: dict[str, str],
+                      corrections: dict[str, str], decision_times: dict[str, int]) -> str:
         tables = self._session.decisions()
         if mode == "rounds" and iteration <= rounds_completed(tables).get(species_safe, 0):
             raise AppError(400, "Esa ronda ya está terminada.")

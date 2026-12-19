@@ -49,6 +49,6 @@ class ReviewService(ABC):
         """Saved progress of an unfinished round or of the pending view."""
 
     @abstractmethod
-    def save_progress(self, species_safe: str, mode: str, iteration: int, decisions: Document, chosen_rep: Document,
-                      corrections: Document, decision_times: Document) -> str:
+    def save_progress(self, species_safe: str, mode: str, iteration: int, decisions: dict[str, str], chosen_rep: dict[str, str],
+                      corrections: dict[str, str], decision_times: dict[str, int]) -> str:
         """Keep the decisions made so far; returns when."""
