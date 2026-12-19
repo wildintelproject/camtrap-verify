@@ -1,12 +1,12 @@
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter
 
-from camtrap_verify.entrypoints.api.injection import injected
 from camtrap_verify.modules.updates.domain.ports import UpdatesService
 from camtrap_verify.entrypoints.api.api_schemas import HealthAnswer
 from camtrap_verify.modules.updates.infrastructure.api_schemas import VersionAnswer
 
 
-router = APIRouter(tags=["health"])
+router = APIRouter(tags=["health"], route_class=DishkaSyncRoute)
 
 
 @router.get("/api/health", response_model=HealthAnswer,
@@ -17,5 +17,5 @@ def health() -> dict:
 
 @router.get("/api/version", response_model=VersionAnswer,
             response_model_exclude_unset=True)
-async def version_check(updates: injected(UpdatesService)) -> dict:
-    return await updates.version()
+def version_check(updates: FromDishka[UpdatesService]) -> dict:
+    return updates.version()

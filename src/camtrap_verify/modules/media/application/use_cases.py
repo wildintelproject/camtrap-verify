@@ -71,10 +71,10 @@ class MediaUseCases(MediaService):
         return {"total": total, "missing": missing, "permission_denied": permission_denied,
                 "examples": examples, "ambiguous": ambiguous}
 
-    async def remote(self, url: str) -> tuple[bytes, str]:
+    def remote(self, url: str) -> tuple[bytes, str]:
         logger.debug("Proxying image: %s", url)
         try:
-            status, content, media_type = await self._remote_images.fetch(url)
+            status, content, media_type = self._remote_images.fetch(url)
         except Exception as exc:
             logger.warning("Proxy image failed (%s): %s", type(exc).__name__, url)
             return error_image("Network error")

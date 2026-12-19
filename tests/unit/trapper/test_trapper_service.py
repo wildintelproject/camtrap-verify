@@ -3,15 +3,13 @@
 TrapperClient itself is mocked throughout; these tests only verify that
 the adapter builds the right calls and shapes the results correctly.
 
-No async test runner (pytest-asyncio/anyio) is configured in this project,
-so every async call is driven with plain asyncio.run() from ordinary
-(synchronous) test functions.
+The Trapper contract is synchronous: a background download runs in a thread, so the tests poll its task.
 """
 from __future__ import annotations
 
-import asyncio
 import gzip
 import io
+import time
 import zipfile
 from unittest.mock import MagicMock, patch
 
@@ -61,9 +59,7 @@ def test_login_success_stores_client_and_returns_count(trapper):
     fake_client.research_projects.get.return_value = page
 
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client) as ctor:
-        result = asyncio.run(
-            trapper.gateway.login("https://trapper.example", "user@example.com", "pw")
-        )
+        result = trapper.gateway.login("https://trapper.example", "user@example.com", "pw")
 
     ctor.assert_called_once_with(
         base_url="https://trapper.example", user_name="user@example.com", user_password="pw", verify_ssl=True,
@@ -80,7 +76,7 @@ def test_login_strips_trailing_slash_from_base_url(trapper):
     fake_client.research_projects.get.return_value = page
 
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client) as ctor:
-        asyncio.run(trapper.gateway.login("https://trapper.example/", "user", "pw"))
+        trapper.gateway.login("https://trapper.example/", "user", "pw")
 
     assert ctor.call_args.kwargs["base_url"] == "https://trapper.example"
 
@@ -91,7 +87,7 @@ def test_login_refuses_wrong_credentials(trapper):
 
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
         with pytest.raises(AppError, match="Credenciales incorrectas"):
-            asyncio.run(trapper.gateway.login("https://trapper.example", "user", "wrongpw"))
+            trapper.gateway.login("https://trapper.example", "user", "wrongpw")
 
     # The failed candidate must not become the active connection.
     assert trapper.gateway._client is None
@@ -104,7 +100,7 @@ def test_login_can_accept_a_self_signed_certificate(trapper):
     fake_client.research_projects.get.return_value = page
 
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client) as ctor:
-        asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw", verify_ssl=False))
+        trapper.gateway.login("https://trapper.example", "user", "pw", verify_ssl=False)
 
     assert ctor.call_args.kwargs["verify_ssl"] is False
 
@@ -119,7 +115,7 @@ def test_an_unverifiable_certificate_is_a_clear_error_that_the_user_can_act_on(t
 
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
         with pytest.raises(AppError) as caught:
-            asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw"))
+            trapper.gateway.login("https://trapper.example", "user", "pw")
 
     assert caught.value.status_code == 502 and "autofirmado" in caught.value.detail
     assert caught.value.code == TRAPPER_CERTIFICATE
@@ -132,7 +128,7 @@ def test_another_connection_error_keeps_its_own_answer(trapper):
 
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
         with pytest.raises(AppError) as caught:
-            asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw"))
+            trapper.gateway.login("https://trapper.example", "user", "pw")
 
     assert caught.value.status_code == 401        # a RuntimeError of the SDK keeps meaning that
 
@@ -146,14 +142,14 @@ def test_a_failed_login_drops_the_previous_connection_even_one_without_verificat
     second.research_projects.get.side_effect = err.UnauthorizedError("no")
 
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", side_effect=[first, second]):
-        asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw", verify_ssl=False))
+        trapper.gateway.login("https://trapper.example", "user", "pw", verify_ssl=False)
         assert trapper.gateway._client is first
         with pytest.raises(AppError):
-            asyncio.run(trapper.gateway.login("https://trapper.example", "user", "bad"))
+            trapper.gateway.login("https://trapper.example", "user", "bad")
 
     assert trapper.gateway._client is None
     with pytest.raises(AppError, match="No hay conexión activa"):
-        asyncio.run(trapper.gateway.research_projects())
+        trapper.gateway.research_projects()
 
 
 def test_an_empty_password_is_refused_as_a_login_error_and_drops_the_connection(trapper):
@@ -163,7 +159,7 @@ def test_an_empty_password_is_refused_as_a_login_error_and_drops_the_connection(
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient",
                side_effect=ValueError("user_password is empty")):
         with pytest.raises(AppError) as caught:
-            asyncio.run(trapper.gateway.login("https://trapper.example", "user", ""))
+            trapper.gateway.login("https://trapper.example", "user", "")
 
     assert caught.value.status_code == 401
     assert trapper.gateway._client is None
@@ -178,8 +174,8 @@ def test_the_connection_of_the_login_without_verification_is_the_one_the_next_ca
     fake_client.research_projects.where.return_value = [_project(1, "RP", acronym="R")]
 
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
-        asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw", verify_ssl=False))
-    result = asyncio.run(trapper.gateway.research_projects())
+        trapper.gateway.login("https://trapper.example", "user", "pw", verify_ssl=False)
+    result = trapper.gateway.research_projects()
 
     assert result == [{"pk": 1, "name": "RP", "acronym": "R"}]
 
@@ -191,7 +187,7 @@ def test_a_certificate_error_that_is_a_value_error_is_still_a_502(trapper):
 
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
         with pytest.raises(AppError) as caught:
-            asyncio.run(trapper.gateway.login("https://trapper.example", "user", "pw"))
+            trapper.gateway.login("https://trapper.example", "user", "pw")
 
     assert caught.value.status_code == 502 and "autofirmado" in caught.value.detail
 
@@ -206,7 +202,7 @@ def test_a_certificate_that_stops_validating_after_the_login_is_a_502_too(trappe
     trapper.gateway._client = fake_client
 
     with pytest.raises(AppError) as caught:
-        asyncio.run(trapper.gateway.research_projects())
+        trapper.gateway.research_projects()
 
     assert caught.value.status_code == 502 and "autofirmado" in caught.value.detail
 
@@ -218,7 +214,7 @@ def test_the_url_of_the_login_is_logged_without_its_credentials(trapper, caplog)
     with patch("camtrap_verify.modules.trapper.infrastructure.client.TrapperClient", return_value=fake_client):
         with caplog.at_level("INFO"):
             with pytest.raises(AppError):
-                asyncio.run(trapper.gateway.login("https://me:secret@trapper.example/x", "user", "pw"))
+                trapper.gateway.login("https://me:secret@trapper.example/x", "user", "pw")
 
     assert "secret" not in caplog.text and "trapper.example" in caplog.text
 
@@ -227,7 +223,7 @@ def test_the_url_of_the_login_is_logged_without_its_credentials(trapper, caplog)
 
 def test_get_research_projects_requires_login(trapper):
     with pytest.raises(AppError, match="No hay conexión activa") as error:
-        asyncio.run(trapper.gateway.research_projects())
+        trapper.gateway.research_projects()
     assert error.value.status_code == 401
 
 
@@ -239,7 +235,7 @@ def test_get_research_projects_shapes_results(trapper):
     ]
     trapper.gateway._client = fake_client
 
-    result = asyncio.run(trapper.gateway.research_projects())
+    result = trapper.gateway.research_projects()
 
     fake_client.research_projects.where.assert_called_once_with(page_size=500)
     assert result == [
@@ -262,7 +258,7 @@ def test_get_classification_projects_filters_by_exact_name_match(trapper):
     ]
     trapper.gateway._client = fake_client
 
-    result = asyncio.run(trapper.gateway.classification_projects(5))
+    result = trapper.gateway.classification_projects(5)
 
     fake_client.research_projects.find.assert_called_once_with(pk=5)
     fake_client.classification_projects.where.assert_called_once_with(search="Donana", page_size=500)
@@ -291,9 +287,7 @@ def test_generate_and_download_extracts_and_decompresses(tmp_path, trapper):
     fake_client.make_request.return_value = dl_response
     trapper.gateway._client = fake_client
 
-    result_dir = asyncio.run(
-        trapper.gateway.download_package(42, tmp_path, True)
-    )
+    result_dir = trapper.gateway.download_package(42, tmp_path, True)
 
     fake_client.classification_package.get_project_package.assert_called_once_with(
         project_pk=42, export_format="camtrapdp", export_filetype="csv.gz", clear_cache="true",
@@ -318,7 +312,7 @@ def test_generate_and_download_passes_clear_cache_false_as_string(tmp_path, trap
     fake_client.make_request.return_value = MagicMock(content=zip_bytes)
     trapper.gateway._client = fake_client
 
-    asyncio.run(trapper.gateway.download_package(1, tmp_path, False))
+    trapper.gateway.download_package(1, tmp_path, False)
 
     assert fake_client.classification_package.get_project_package.call_args.kwargs["clear_cache"] == "false"
 
@@ -334,7 +328,7 @@ def test_generate_and_download_raises_when_no_package_url(tmp_path, trapper):
     trapper.gateway._client = fake_client
 
     with pytest.raises(RuntimeError, match="no devolvió URL de descarga"):
-        asyncio.run(trapper.gateway.download_package(1, tmp_path, False))
+        trapper.gateway.download_package(1, tmp_path, False)
 
     fake_client.make_request.assert_not_called()
 
@@ -352,7 +346,7 @@ def test_a_certificate_error_while_downloading_the_package_is_a_502(tmp_path, tr
     trapper.gateway._client = fake_client
 
     with pytest.raises(AppError) as caught:
-        asyncio.run(trapper.gateway.download_package(1, tmp_path, False))
+        trapper.gateway.download_package(1, tmp_path, False)
 
     assert caught.value.status_code == 502 and caught.value.code == TRAPPER_CERTIFICATE
 
@@ -366,7 +360,7 @@ def test_the_download_url_is_logged_without_its_query(tmp_path, trapper, caplog)
     trapper.gateway._client = fake_client
 
     with caplog.at_level("INFO"):
-        asyncio.run(trapper.gateway.download_package(1, tmp_path, False))
+        trapper.gateway.download_package(1, tmp_path, False)
 
     assert "SECRET" not in caplog.text and "trapper.example/download/1" in caplog.text
 
@@ -383,15 +377,11 @@ def test_start_generation_task_marks_done_on_success(tmp_path, trapper):
     fake_client.make_request.return_value = MagicMock(content=zip_bytes)
     trapper.gateway._client = fake_client
 
-    async def _drive():
-        task_id = await trapper.service.generate(1, str(tmp_path), False)
-        for _ in range(50):
-            if trapper.service.task(task_id)["status"] != "running":
-                break
-            await asyncio.sleep(0.01)
-        return task_id
-
-    task_id = asyncio.run(_drive())
+    task_id = trapper.service.generate(1, str(tmp_path), False)
+    for _ in range(500):          # the download runs in a thread of its own
+        if trapper.service.task(task_id)["status"] != "running":
+            break
+        time.sleep(0.01)
 
     status = trapper.service.task(task_id)
     assert status["status"] == "done"
@@ -409,15 +399,11 @@ def test_start_generation_task_marks_error_on_failure(tmp_path, trapper):
     fake_client.classification_package.get_project_package.return_value = package_response
     trapper.gateway._client = fake_client
 
-    async def _drive():
-        task_id = await trapper.service.generate(1, str(tmp_path), False)
-        for _ in range(50):
-            if trapper.service.task(task_id)["status"] != "running":
-                break
-            await asyncio.sleep(0.01)
-        return task_id
-
-    task_id = asyncio.run(_drive())
+    task_id = trapper.service.generate(1, str(tmp_path), False)
+    for _ in range(500):          # the download runs in a thread of its own
+        if trapper.service.task(task_id)["status"] != "running":
+            break
+        time.sleep(0.01)
 
     status = trapper.service.task(task_id)
     assert status["status"] == "error"

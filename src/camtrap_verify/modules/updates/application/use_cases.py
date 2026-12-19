@@ -13,13 +13,13 @@ class UpdatesUseCases(UpdatesService):
     def __init__(self, releases: Releases) -> None:
         self._releases = releases
 
-    async def version(self) -> dict:
+    def version(self) -> dict:
         current = self._releases.current()
         nothing = {"current": current, "latest": None, "update_available": False, "release_url": None}
         if current == "dev":
             return nothing
         try:
-            tag, url = await self._releases.latest()
+            tag, url = self._releases.latest()
             latest = tag.lstrip("v")
             return {"current": current, "latest": latest, "update_available": _parse(latest) > _parse(current),
                     "release_url": url}

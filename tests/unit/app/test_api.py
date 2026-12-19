@@ -4,7 +4,7 @@ import json
 import zipfile
 from datetime import date
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pandas as pd
 import pytest
@@ -930,13 +930,13 @@ def test_version_update_available(client):
         "tag_name": "v9.9.9",
         "html_url": "https://github.com/example/releases/tag/v9.9.9",
     }
-    mock_client = AsyncMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=False)
-    mock_client.get = AsyncMock(return_value=mock_response)
+    mock_client = MagicMock()
+    mock_client.__enter__ = MagicMock(return_value=mock_client)
+    mock_client.__exit__ = MagicMock(return_value=False)
+    mock_client.get = MagicMock(return_value=mock_response)
 
     with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="0.1.0"), \
-         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.AsyncClient", return_value=mock_client):
+         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.Client", return_value=mock_client):
         resp = client.get("/api/version")
 
     assert resp.status_code == 200
@@ -952,26 +952,26 @@ def test_version_no_update(client):
         "tag_name": "v0.1.0",
         "html_url": "https://github.com/example/releases/tag/v0.1.0",
     }
-    mock_client = AsyncMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=False)
-    mock_client.get = AsyncMock(return_value=mock_response)
+    mock_client = MagicMock()
+    mock_client.__enter__ = MagicMock(return_value=mock_client)
+    mock_client.__exit__ = MagicMock(return_value=False)
+    mock_client.get = MagicMock(return_value=mock_response)
 
     with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="0.1.0"), \
-         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.AsyncClient", return_value=mock_client):
+         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.Client", return_value=mock_client):
         resp = client.get("/api/version")
 
     assert resp.status_code == 200
     assert resp.json()["update_available"] is False
 
 def test_version_github_unreachable(client):
-    mock_client = AsyncMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=False)
-    mock_client.get = AsyncMock(side_effect=Exception("network error"))
+    mock_client = MagicMock()
+    mock_client.__enter__ = MagicMock(return_value=mock_client)
+    mock_client.__exit__ = MagicMock(return_value=False)
+    mock_client.get = MagicMock(side_effect=Exception("network error"))
 
     with patch("camtrap_verify.modules.updates.infrastructure.github.GitHubReleases.current", return_value="0.1.0"), \
-         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.AsyncClient", return_value=mock_client):
+         patch("camtrap_verify.modules.updates.infrastructure.github.httpx.Client", return_value=mock_client):
         resp = client.get("/api/version")
 
     assert resp.status_code == 200
@@ -2771,9 +2771,9 @@ def test_a_cell_confirmed_in_the_pending_review_reaches_the_verified_camtrapdp(c
 # ─── Trapper login: the certificate option reaches the gateway ────────────────
 
 def _login_with(client, body):
-    from unittest.mock import AsyncMock, patch
+    from unittest.mock import patch
     from camtrap_verify.modules.trapper.application.use_cases import TrapperUseCases
-    with patch.object(TrapperUseCases, "login", new=AsyncMock(return_value={"ok": True, "base_url": "https://t.example",
+    with patch.object(TrapperUseCases, "login", new=MagicMock(return_value={"ok": True, "base_url": "https://t.example",
                                                                          "research_projects_count": 1})) as login:
         response = client.post("/api/trapper/login", json=body)
     return response, login
