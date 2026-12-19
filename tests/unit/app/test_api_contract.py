@@ -101,3 +101,20 @@ def test_every_route_is_a_plain_def_and_asks_the_container_through_dishka_only()
     assert [r.path for r in routes if inspect.iscoroutinefunction(r.endpoint)] == []
     assert not [f for f in (importlib.import_module(f"{api.__name__}.{m.name}") for m in pkgutil.iter_modules(api.__path__))
                 if hasattr(f, "injected")]
+
+
+def test_what_the_domain_enumerates_is_a_literal_of_the_schema_so_the_frontend_can_check_it():
+    """#181: `phase`, `status`, `mode`, the decisions and the state of a job are `Literal` in the schemas: the OpenAPI says them as an
+    `enum` and `api.contract.ts` compares them with the unions of `types.ts`."""
+    schemas = TestClient(app).get("/openapi.json").json()["components"]["schemas"]
+    enums = {
+        ("SpeciesStats", "phase"): ["rounds", "pending", "complete"],
+        ("SavedProgress", "mode"): ["rounds", "pending"],
+        ("CrossSpecies", "status"): ["none", "cross", "confirmed"],
+        ("JobAnswer", "status"): ["running", "done", "error"],
+    }
+    for (schema, key), values in enums.items():
+        assert schemas[schema]["properties"][key]["enum"] == values, (schema, key)
+    assert schemas["SavedProgress"]["properties"]["decisions"]["additionalProperties"]["enum"] == ["confirmed", "rejected", "unsure"]
+    status = schemas["GalleryEvent"]["properties"]["status"]["anyOf"]
+    assert {"enum": ["confirmed", "not_confirmed", "pending"], "type": "string"} in status

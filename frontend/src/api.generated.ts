@@ -1398,8 +1398,11 @@ export interface components {
             source?: string | number | null;
             /** Species Safe */
             species_safe: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "cross" | "confirmed";
         } & {
             [key: string]: unknown;
         };
@@ -1603,7 +1606,7 @@ export interface components {
             /** Siteid */
             siteId: string;
             /** Status */
-            status?: string | null;
+            status?: ("confirmed" | "not_confirmed" | "pending") | null;
             /** Totalseqs */
             totalSeqs: number;
         } & {
@@ -1701,8 +1704,11 @@ export interface components {
             result?: {
                 [key: string]: unknown;
             } | null;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "error";
             /** Unmapped */
             unmapped?: string[] | null;
         } & {
@@ -2338,12 +2344,15 @@ export interface components {
             };
             /** Decisions */
             decisions: {
-                [key: string]: string;
+                [key: string]: "confirmed" | "rejected" | "unsure";
             };
             /** Iteration */
             iteration: number;
-            /** Mode */
-            mode: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "rounds" | "pending";
             /** Saved At */
             saved_at: string | number | null;
         } & {
@@ -2562,8 +2571,11 @@ export interface components {
             n_resolved: number;
             /** N Total Combos */
             n_total_combos: number;
-            /** Phase */
-            phase: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "rounds" | "pending" | "complete";
             /** Species Name */
             species_name: string;
             /** Species Safe */

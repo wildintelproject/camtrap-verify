@@ -436,6 +436,11 @@
             "type": "string"
           },
           "status": {
+            "enum": [
+              "none",
+              "cross",
+              "confirmed"
+            ],
             "title": "Status",
             "type": "string"
           }
@@ -964,6 +969,11 @@
           "status": {
             "anyOf": [
               {
+                "enum": [
+                  "confirmed",
+                  "not_confirmed",
+                  "pending"
+                ],
                 "type": "string"
               },
               {
@@ -1251,6 +1261,11 @@
             "title": "Result"
           },
           "status": {
+            "enum": [
+              "running",
+              "done",
+              "error"
+            ],
             "title": "Status",
             "type": "string"
           },
@@ -3020,6 +3035,11 @@
           },
           "decisions": {
             "additionalProperties": {
+              "enum": [
+                "confirmed",
+                "rejected",
+                "unsure"
+              ],
               "type": "string"
             },
             "title": "Decisions",
@@ -3030,6 +3050,10 @@
             "type": "integer"
           },
           "mode": {
+            "enum": [
+              "rounds",
+              "pending"
+            ],
             "title": "Mode",
             "type": "string"
           },
@@ -3466,6 +3490,11 @@
             "type": "integer"
           },
           "phase": {
+            "enum": [
+              "rounds",
+              "pending",
+              "complete"
+            ],
             "title": "Phase",
             "type": "string"
           },

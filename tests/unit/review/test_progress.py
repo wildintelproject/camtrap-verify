@@ -67,3 +67,13 @@ def test_progress_rejects_bad_species_and_mode(client, session):
     assert resp.status_code == 400
     resp = client.put(f"/api/species/{SP}/progress", json={"mode": "review", "iteration": 1, "decisions": {}})
     assert resp.status_code == 400
+
+
+def test_a_progress_file_with_a_mode_the_app_does_not_know_is_ignored(client, session, tmp_path):
+    # the schema of the answer says the mode is rounds or pending (#181): a file edited by hand must not make the route answer 500
+    _save(client, {A1: "confirmed"})
+    (path,) = (tmp_path / "out").glob(f"*/decisions/progress_{SP}.csv")      # the session folder is named after the time of the run
+    path.write_text(path.read_text().replace("rounds", "review"))
+    resp = client.get(f"/api/species/{SP}/progress")
+    assert resp.status_code == 200
+    assert resp.json()["progress"] is None

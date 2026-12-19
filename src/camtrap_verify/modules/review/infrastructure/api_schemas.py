@@ -1,4 +1,6 @@
 """What the review routes are asked and answer."""
+from typing import Literal
+
 from pydantic import BaseModel
 
 from camtrap_verify.shared.answers import Answer, Document, Number, Scalar
@@ -33,7 +35,7 @@ class SpeciesStats(Answer):
     n_resolved: int
     n_pending: int
     current_iteration: int
-    phase: str
+    phase: Literal["rounds", "pending", "complete"]
     thumbnails: list[str]
 
 
@@ -57,7 +59,7 @@ class GalleryEvent(Answer):
     totalSeqs: int
     repObsId: Scalar
     maxProb: Number
-    status: str | None = None
+    status: Literal["confirmed", "not_confirmed", "pending"] | None = None
     frames: list[Frame]
     pendingIndex: int | None = None     # only the pending review says where the event stands
     pendingTotal: int | None = None
@@ -88,10 +90,10 @@ class UnrejectedAnswer(Answer):
 
 
 class SavedProgress(Answer):
-    mode: str
+    mode: Literal["rounds", "pending"]
     iteration: int
     saved_at: Scalar
-    decisions: dict[str, str]
+    decisions: dict[str, Literal["confirmed", "rejected", "unsure"]]
     chosen_rep: dict[str, str]
     corrections: dict[str, str]
     decision_times: dict[str, int]

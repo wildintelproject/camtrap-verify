@@ -28,6 +28,32 @@ describe('api', () => {
     )
   })
 
+  it('reads as text the ids and dates the backend sends as numbers (#181)', async () => {
+    const frame = { obsId: 7, mediaId: 'm1', img: 'i.jpg', ts: 20240101, prob: 0.9, burstRepObsId: 8 }
+    const event = { key: 'k', siteId: '3', occasion: 1, rank: 1, totalSeqs: 1, repObsId: 7, maxProb: 0.9, frames: [frame, { ...frame, obsId: 9, burstRepObsId: undefined }] }
+    mockFetchOnce({ json: async () => [event] })
+    const [read] = await api.getEvents('sp', 1)
+    expect(read.repObsId).toBe('7')
+    expect(read.frames[0]).toMatchObject({ obsId: '7', ts: '20240101', burstRepObsId: '8' })
+    expect('burstRepObsId' in read.frames[1]).toBe(false)
+
+    mockFetchOnce({ json: async () => ({ confirmed: [7, 'a'], unsure: [9], corrections: {} }) })
+    expect(await api.getDecisions('sp', 1)).toEqual({ confirmed: ['7', 'a'], unsure: ['9'], corrections: {} })
+
+    mockFetchOnce({ json: async () => ({ species: [{ scientificName: 'S', species_safe: 'S', status: 'cross', has_candidates: true, mediaID: 5, observationID: 6, source: 'T' }, { scientificName: 'U', species_safe: 'U', status: 'none', has_candidates: false }] }) })
+    const { species } = await api.getCross('3', 1)
+    expect(species[0]).toMatchObject({ mediaID: '5', observationID: '6', source: 'T' })
+    expect('mediaID' in species[1]).toBe(false)
+
+    mockFetchOnce({ json: async () => ({ progress: { mode: 'rounds', iteration: 1, saved_at: 20240101, decisions: {}, chosen_rep: {}, corrections: {}, decision_times: {} } }) })
+    expect((await api.getProgress('sp', 'rounds', 1)).progress?.saved_at).toBe('20240101')
+    mockFetchOnce({ json: async () => ({ progress: null }) })
+    expect((await api.getProgress('sp', 'rounds', 1)).progress).toBeNull()
+
+    mockFetchOnce({ json: async () => [{ session_dir: '/s', last_opened: 'x', session_name: 7, target_species: [], study_start: 20240101, study_end: null }] })
+    expect((await api.getRecentSessions())[0]).toMatchObject({ session_name: '7', study_start: '20240101', study_end: null })
+  })
+
   it('sends POST requests with a JSON body and content-type header', async () => {
     const fetchMock = mockFetchOnce({ json: async () => ({ ok: true, removed: ['m1'] }) })
 

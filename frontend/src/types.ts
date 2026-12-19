@@ -1,3 +1,50 @@
+/** What a CSV gives for an id or a date: text, or a number when it looks like one (a site "7" comes back as 7), or nothing. The page reads them as text. */
+export type Scalar = string | number | null
+
+/** What the backend sends of a frame: the ids and the time may be numbers. `Frame` is what the page reads (api.ts turns one into the other). */
+export interface FrameAnswer {
+  obsId: Scalar
+  mediaId: string
+  img: string
+  ts: Scalar
+  prob: number | null
+  isContext?: boolean
+  boxes?: number
+  burstRepObsId?: string | number
+}
+
+/** What the backend sends of the decisions of a round: the ids may be numbers; see `FrameAnswer`. */
+export interface DecisionsAnswer {
+  confirmed: Scalar[]
+  unsure: Scalar[]
+  corrections: Record<string, string>
+}
+
+/** What the backend sends of a detection event; see `FrameAnswer`. */
+export interface DetectionEventAnswer extends Omit<DetectionEvent, 'repObsId' | 'frames'> {
+  repObsId: Scalar
+  frames: FrameAnswer[]
+}
+
+/** What the backend sends of the progress saved of a species; see `FrameAnswer`. */
+export interface SavedProgressAnswer extends Omit<SavedProgress, 'saved_at'> {
+  saved_at: Scalar
+}
+
+/** What the backend sends of a species of the cross view; see `FrameAnswer`. */
+export interface CrossSpeciesAnswer extends Omit<CrossSpecies, 'mediaID' | 'observationID' | 'source'> {
+  mediaID?: string | number
+  observationID?: string | number
+  source?: string | number
+}
+
+/** What the backend sends of a session of the recent list; see `FrameAnswer`. */
+export interface RecentSessionAnswer extends Omit<RecentSession, 'session_name' | 'study_start' | 'study_end'> {
+  session_name: Scalar
+  study_start: Scalar
+  study_end: Scalar
+}
+
 export interface Frame {
   obsId: string
   mediaId: string

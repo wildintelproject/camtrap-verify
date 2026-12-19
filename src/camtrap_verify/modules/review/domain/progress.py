@@ -81,6 +81,8 @@ def load_progress(
     if df.empty:
         return None
     first = df.iloc[0]
+    if first["mode"] not in VALID_MODES:
+        return None
     try:
         it = int(first["iteration"])
     except ValueError:

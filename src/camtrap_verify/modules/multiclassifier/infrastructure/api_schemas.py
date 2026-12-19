@@ -70,7 +70,7 @@ class JobStartedAnswer(Answer):
 
 
 class JobAnswer(Answer):
-    status: str
+    status: Literal["running", "done", "error"]
     log: list[str]
     out_dir: str
     result: Document | None = None

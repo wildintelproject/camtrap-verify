@@ -368,6 +368,8 @@ uv run cli frontend types      # frontend/openapi.json and frontend/src/api.gene
 (cd frontend && npm run api:types)                                # frontend/src/api.generated.ts
 ```
 
+`frontend/src/api.contract.ts` (#181), as in wildintel-uploader, says for each answer that `frontend/src/types.ts` types by hand that what the backend answers (`api.generated.ts`) can be used as that type: `npm run build` — and CI — stop compiling when a route changes what it answers, and the hand-written type or the route is the one to fix. Two things make the types differ on purpose. What the domain enumerates is a `Literal` in the schema (`phase`, `status`, `mode`, the decisions, the state of a job), so the OpenAPI says it as an `enum` and the union of `types.ts` is checked against it; a key that has no `Literal` is a `str`, and the frontend does not narrow it. An id or a date that a CSV gives is a `Scalar` for the backend (a site `7` comes back as the number `7`), and the page reads ids as text: `types.ts` has the type of what the backend sends (`FrameAnswer`, `DetectionEventAnswer`, …) and the type the page reads (`Frame`, `DetectionEvent`, …), and `api.ts` turns one into the other with `text()`, so a new route that answers an id does the same. The contract compares the first with the OpenAPI. A free record (`Document`) cannot be checked: its key is left out of the line, with the reason.
+
 ### The errors
 
 Every error of the API is a problem detail (RFC 9457, `application/problem+json`), as in wildintel-uploader and wildintel-zooniverse. It is

@@ -123,7 +123,7 @@ class ReopenedAnswer(Answer):
 class CrossSpecies(Answer):
     scientificName: str
     species_safe: str
-    status: str
+    status: Literal["none", "cross", "confirmed"]
     has_candidates: bool
     mediaID: Scalar = None
     observationID: Scalar = None
