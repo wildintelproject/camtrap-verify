@@ -67,11 +67,14 @@ def test_every_json_route_answers_with_what_it_leaves_out_left_out():
 
 # The modules whose answers the app builds itself (#189): their schemas are exact. The rest read files written by another version, a CSV or
 # the answer of another service, which can hold more than the schema says, and stay an ``Answer``. A module joins this tuple when it is looked at.
-EXACT_MODULES = ("camtrapdp", "files", "media", "multiclassifier", "results", "trapper", "updates")
+EXACT_MODULES = ("camtrapdp", "entrypoints", "files", "media", "multiclassifier", "results", "trapper", "updates", "workflow")
 
 
 def _module_of(model: type) -> str:
-    return model.__module__.split(".")[2] if model.__module__.startswith("camtrap_verify.modules.") else ""
+    """The module of a schema: the name of its folder in ``modules``, or ``entrypoints`` for the answers of the routes that belong to none."""
+    if model.__module__.startswith("camtrap_verify.modules."):
+        return model.__module__.split(".")[2]
+    return "entrypoints" if model.__module__.startswith("camtrap_verify.entrypoints.") else ""
 
 
 def test_the_schemas_of_the_answers_are_made_of_answer_and_hold_what_they_do_not_say():

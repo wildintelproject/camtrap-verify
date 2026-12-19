@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from camtrap_verify.shared.answers import Answer, Document, Scalar
+from camtrap_verify.shared.answers import Document, ExactAnswer, Scalar
 
 
 class SetupRequest(BaseModel):
@@ -70,30 +70,30 @@ class ReviewDecisionsRequest(BaseModel):
     confirmed_keys: list[str]
 
 
-class ClassifiedByAnswer(Answer):
+class ClassifiedByAnswer(ExactAnswer):
     classified_by: str
 
 
-class OpenedSessionAnswer(Answer):
+class OpenedSessionAnswer(ExactAnswer):
     ok: bool
     session_dir: str
     config: Document
     relink: Document
 
 
-class RelinkedAnswer(Answer):
+class RelinkedAnswer(ExactAnswer):
     ok: bool
     relink: Document
 
 
-class SetupAnswer(Answer):
+class SetupAnswer(ExactAnswer):
     ok: bool
     session_dir: str
     n_candidates: int
     n_combos: int
 
 
-class RoundSavedAnswer(Answer):
+class RoundSavedAnswer(ExactAnswer):
     success: bool
     saved: int
     done: bool
@@ -102,25 +102,25 @@ class RoundSavedAnswer(Answer):
     remaining: int
 
 
-class PendingSettledAnswer(Answer):
+class PendingSettledAnswer(ExactAnswer):
     success: bool
     confirmed: int
     rejected: int
     pending: int
 
 
-class DecisionsReplacedAnswer(Answer):
+class DecisionsReplacedAnswer(ExactAnswer):
     success: bool
     confirmed: int
 
 
-class ReopenedAnswer(Answer):
+class ReopenedAnswer(ExactAnswer):
     success: bool
     iteration: int
     restored: int
 
 
-class CrossSpecies(Answer):
+class CrossSpecies(ExactAnswer):
     scientificName: str
     species_safe: str
     status: Literal["none", "cross", "confirmed"]
@@ -130,16 +130,16 @@ class CrossSpecies(Answer):
     source: Scalar = None
 
 
-class CrossStatusAnswer(Answer):
+class CrossStatusAnswer(ExactAnswer):
     species: list[CrossSpecies]
 
 
-class CrossAddedAnswer(Answer):
+class CrossAddedAnswer(ExactAnswer):
     success: bool
     key: str
     added: bool
 
 
-class CrossRemovedAnswer(Answer):
+class CrossRemovedAnswer(ExactAnswer):
     success: bool
     removed: int

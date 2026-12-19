@@ -192,7 +192,7 @@
         "type": "object"
       },
       "ClassifiedByAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "classified_by": {
             "title": "Classified By",
@@ -245,7 +245,7 @@
         "type": "object"
       },
       "ClearedLogAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "deleted": {
             "title": "Deleted",
@@ -288,7 +288,7 @@
         "type": "object"
       },
       "CrossAddedAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "added": {
             "title": "Added",
@@ -312,7 +312,7 @@
         "type": "object"
       },
       "CrossRemovedAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "removed": {
             "title": "Removed",
@@ -370,7 +370,7 @@
         "type": "object"
       },
       "CrossSpecies": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "has_candidates": {
             "title": "Has Candidates",
@@ -455,7 +455,7 @@
         "type": "object"
       },
       "CrossStatusAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "species": {
             "items": {
@@ -586,7 +586,7 @@
         "type": "object"
       },
       "DecisionsReplacedAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "confirmed": {
             "title": "Confirmed",
@@ -1100,7 +1100,7 @@
         "type": "object"
       },
       "HealthAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "status": {
             "title": "Status",
@@ -1459,7 +1459,7 @@
         "type": "object"
       },
       "LogInfoAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "exists": {
             "title": "Exists",
@@ -1737,7 +1737,7 @@
         "type": "object"
       },
       "OpenedSessionAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "config": {
             "additionalProperties": true,
@@ -1791,7 +1791,7 @@
         "type": "object"
       },
       "PendingSettledAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "confirmed": {
             "title": "Confirmed",
@@ -2495,7 +2495,7 @@
         "type": "object"
       },
       "RelinkedAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "ok": {
             "title": "Ok",
@@ -2532,7 +2532,7 @@
         "type": "object"
       },
       "ReopenedAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "iteration": {
             "title": "Iteration",
@@ -2835,7 +2835,7 @@
         "type": "object"
       },
       "RoundSavedAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "done": {
             "title": "Done",
@@ -3242,7 +3242,7 @@
         "type": "object"
       },
       "SetupAnswer": {
-        "additionalProperties": true,
+        "additionalProperties": false,
         "properties": {
           "n_candidates": {
             "title": "N Candidates",
