@@ -1,7 +1,7 @@
 """What the conversion routes are asked and answer."""
 from pydantic import BaseModel
 
-from camtrap_verify.shared.answers import Answer
+from camtrap_verify.shared.answers import ExactAnswer
 
 
 class DeepfauneConvertRequest(BaseModel):
@@ -19,18 +19,18 @@ class CsvConvertRequest(BaseModel):
     species_map: dict[str, str] = {}
 
 
-class InspectAnswer(Answer):
+class InspectAnswer(ExactAnswer):
     species: list[str]
     study_start: str | None
     study_end: str | None
     datapackage_errors: list[str] | None
 
 
-class DeepfauneConvertedAnswer(Answer):
+class DeepfauneConvertedAnswer(ExactAnswer):
     camtrap_dir: str
     label_col: str
     score_col: str
 
 
-class CsvConvertedAnswer(Answer):
+class CsvConvertedAnswer(ExactAnswer):
     camtrap_dir: str

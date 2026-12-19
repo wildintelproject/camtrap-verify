@@ -1,7 +1,7 @@
 """What the Trapper routes are asked and answer."""
 from pydantic import BaseModel
 
-from camtrap_verify.shared.answers import Answer, Document
+from camtrap_verify.shared.answers import Document, ExactAnswer
 
 
 class TrapperLoginRequest(BaseModel):
@@ -17,21 +17,21 @@ class TrapperGenerateRequest(BaseModel):
     clear_cache: bool = False
 
 
-class TrapperLoginAnswer(Answer):
+class TrapperLoginAnswer(ExactAnswer):
     ok: bool
     base_url: str
     research_projects_count: int
 
 
-class TrapperProjectsAnswer(Answer):
+class TrapperProjectsAnswer(ExactAnswer):
     results: list[Document]
 
 
-class GenerationStartedAnswer(Answer):
+class GenerationStartedAnswer(ExactAnswer):
     task_id: str
 
 
-class GenerationStatusAnswer(Answer):
+class GenerationStatusAnswer(ExactAnswer):
     status: str
     path: str | None
     error: str | None
