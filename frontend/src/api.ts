@@ -1,4 +1,7 @@
-import type { CrossSpecies, McClassifier, McJob, McLabels, McRunRequest, DetectionEvent, OccupancyRow, RecentSession, RelinkStatus, SavedProgress, SpeciesStats, WorkflowConfig } from './types'
+import type {
+  CrossSpecies, CrossSpeciesAnswer, DecisionsAnswer, DetectionEvent, DetectionEventAnswer, Frame, FrameAnswer, McClassifier, McJob, McLabels, McRunRequest, OccupancyRow,
+  RecentSession, RecentSessionAnswer, RelinkStatus, SavedProgress, SavedProgressAnswer, Scalar, SpeciesStats, WorkflowConfig,
+} from './types'
 
 /** Told on window when the API refuses the page because the app did not open it (#156): App says so above everything. */
 export const ACCESS_REFUSED = 'camtrap-access-refused'
@@ -130,6 +133,39 @@ export class ApiError extends Error {
   }
 }
 
+/** An id or a date the backend read from a CSV, as text: it comes as a number when it looks like one, and the page compares ids as text. */
+const text = (value: Scalar | undefined): string => (value == null ? '' : String(value))
+
+function frame({ burstRepObsId, ...rest }: FrameAnswer): Frame {
+  return { ...rest, obsId: text(rest.obsId), ts: text(rest.ts), ...(burstRepObsId == null ? {} : { burstRepObsId: String(burstRepObsId) }) }
+}
+
+function detectionEvent(event: DetectionEventAnswer): DetectionEvent {
+  return { ...event, repObsId: text(event.repObsId), frames: event.frames.map(frame) }
+}
+
+function savedProgress(progress: SavedProgressAnswer): SavedProgress {
+  return { ...progress, saved_at: text(progress.saved_at) }
+}
+
+function crossSpecies({ mediaID, observationID, source, ...rest }: CrossSpeciesAnswer): CrossSpecies {
+  return {
+    ...rest,
+    ...(mediaID == null ? {} : { mediaID: String(mediaID) }),
+    ...(observationID == null ? {} : { observationID: String(observationID) }),
+    ...(source == null ? {} : { source: String(source) }),
+  }
+}
+
+function recentSession({ session_name, study_start, study_end, ...rest }: RecentSessionAnswer): RecentSession {
+  return {
+    ...rest,
+    ...(session_name == null ? {} : { session_name: String(session_name) }),
+    study_start: study_start == null ? null : String(study_start),
+    study_end: study_end == null ? null : String(study_end),
+  }
+}
+
 async function req<T>(url: string, options?: RequestInit): Promise<T> {
   const r = await fetch(url, options)
   if (!r.ok) {
@@ -168,10 +204,10 @@ export const api = {
     req<SpeciesStats[]>('/api/species'),
 
   getEvents: (species: string, iteration: number) =>
-    req<DetectionEvent[]>(`/api/species/${species}/events?iteration=${iteration}`),
+    req<DetectionEventAnswer[]>(`/api/species/${species}/events?iteration=${iteration}`).then((events) => events.map(detectionEvent)),
 
   getReview: (species: string) =>
-    req<DetectionEvent[]>(`/api/species/${species}/review`),
+    req<DetectionEventAnswer[]>(`/api/species/${species}/review`).then((events) => events.map(detectionEvent)),
 
   updateDecisions: (species: string, confirmedKeys: string[]) =>
     put<{ success: boolean; confirmed: number }>(
@@ -182,7 +218,9 @@ export const api = {
   getTaxa: () => req<{ taxa: string[]; extra: string[] }>('/api/taxa'),
 
   getDecisions: (species: string, iteration: number) =>
-    req<{ confirmed: string[]; unsure: string[]; corrections: Record<string, string> }>(`/api/decisions?species=${species}&iteration=${iteration}`),
+    req<DecisionsAnswer>(`/api/decisions?species=${species}&iteration=${iteration}`).then((saved) => ({
+      ...saved, confirmed: saved.confirmed.map(text), unsure: (saved.unsure ?? []).map(text),
+    })),
 
   saveDecisions: (species: string, iteration: number, confirmed: string[], unsure: string[] = [], corrections: Record<string, string> = {}, decisionTimes: Record<string, number> = {}) =>
     post<{ success: boolean; done: boolean; next_iteration: number | null; remaining: number }>(
@@ -191,9 +229,9 @@ export const api = {
     ),
 
   getCross: (siteId: string, occasion: number) =>
-    req<{ species: CrossSpecies[] }>(
+    req<{ species: CrossSpeciesAnswer[] }>(
       `/api/cross?site_id=${encodeURIComponent(siteId)}&occasion=${occasion}`,
-    ),
+    ).then((cross) => ({ ...cross, species: cross.species.map(crossSpecies) })),
 
   addCross: (body: { species: string; site_id: string; occasion: number; media_id: string; observation_id: string; source_species: string }) =>
     post<{ success: boolean; key: string; added?: boolean }>('/api/cross', body),
@@ -205,7 +243,7 @@ export const api = {
     ),
 
   getPending: (species: string) =>
-    req<DetectionEvent[]>(`/api/species/${species}/pending`),
+    req<DetectionEventAnswer[]>(`/api/species/${species}/pending`).then((events) => events.map(detectionEvent)),
 
   settlePending: (species: string, confirmed: string[], rejectedKeys: string[]) =>
     post<{ success: boolean; confirmed: number; rejected: number; pending?: number }>(
@@ -213,7 +251,8 @@ export const api = {
     ),
 
   getProgress: (species: string, mode: 'rounds' | 'pending', iteration: number) =>
-    req<{ progress: SavedProgress | null }>(`/api/species/${species}/progress?mode=${mode}&iteration=${iteration}`),
+    req<{ progress: SavedProgressAnswer | null }>(`/api/species/${species}/progress?mode=${mode}&iteration=${iteration}`)
+      .then((saved) => ({ ...saved, progress: saved.progress && savedProgress(saved.progress) })),
 
   saveProgress: (species: string, body: Omit<SavedProgress, 'saved_at'>, keepalive = false) =>
     req<{ success: boolean; saved_at: string | null; n: number }>(`/api/species/${species}/progress`, {
@@ -306,7 +345,7 @@ export const api = {
     req<{ output_dir: string }>('/api/multiclassifier/defaults'),
 
   getRecentSessions: () =>
-    req<RecentSession[]>('/api/session/recent'),
+    req<RecentSessionAnswer[]>('/api/session/recent').then((sessions) => sessions.map(recentSession)),
 
   getPreferences: () =>
     req<Preferences>('/api/preferences'),
