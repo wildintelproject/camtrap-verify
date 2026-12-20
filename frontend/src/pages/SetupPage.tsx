@@ -113,6 +113,7 @@ export default function SetupPage({ onSetup }: Props) {
   const [trapperClassificationProjects, setTrapperClassificationProjects] = useState<{ pk: number; name: string; is_active: boolean }[]>([])
   const [loadingClassProjects, setLoadingClassProjects] = useState(false)
   const [generating, setGenerating] = useState(false)
+  const [generated, setGenerated] = useState<{ path: string; project: string } | null>(null)   // the last package made from Trapper
   const [genError, setGenError] = useState<string | null>(null)
   const [localFormat, setLocalFormat] = useState<'camtrapdp' | 'deepfaune' | 'csv' | 'multiclassifier' | null>(null)
   // Dataset made by "Classifiers and reference": period, occasions, gap and minimum confidence
@@ -420,6 +421,7 @@ export default function SetupPage({ onSetup }: Props) {
         if (taskStatus.status === 'done' && taskStatus.path) {
           const extractedPath = taskStatus.path
           set('camtrap_dir', extractedPath)
+          setGenerated({ path: extractedPath, project: String(cpk) })
 
           // Inspect the extracted CamtrapDP to pre-fill species and dates
           setInspecting(true)
@@ -519,16 +521,19 @@ export default function SetupPage({ onSetup }: Props) {
       )}
   </>)
 
-  const navigation = (
+  // The package of the classification project that is chosen is already there: go on without making it again
+  const packageReady = sourceType === 'trapper' && generated !== null && generated.path === form.camtrap_dir
+    && generated.project === trapperForm.classificationProject
+
+  const ownButtons = step === 0 && sourceType === 'local' && (localFormat === 'deepfaune' || localFormat === 'csv' || localFormat === 'multiclassifier')
+
+  const navigation = !ownButtons && (
     <>
       <div className="flex justify-between mt-6 pt-5 border-t border-zinc-200 dark:border-zinc-700">
-        {step === 0 && sourceType === 'local' && (localFormat === 'deepfaune' || localFormat === 'csv' || localFormat === 'multiclassifier')
-          ? <div />
-          : <button type="button" className={btnOutline} onClick={goBack}>
-              {step === 0 && sourceType === null ? t('setup.back_welcome') : t('setup.back')}
-            </button>
-        }
-        {(step === 0 && sourceType === null) || (step === 0 && sourceType === 'local' && localFormat === null) || (step === 0 && sourceType === 'local' && localFormat === 'deepfaune') || (step === 0 && sourceType === 'local' && localFormat === 'csv') || (step === 0 && sourceType === 'local' && localFormat === 'multiclassifier') || (step === 0 && sourceType === 'trapper') ? (
+        <button type="button" className={btnOutline} onClick={goBack}>
+          {step === 0 && sourceType === null ? t('setup.back_welcome') : t('setup.back')}
+        </button>
+        {(step === 0 && sourceType === null) || (step === 0 && sourceType === 'local' && localFormat === null) || (step === 0 && sourceType === 'trapper' && !packageReady) ? (
           <div />
         ) : (
           <button type="button" className={btnPrimary} onClick={goNext}>

@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Only the browser the app opens can use it** (#156): the server answered any request to `127.0.0.1`, and a page of another site made to resolve there (DNS rebinding) could read the sessions, the folders of the disk and the Trapper connection that is open. Now it answers only the names of this computer, and each time the app starts it opens the browser with a key that only that browser keeps; a page opened without it says so, and how to open the app again.
 
 #### Changed
+- **A package already made from Trapper can be gone on from** (#221): reopening the first step of the wizard no longer means making it again.
 - **The species of a new session are cards, with their common name when the data says it** (#219): it is read from `taxonomic[].vernacularNames` of `datapackage.json`, in the language of the application.
 - **The new session wizard is a single page** (#219): its steps are stacked, a done one with its summary and a pencil to edit it, and a last one reviews what is going to be done before it starts.
 - **In normal mode the sampling step of the wizard asks for less** (#217): the name, the length of the occasion and the minimum confidence. The rest comes from the settings; in expert mode nothing changes.

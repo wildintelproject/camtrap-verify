@@ -7,6 +7,7 @@ import i18n from '../i18n'
 const api = vi.hoisted(() => ({
   getState: vi.fn(), getRecentSessions: vi.fn(), getSpecies: vi.fn(), renameSession: vi.fn(), loadSession: vi.fn(),
   mcDefaults: vi.fn(), getPreferences: vi.fn(), trapperLogin: vi.fn(), trapperResearchProjects: vi.fn(), trapperClassificationProjects: vi.fn(),
+  trapperGenerate: vi.fn(), trapperGenerateStatus: vi.fn(), inspectDir: vi.fn(),
 }))
 const ApiError = vi.hoisted(() => class extends Error {
   status: number
@@ -78,6 +79,28 @@ describe('Trapper connection', () => {
     api.trapperLogin.mockResolvedValue({ ok: true, base_url: 'https://trapper.example', research_projects_count: 1 })
     api.trapperResearchProjects.mockResolvedValue({ results: [{ pk: 1, name: 'RP', acronym: 'R' }] })
   })
+
+  it('goes on from a package already made, until another project is chosen', async () => {
+    api.trapperClassificationProjects.mockResolvedValue({ results: [{ pk: 7, name: 'CP', is_active: true }, { pk: 8, name: 'Other', is_active: true }] })
+    api.trapperGenerate.mockResolvedValue({ task_id: 't' })
+    api.trapperGenerateStatus.mockResolvedValue({ status: 'done', path: '/packages/seven' })
+    api.inspectDir.mockResolvedValue({ species: ['Sus scrofa'], study_start: '2025-11-01', study_end: '2025-11-30', datapackage_errors: [], vernacular_names: {} })
+    await openTrapper()
+    await userEvent.click(screen.getByRole('button', { name: /Test connection/ }))
+    await screen.findByRole('option', { name: /RP/ })
+    const [research, classification] = screen.getAllByRole('combobox')
+    await userEvent.selectOptions(research, '1')
+    await screen.findByRole('option', { name: 'CP' })
+    await userEvent.selectOptions(classification, '7')
+    expect(screen.queryByRole('button', { name: /^Next/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Generate|Download/ }))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Data source and format' }, { timeout: 5000 }))
+    expect(screen.getByRole('button', { name: /^Next/ })).toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getAllByRole('combobox')[1], '8')
+    expect(screen.queryByRole('button', { name: /^Next/ })).not.toBeInTheDocument()
+  }, 15000)
 
   it('fills what was not touched when the settings arrive late, and keeps what was', async () => {
     let arrive: (v: unknown) => void = () => {}

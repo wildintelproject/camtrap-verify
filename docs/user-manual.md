@@ -258,7 +258,7 @@ First choose where your data comes from: **Local filesystem** or a **Trapper ins
 If you select **Local filesystem**, a second selector appears asking for the **data format**. Four formats are supported (the fourth, **Classifiers and reference**, is described in [Option E](#option-e--classifiers-and-reference)):
 
 ![Setup — Step 1: Format selector](./img/user_manual/setup-step1-format.png)
-*Format selector: CamtrapDP directory, DeepFaune CSV, Custom CSV or Classifiers and reference (the screenshot predates the fourth option).*
+*Format selector: CamtrapDP directory, DeepFaune CSV, Custom CSV or Classifiers and reference.*
 
 #### Option A — CamtrapDP directory
 
@@ -436,6 +436,9 @@ Click **✓ Start verification** to process the data and begin the review.
 ### Review and start
 
 The last step lists what is going to be done: the data, the species, the period and the parameters. If something is wrong, open that step again with its pencil; otherwise press **✓ Start verification**.
+
+![Setup — Step 5: Review and start](./img/user_manual/setup-step5-review.png)
+*The review before the session is made.*
 
 ---
 
