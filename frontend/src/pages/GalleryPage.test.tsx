@@ -138,6 +138,37 @@ describe('GalleryPage', () => {
     localStorage.clear()
   })
 
+  it('restores from a newer draft the species corrections and the times that never reached the server', async () => {
+    localStorage.clear()
+    api.getState.mockResolvedValue({ ready: true, session_dir: '/sessions/s1', config: { total_iterations: 10, gap_seconds: 60, occasion_days: 5, min_score: 0.5 } })
+    api.getSpecies.mockResolvedValue([stats({ current_iteration: 3 })])
+    api.getProgress.mockResolvedValue({ progress: null })
+    localStorage.setItem('camtrap-verify:draft:/sessions/s1|Vulpes_vulpes|rounds|3', JSON.stringify({
+      decisions: { a: 'rejected' }, chosenRep: {}, corrections: { a: 'Sus scrofa' }, times: { a: 1700000000000 }, savedAt: '2026-01-01T11:00:00+00:00',
+    }))
+    api.saveDecisions.mockResolvedValue({ success: true, done: true, next_iteration: null, remaining: 0 })
+    renderGallery()
+    await screen.findByText('Round 3')
+    await userEvent.click(await screen.findByRole('button', { name: 'Finish round' }))
+    await waitFor(() => expect(api.saveDecisions).toHaveBeenCalled())
+    expect(api.saveDecisions).toHaveBeenCalledWith('Vulpes_vulpes', 3, [], [], { 'obs-a': 'Sus scrofa' }, { 'obs-a': 1700000000000 })
+    localStorage.clear()
+  })
+
+  it('keeps the species corrections and the times in the draft of this browser', async () => {
+    localStorage.clear()
+    api.getState.mockResolvedValue({ ready: true, session_dir: '/sessions/s1', config: { total_iterations: 10, gap_seconds: 60, occasion_days: 5, min_score: 0.5 } })
+    api.getSpecies.mockResolvedValue([stats({ current_iteration: 3 })])
+    api.getProgress.mockResolvedValue({ progress: {
+      mode: 'rounds', iteration: 3, decisions: { a: 'rejected' }, chosen_rep: {}, corrections: { a: 'Sus scrofa' },
+      decision_times: { a: 1700000000000 }, saved_at: '2026-01-01T10:00:00+00:00',
+    } })
+    renderGallery()
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('camtrap-verify:draft:/sessions/s1|Vulpes_vulpes|rounds|3') ?? '{}'))
+      .toMatchObject({ corrections: { a: 'Sus scrofa' }, times: { a: 1700000000000 } }))
+    localStorage.clear()
+  })
+
   it('saves the progress with the button, by the cell key of each event', async () => {
     api.getSpecies.mockResolvedValue([stats({ current_iteration: 3 })])
     renderGallery()
