@@ -8,7 +8,7 @@ import pandas as pd
 
 from camtrap_verify.modules.camtrapdp.domain.records import BOX_COLS, detect_site_col
 from camtrap_verify.modules.camtrapdp.domain.tags import TAG_FILTERED, has_tag
-from camtrap_verify.modules.review.domain.frames import _sort_frames
+from camtrap_verify.modules.review.domain.frames import sort_frames
 from camtrap_verify.shared.text import sanitize
 from camtrap_verify.shared.timestamps import parse_timestamps
 
@@ -266,7 +266,7 @@ def build_candidates(
     # the same burst can tie; a trailing numeric suffix in the file name
     # (e.g. "..._1.JPEG" -> 1) recovers true capture order. Matches the
     # reference R tool; unparseable/absent suffixes sort last.
-    joined = _sort_frames(joined, ["site_occasion_key", "ts"])
+    joined = sort_frames(joined, ["site_occasion_key", "ts"])
 
     # Assign burst IDs (consecutive frames within gap_seconds form one burst)
     joined = _assign_burst_ids(joined, gap_seconds)
@@ -355,7 +355,7 @@ def build_candidates(
         if context_rows:
             ctx_df = pd.DataFrame(context_rows)
             candidates = pd.concat([candidates, ctx_df], ignore_index=True)
-            candidates = _sort_frames(
+            candidates = sort_frames(
                 candidates, ["site_occasion_key", "burst_id", "ts"]
             ).reset_index(drop=True)
 

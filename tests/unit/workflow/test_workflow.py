@@ -2096,9 +2096,9 @@ def test_capture_seq_works_when_file_name_is_not_a_column():
 
 
 def test_sort_frames_is_stable_for_frames_without_a_number():
-    from camtrap_verify.modules.review.domain.frames import _sort_frames
+    from camtrap_verify.modules.review.domain.frames import sort_frames
     df = pd.DataFrame({"k": [1, 1, 1], "ts": [5, 5, 5], "fileName": ["b", "a", "c"], "filePath": ["b", "a", "c"], "id": ["x", "y", "z"]})
-    assert list(_sort_frames(df, ["k", "ts"])["id"]) == ["x", "y", "z"]
+    assert list(sort_frames(df, ["k", "ts"])["id"]) == ["x", "y", "z"]
 
 
 def _same_second_tables(with_file_name):
