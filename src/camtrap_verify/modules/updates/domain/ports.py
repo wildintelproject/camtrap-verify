@@ -1,6 +1,6 @@
 """The contract of the updates module."""
 from abc import ABC, abstractmethod
-from camtrap_verify.shared.documents import Document
+from camtrap_verify.modules.updates.domain.shapes import Version
 
 
 class ReleasesUnavailable(Exception):
@@ -9,7 +9,7 @@ class ReleasesUnavailable(Exception):
 
 class UpdatesService(ABC):
     @abstractmethod
-    def version(self) -> Document:
+    def version(self) -> Version:
         """The running version and whether a newer release exists. ``error`` is set, and the rest says nothing, when the release could not be
         had: that is not "up to date"."""
 

@@ -11,6 +11,7 @@ from camtrap_verify.modules.trapper.infrastructure.api_schemas import (
     TrapperLoginRequest,
     TrapperProjectsAnswer,
 )
+from camtrap_verify.modules.trapper.domain.shapes import GenerationStatus, Login
 
 
 router = APIRouter(prefix="/api/trapper", tags=["trapper"], route_class=DishkaSyncRoute)
@@ -18,7 +19,7 @@ router = APIRouter(prefix="/api/trapper", tags=["trapper"], route_class=DishkaSy
 
 @router.post("/login", response_model=TrapperLoginAnswer,
             response_model_exclude_unset=True)
-def login(req: TrapperLoginRequest, trapper: FromDishka[TrapperService]) -> dict:
+def login(req: TrapperLoginRequest, trapper: FromDishka[TrapperService]) -> Login:
     """Verify credentials against a Trapper instance and open a session."""
     return trapper.login(req.url, req.username, req.password, req.verify_ssl)
 
@@ -50,6 +51,6 @@ def generate(req: TrapperGenerateRequest, trapper: FromDishka[TrapperService]) -
 
 @router.get("/generate/{task_id}", response_model=GenerationStatusAnswer,
             response_model_exclude_unset=True)
-def generation_status(task_id: str, trapper: FromDishka[TrapperService]) -> dict:
+def generation_status(task_id: str, trapper: FromDishka[TrapperService]) -> GenerationStatus:
     """Poll the status of a CamtrapDP generation task."""
     return trapper.task(task_id)

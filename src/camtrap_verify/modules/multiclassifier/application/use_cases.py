@@ -9,10 +9,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional, cast
 
+from camtrap_verify.modules.multiclassifier.domain.shapes import Job
 from camtrap_verify.modules.multiclassifier.domain.config import ClassifierSource, PipelineConfig
 from camtrap_verify.modules.multiclassifier.domain.ports import Combiner, MulticlassifierService, RunOptions
 from camtrap_verify.modules.multiclassifier.domain.records import TaxonomyError
 from camtrap_verify.shared.errors import AppError
+from camtrap_verify.modules.multiclassifier.domain.shapes import Defaults, GroupProposal, Inventory, Job, JobStarted
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +25,7 @@ _SAFE_NAME = re.compile(r'^[^\\/:*?"<>|]+$')
 class MulticlassifierUseCases(MulticlassifierService):
     def __init__(self, combiner: Combiner) -> None:
         self._combiner = combiner
-        self._jobs: dict[str, dict] = {}
+        self._jobs: dict[str, Job] = {}
         self._lock = threading.Lock()
 
     # ── Checks ────────────────────────────────────────────────────────────
@@ -117,11 +119,11 @@ class MulticlassifierUseCases(MulticlassifierService):
 
     # ── The contract ──────────────────────────────────────────────────────
 
-    def defaults(self) -> dict:
+    def defaults(self) -> Defaults:
         return {"output_dir": str(self._combiner.default_output())}
 
     def labels(self, classifiers: list[ClassifierSource], date_start: Optional[str],
-               date_end: Optional[str]) -> dict:
+               date_end: Optional[str]) -> Inventory:
         try:
             return self._combiner.inventory(self._sources(classifiers), date_start, date_end)
         except AppError:
@@ -130,7 +132,7 @@ class MulticlassifierUseCases(MulticlassifierService):
             logger.exception("Label inventory failed")
             raise AppError(400, str(exc)) from exc
 
-    def groups(self, species: list[str], labels: list[str]) -> dict:
+    def groups(self, species: list[str], labels: list[str]) -> GroupProposal:
         m = self._load_memory()
         wanted = set(labels)
         return {
@@ -140,7 +142,7 @@ class MulticlassifierUseCases(MulticlassifierService):
 
     def start(self, options: RunOptions, classifiers: list[ClassifierSource], groups: dict[str, list[str]],
               aliases: dict[str, str], media_source: Optional[str], output_dir: Optional[str],
-              output_name: Optional[str]) -> dict:
+              output_name: Optional[str]) -> JobStarted:
         sources = self._sources(classifiers)
         cleaned = {g.strip(): [s.strip() for s in sps if s.strip()] for g, sps in groups.items() if g.strip()}
         cfg = PipelineConfig(
@@ -171,20 +173,19 @@ class MulticlassifierUseCases(MulticlassifierService):
         try:
             result = self._combiner.run(cfg, out_dir, log)
             with self._lock:
-                self._jobs[job_id].update(status="done", result=result)
+                self._jobs[job_id].update({"status": "done", "result": result})
         except TaxonomyError as exc:
             flagged = exc.labels[exc.labels["proposal"] != ""]
             with self._lock:
-                self._jobs[job_id].update(status="error", error=str(exc),
-                                          unmapped=sorted(set(flagged["scientificName"])))
+                self._jobs[job_id].update({"status": "error", "error": str(exc), "unmapped": sorted(set(flagged["scientificName"]))})
         except Exception as exc:
             logger.error("multiclassifier %s failed:\n%s", job_id, traceback.format_exc())
             with self._lock:
-                self._jobs[job_id].update(status="error", error=str(exc))
+                self._jobs[job_id].update({"status": "error", "error": str(exc)})
 
-    def job(self, job_id: str) -> dict:
+    def job(self, job_id: str) -> Job:
         with self._lock:
             j = self._jobs.get(job_id)
             if j is None:
                 raise AppError(404, "Unknown job")
-            return {**j, "log": list(j["log"])}
+            return cast("Job", {**j, "log": list(j["log"])})

@@ -2,20 +2,20 @@
 from abc import ABC, abstractmethod
 from pathlib import Path
 
-from camtrap_verify.shared.documents import Document
+from camtrap_verify.modules.files.domain.shapes import CsvHeaders, CsvLabels, Folder
 
 
 class FilesService(ABC):
     @abstractmethod
-    def browse(self, path: str, show_files: bool, ext: str) -> Document:
+    def browse(self, path: str, show_files: bool, ext: str) -> Folder:
         """Folders (and optionally files) of a path, for the picker."""
 
     @abstractmethod
-    def csv_headers(self, path: str) -> Document:
+    def csv_headers(self, path: str) -> CsvHeaders:
         """Column names of a CSV file."""
 
     @abstractmethod
-    def csv_labels(self, path: str, col: str) -> Document:
+    def csv_labels(self, path: str, col: str) -> CsvLabels:
         """Distinct values of a column, with the DeepFaune matches filled in."""
 
 

@@ -10,6 +10,7 @@ from camtrap_verify.modules.workflow.infrastructure.api_schemas import (
     CrossRequest,
     CrossStatusAnswer,
 )
+from camtrap_verify.modules.workflow.domain.shapes import CrossAdded, CrossRemoved
 
 
 router = APIRouter(prefix="/api/cross", tags=["cross"], dependencies=[Depends(require_candidates)],
@@ -25,7 +26,7 @@ def get_cross(site_id: str, occasion: int, workflow: FromDishka[WorkflowService]
 
 @router.post("", response_model=CrossAddedAnswer,
             response_model_exclude_unset=True)
-def post_cross(req: CrossRequest, workflow: FromDishka[WorkflowService]) -> dict:
+def post_cross(req: CrossRequest, workflow: FromDishka[WorkflowService]) -> CrossAdded:
     """The photo confirms ``species`` at this site and occasion."""
     return workflow.add_cross(
         req.species, req.site_id, req.occasion, req.media_id, req.observation_id, req.source_species,
@@ -34,6 +35,6 @@ def post_cross(req: CrossRequest, workflow: FromDishka[WorkflowService]) -> dict
 
 @router.delete("", response_model=CrossRemovedAnswer,
             response_model_exclude_unset=True)
-def delete_cross(species: str, site_id: str, occasion: int, workflow: FromDishka[WorkflowService]) -> dict:
+def delete_cross(species: str, site_id: str, occasion: int, workflow: FromDishka[WorkflowService]) -> CrossRemoved:
     """Undo a confirmation made from another species' photo."""
     return workflow.remove_cross(species, site_id, occasion)

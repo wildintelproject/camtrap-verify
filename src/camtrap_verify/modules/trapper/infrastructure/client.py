@@ -26,6 +26,7 @@ from trapper_client import TrapperClient, err
 
 from camtrap_verify.modules.trapper.domain.ports import TrapperGateway
 from camtrap_verify.shared.errors import AppError, TrapperCertificate
+from camtrap_verify.modules.trapper.domain.shapes import Login, TrapperProject
 
 if TYPE_CHECKING:
     from trapper_client.schemas.classifications import ClassificationProject as SdkClassificationProject
@@ -165,7 +166,7 @@ class SdkTrapper(TrapperGateway):
             raise RuntimeError("No hay conexión activa. Llama a login() primero.")
         return self._client
 
-    def login(self, url: str, username: str, password: str, verify_ssl: bool = True) -> dict[str, Any]:
+    def login(self, url: str, username: str, password: str, verify_ssl: bool = True) -> Login:
         """HTTP Basic Auth (via TrapperClient's user_name/user_password): no session/CSRF to manage."""
         base_url = url.rstrip("/")
         host = urlsplit(base_url).hostname or "?"      # the URL may carry credentials: only the host is logged
@@ -194,13 +195,13 @@ class SdkTrapper(TrapperGateway):
         logger.info("Login successful: %d research projects available", count)
         return {"ok": True, "base_url": base_url, "research_projects_count": count}
 
-    def research_projects(self) -> list[dict[str, Any]]:
+    def research_projects(self) -> list[TrapperProject]:
         try:
             return _fetch_research_projects(self._require_client())
         except Exception as exc:
             raise _app_error(exc) from exc
 
-    def classification_projects(self, research_project_pk: int) -> list[dict[str, Any]]:
+    def classification_projects(self, research_project_pk: int) -> list[TrapperProject]:
         try:
             return _fetch_classification_projects(self._require_client(), research_project_pk)
         except Exception as exc:

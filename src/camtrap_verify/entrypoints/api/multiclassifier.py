@@ -20,6 +20,7 @@ from camtrap_verify.modules.multiclassifier.infrastructure.api_schemas import (
     LabelsRequest,
     RunRequest,
 )
+from camtrap_verify.modules.multiclassifier.domain.shapes import Defaults, GroupProposal, Inventory, Job, JobStarted
 
 
 router = APIRouter(prefix="/api/multiclassifier", tags=["multiclassifier"], route_class=DishkaSyncRoute)
@@ -31,21 +32,21 @@ def _sources(items) -> list[ClassifierSource]:
 
 @router.get("/defaults", response_model=DefaultsAnswer,
             response_model_exclude_unset=True)
-def defaults(multiclassifier: FromDishka[MulticlassifierService]) -> dict:
+def defaults(multiclassifier: FromDishka[MulticlassifierService]) -> Defaults:
     """Default output folder, shown in the form."""
     return multiclassifier.defaults()
 
 
 @router.post("/labels", response_model=LabelsAnswer,
             response_model_exclude_unset=True)
-def labels(req: LabelsRequest, multiclassifier: FromDishka[MulticlassifierService]) -> dict:
+def labels(req: LabelsRequest, multiclassifier: FromDishka[MulticlassifierService]) -> Inventory:
     """Animal labels of each classifier on the study photos and the data's date range."""
     return multiclassifier.labels(_sources(req.classifiers), req.date_start, req.date_end)
 
 
 @router.post("/groups", response_model=GroupsAnswer,
             response_model_exclude_unset=True)
-def groups(req: GroupsRequest, multiclassifier: FromDishka[MulticlassifierService]) -> dict:
+def groups(req: GroupsRequest, multiclassifier: FromDishka[MulticlassifierService]) -> GroupProposal:
     """Proposed groups for the chosen target species, and what the other
     labels meant the last time they were mapped."""
     return multiclassifier.groups(req.species, req.labels)
@@ -53,7 +54,7 @@ def groups(req: GroupsRequest, multiclassifier: FromDishka[MulticlassifierServic
 
 @router.post("/run", response_model=JobStartedAnswer,
             response_model_exclude_unset=True)
-def start(req: RunRequest, multiclassifier: FromDishka[MulticlassifierService]) -> dict:
+def start(req: RunRequest, multiclassifier: FromDishka[MulticlassifierService]) -> JobStarted:
     options = RunOptions(
         date_start=req.date_start, date_end=req.date_end,
         occasion_days=req.occasion_days, occasion_hours=req.occasion_hours, gap_seconds=req.gap_seconds,
@@ -67,5 +68,5 @@ def start(req: RunRequest, multiclassifier: FromDishka[MulticlassifierService]) 
 
 @router.get("/jobs/{job_id}", response_model=JobAnswer,
             response_model_exclude_unset=True)
-def job(job_id: str, multiclassifier: FromDishka[MulticlassifierService]) -> dict:
+def job(job_id: str, multiclassifier: FromDishka[MulticlassifierService]) -> Job:
     return multiclassifier.job(job_id)

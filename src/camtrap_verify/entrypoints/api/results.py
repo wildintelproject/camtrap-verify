@@ -5,6 +5,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 
 from camtrap_verify.modules.results.domain.ports import ResultsService
 from camtrap_verify.modules.results.infrastructure.api_schemas import OccupancyFit, OpenFolderAnswer, ResultsAnswer
+from camtrap_verify.modules.results.domain.shapes import OccupancyFit as OccupancyFitShape, OpenedFolder, ResultsSummary
 
 
 router = APIRouter(prefix="/api", tags=["results"], route_class=DishkaSyncRoute)
@@ -12,14 +13,14 @@ router = APIRouter(prefix="/api", tags=["results"], route_class=DishkaSyncRoute)
 
 @router.get("/results", response_model=ResultsAnswer,
             response_model_exclude_unset=True)
-def get_results(results: FromDishka[ResultsService]) -> dict:
+def get_results(results: FromDishka[ResultsService]) -> ResultsSummary:
     """Aggregate verification results for the active session."""
     return results.summary()
 
 
 @router.get("/results/occupancy", response_model=list[OccupancyFit],
             response_model_exclude_unset=True)
-def get_occupancy(results: FromDishka[ResultsService]) -> list[dict]:
+def get_occupancy(results: FromDishka[ResultsService]) -> list[OccupancyFitShape]:
     """Return psi(.)p(.) occupancy fit (naive vs verified) for the active session.
 
     Reads occupancy_fit.csv if it already exists; otherwise runs the fit on demand.
@@ -46,6 +47,6 @@ def download_results(results: FromDishka[ResultsService]) -> FileResponse:
 
 @router.post("/open-folder", response_model=OpenFolderAnswer,
             response_model_exclude_unset=True)
-def open_folder(results: FromDishka[ResultsService]) -> dict:
+def open_folder(results: FromDishka[ResultsService]) -> OpenedFolder:
     """Open the session directory in the OS file manager."""
     return results.open_folder()

@@ -8,6 +8,7 @@ from typing import Callable
 
 from camtrap_verify.modules.preferences.domain.ports import CONFIG_ID, PreferencesStore
 from camtrap_verify.shared.errors import AppError
+from camtrap_verify.modules.preferences.domain.shapes import SettingValues
 
 DEFAULT = "default"
 
@@ -65,10 +66,10 @@ class PreferencesFile(PreferencesStore):
     def _write(self, config_id: str, preferences: dict) -> None:
         put(self.path_of(config_id), json.dumps(preferences, indent=2))
 
-    def read(self, config_id: str | None = None) -> dict:
+    def read(self, config_id: str | None = None) -> SettingValues:
         return self._read(config_id or self.active())
 
-    def write(self, preferences: dict, config_id: str | None = None) -> None:
+    def write(self, preferences: SettingValues, config_id: str | None = None) -> None:
         self._write(config_id or self.active(), preferences)
 
     def expand(self, path: str) -> str:
@@ -78,7 +79,7 @@ class PreferencesFile(PreferencesStore):
         path = self.path_of(config_id)
         return path if path.is_file() and path.resolve().parent == path.parent.resolve() else None
 
-    def create(self, config_id: str, preferences: dict) -> None:
+    def create(self, config_id: str, preferences: SettingValues) -> None:
         path = self.path_of(config_id)
         try:
             path.parent.mkdir(parents=True, exist_ok=True)

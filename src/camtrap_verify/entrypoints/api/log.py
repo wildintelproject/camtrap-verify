@@ -4,12 +4,13 @@ from fastapi.responses import FileResponse
 
 from camtrap_verify.entrypoints.api.api_schemas import ClearedLogAnswer, LogInfoAnswer
 from camtrap_verify.modules.preferences.domain.ports import PreferencesService
+from camtrap_verify.modules.preferences.domain.shapes import LogInfo
 
 router = APIRouter(prefix="/api/log", tags=["log"], route_class=DishkaSyncRoute)
 
 
 @router.get("/info", response_model=LogInfoAnswer, response_model_exclude_unset=True)
-def log_info(preferences: FromDishka[PreferencesService]) -> dict:
+def log_info(preferences: FromDishka[PreferencesService]) -> LogInfo:
     return preferences.log_info()
 
 

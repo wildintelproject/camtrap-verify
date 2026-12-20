@@ -5,7 +5,7 @@ from typing import Optional
 
 import pandas as pd
 
-from camtrap_verify.shared.documents import Document
+from camtrap_verify.modules.camtrapdp.domain.shapes import StatsConfig, ArchiveStats, ConvertedCsv, ConvertedDeepfaune, Inspection
 
 
 class CamtrapService(ABC):
@@ -52,20 +52,20 @@ class CamtrapService(ABC):
         """The ``scientificName`` column of the observations, or None when it cannot be read."""
 
     @abstractmethod
-    def inspect(self, path: str) -> Document:
+    def inspect(self, path: str) -> Inspection:
         """Species, date range and descriptor problems of a folder."""
 
     @abstractmethod
-    def convert_deepfaune_file(self, csv_path: str, min_score: float) -> Document:
+    def convert_deepfaune_file(self, csv_path: str, min_score: float) -> ConvertedDeepfaune:
         """Make a Camtrap DP folder from a DeepFaune CSV."""
 
     @abstractmethod
     def convert_csv_file(self, csv_path: str, col_filename: str, col_datetime: str, col_label: str,
-                         col_score: Optional[str], col_site: Optional[str], species_map: dict[str, str]) -> Document:
+                         col_score: Optional[str], col_site: Optional[str], species_map: dict[str, str]) -> ConvertedCsv:
         """Make a Camtrap DP folder from any classifier CSV."""
 
     @abstractmethod
-    def archive_stats(self, config: Document) -> Document:
+    def archive_stats(self, config: StatsConfig) -> ArchiveStats:
         """Size of the classified archive of a session ({} when the data cannot be read)."""
 
 class CamtrapFolders(ABC):

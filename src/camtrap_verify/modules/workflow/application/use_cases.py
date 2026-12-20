@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from camtrap_verify.modules.workflow.domain.shapes import CrossSpecies
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
 from camtrap_verify.modules.media.domain.ports import MediaService
 from camtrap_verify.modules.results.domain.ports import ResultsService
@@ -41,6 +42,7 @@ from camtrap_verify.modules.camtrapdp.domain.records import compute_archive_stat
 from camtrap_verify.modules.workflow.domain.ports import RoundDecisions, SetupParams, WorkflowService
 from camtrap_verify.shared.errors import AppError
 from camtrap_verify.shared.text import sanitize
+from camtrap_verify.modules.workflow.domain.shapes import CrossAdded, CrossRemoved, CrossSpecies, OpenedSession, PendingSettled, Relinked, Reopened, RoundSaved, SetUp
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +56,7 @@ class WorkflowUseCases(WorkflowService):
         self._camtrap = camtrap
         self._media = media
 
-    def setup(self, req: SetupParams) -> dict:
+    def setup(self, req: SetupParams) -> SetUp:
         """Execute the full setup workflow for a new session.
 
         The caller must verify that req.camtrap_dir exists before calling.
@@ -141,7 +143,7 @@ class WorkflowUseCases(WorkflowService):
             "n_combos": int(candidates["site_occasion_key"].nunique()),
         }
 
-    def save_round(self, req: RoundDecisions) -> dict:
+    def save_round(self, req: RoundDecisions) -> RoundSaved:
         """Save confirmed observations for one round and regenerate all output files."""
         session, decisions = self._session.tables(), self._session.decisions()
         decisions.ensure()
@@ -273,7 +275,7 @@ class WorkflowUseCases(WorkflowService):
         self._results.rebuild()
         return len(set(confirmed_keys))
 
-    def settle_pending(self, species_safe: str, confirmed_ids: list[str], rejected_keys: list[str]) -> dict:
+    def settle_pending(self, species_safe: str, confirmed_ids: list[str], rejected_keys: list[str]) -> PendingSettled:
         """Apply an expert's verdict on pending cells and refresh the outputs."""
         decisions = self._session.decisions()
         n_conf, n_rej = resolve_pending(
@@ -288,7 +290,7 @@ class WorkflowUseCases(WorkflowService):
                     species_safe, n_conf, n_rej, left)
         return {"success": True, "confirmed": n_conf, "rejected": n_rej, "pending": left}
 
-    def reopen_last_round(self, species_safe: str) -> dict:
+    def reopen_last_round(self, species_safe: str) -> Reopened:
         """Re-open the last finished round of a species so it can be corrected.
 
         The round's decision files are moved to ``decisions/reopened/`` (a backup the app never
@@ -352,7 +354,7 @@ class WorkflowUseCases(WorkflowService):
     def _target_species(self) -> list[str]:
         return list(cast("list[str]", (self._session.config() or {}).get("target_species", [])))
 
-    def cross_status(self, site_id: str, occasion: int) -> list[dict]:
+    def cross_status(self, site_id: str, occasion: int) -> list[CrossSpecies]:
         """State of every target species at one site and occasion.
 
         ``status`` is ``cross`` (confirmed from a photo of another species, with that photo's mediaID),
@@ -366,11 +368,11 @@ class WorkflowUseCases(WorkflowService):
         dec = load_all_decisions(d) if d.exists() else pd.DataFrame()
         own = set(dec["site_occasion_key"].dropna()) if "site_occasion_key" in dec.columns else set()
         cross = load_cross(d).set_index("site_occasion_key") if d.exists() else pd.DataFrame()
-        out = []
+        out: list[CrossSpecies] = []
         for sp in self._target_species():
             sp_safe = sanitize(sp)
             key = cross_key(site_id, occasion, sp_safe)
-            item = {"scientificName": sp, "species_safe": sp_safe, "status": "none",
+            item: CrossSpecies = {"scientificName": sp, "species_safe": sp_safe, "status": "none",
                     "has_candidates": key in cand_keys}
             if key in own:
                 item["status"] = "confirmed"
@@ -378,13 +380,12 @@ class WorkflowUseCases(WorkflowService):
                 row = cross.loc[key]
                 if isinstance(row, pd.DataFrame):
                     row = row.iloc[-1]
-                item.update(status="cross", mediaID=row["mediaID"], observationID=row["observationID"],
-                            source=row["source_scientificName"])
+                item.update({"status": "cross", "mediaID": row["mediaID"], "observationID": row["observationID"], "source": row["source_scientificName"]})
             out.append(item)
         return out
 
     def add_cross(self, species: str, site_id: str, occasion: int, media_id: str, observation_id: str,
-                  source_species: str) -> dict:
+                  source_species: str) -> CrossAdded:
         if species not in self._target_species():
             raise AppError(400, f"{species} no es una especie objetivo de esta sesión.")
         if species == source_species:
@@ -399,7 +400,7 @@ class WorkflowUseCases(WorkflowService):
                     " [no candidates: added]" if added else "")
         return {"success": True, "key": key, "added": added}
 
-    def remove_cross(self, species: str, site_id: str, occasion: int) -> dict:
+    def remove_cross(self, species: str, site_id: str, occasion: int) -> CrossRemoved:
         sp_safe = sanitize(species)
         n = remove_cross_confirmations(
             self._session.decisions(), sp_safe, {cross_key(site_id, occasion, sp_safe)},
@@ -413,19 +414,19 @@ class WorkflowUseCases(WorkflowService):
         self._results.mark_stale()       # classifiedBy is written into camtrap_dp_verified/
         return clean
 
-    def load_session(self, session_dir: str) -> dict:
+    def load_session(self, session_dir: str) -> OpenedSession:
         logger.info("Loading session from %s", session_dir)
         sd = self._library.open_existing(session_dir)
         relink = self._library.auto_relink()
         return {"ok": True, "session_dir": str(sd), "config": self._session.config(), "relink": relink}
 
-    def import_session(self, zip_path: str) -> dict:
+    def import_session(self, zip_path: str) -> OpenedSession:
         dest = self._library.import_zip(zip_path)
         relink = self._library.auto_relink()
         self._results.mark_stale()       # an imported session brings decisions, not the outputs derived from them
         return {"ok": True, "session_dir": str(dest), "config": self._session.config(), "relink": relink}
 
-    def relink_session(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> dict:
+    def relink_session(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> Relinked:
         relink = self._library.relink(camtrap_dir, image_base_dir, flat_search)
         self._results.mark_stale()       # the histories and reports are rebuilt when Results is opened
         return {"ok": True, "relink": relink}

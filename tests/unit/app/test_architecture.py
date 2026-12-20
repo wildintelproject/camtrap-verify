@@ -225,6 +225,18 @@ def test_a_router_asks_the_use_cases_and_no_infrastructure(path: Path):
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
+@pytest.mark.parametrize("path", _files("modules/*/domain/ports.py"), ids=_name)
+def test_a_port_names_the_shapes_it_answers_with(path: Path):
+    """A dict that goes through a port has a name in ``domain/shapes.py``: a ``dict`` alone says nothing of its keys."""
+    bare = set()
+    for node in ast.walk(ast.parse(path.read_text())):
+        if isinstance(node, ast.FunctionDef):
+            for annotation in [node.returns, *(a.annotation for a in node.args.args)]:
+                if annotation is not None and re.search(r"\b(Document|dict(?!\[))\b|dict\[str, object\]", ast.unparse(annotation)):
+                    bare.add(node.name)
+    assert not bare, f"{_name(path)}: {sorted(bare)} answer or take a dict without a name"
+
+
 def test_no_folder_but_those_of_the_architecture():
     assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {
         "entrypoints", "modules", "shared", *SERVER}

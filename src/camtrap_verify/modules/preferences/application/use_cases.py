@@ -1,10 +1,13 @@
 """The preferences contract over their store."""
+from typing import cast
 from urllib.parse import urlsplit
 import re
 from pathlib import Path
 
+from camtrap_verify.modules.preferences.domain.shapes import SettingsItem
 from camtrap_verify.modules.preferences.domain.ports import CONFIG_ID, AppLog, PreferencesService, PreferencesStore
 from camtrap_verify.shared.errors import AppError
+from camtrap_verify.modules.preferences.domain.shapes import ConfigEntry, LogInfo, PreferencesView, SettingValues, SettingsComparison, SettingsRestoration
 
 # each preference with its default, which also says its kind
 DEFAULTS = {
@@ -87,7 +90,7 @@ class PreferencesUseCases(PreferencesService):
         chosen = self._store.read().get("output_dir")        # asked each time, so a change is seen at once
         return Path(self._store.expand(chosen.strip())) if isinstance(chosen, str) and chosen.strip() else fallback
 
-    def log_info(self) -> dict:
+    def log_info(self) -> LogInfo:
         return {"file": str(self._log.file()), "exists": self._log.exists(), "level_override": self._log.level_override()}
 
     def log_file(self) -> Path:
@@ -98,12 +101,12 @@ class PreferencesUseCases(PreferencesService):
     def clear_log(self) -> int:
         return self._log.clear()
 
-    def get(self) -> dict:
+    def get(self) -> PreferencesView:
         return self._view(self._store.read())
 
-    def _view(self, saved: dict) -> dict:
-        return {key: self._clean(key, saved[key]) if key in saved and _valid(key, saved[key]) else default
-                for key, default in DEFAULTS.items()}
+    def _view(self, saved: dict) -> PreferencesView:
+        return cast("PreferencesView", {key: self._clean(key, saved[key]) if key in saved and _valid(key, saved[key]) else default
+                for key, default in DEFAULTS.items()})
 
     def _clean(self, key: str, value):
         if isinstance(DEFAULTS[key], float):
@@ -113,8 +116,9 @@ class PreferencesUseCases(PreferencesService):
             return _without_login(value)
         return self._store.expand(value) if key in PATH_KEYS and value else value
 
-    def update(self, changes: dict) -> dict:
-        for key, value in changes.items():
+    def update(self, changes: SettingValues) -> PreferencesView:
+        said: dict = changes            # any kind of value may come: it is checked here
+        for key, value in said.items():
             if key not in DEFAULTS:
                 raise AppError(422, f"Unknown preference: {key}")
             if not _kind_fits(key, value):
@@ -147,11 +151,11 @@ class PreferencesUseCases(PreferencesService):
 
     # ── Configs ──────────────────────────────────────────────────────────────
 
-    def configs(self) -> list[dict]:
+    def configs(self) -> list[ConfigEntry]:
         active = self._store.active()
         return [{"id": i, "name": i, "path": str(self._store.path_of(i)), "active": i == active} for i in self._store.ids()]
 
-    def create_config(self, name: str) -> list[dict]:
+    def create_config(self, name: str) -> list[ConfigEntry]:
         config_id = re.sub(r"\s+", "-", name.strip().lower())
         if not CONFIG_ID.fullmatch(config_id):
             raise AppError(422, "A config name has 1 to 40 letters, digits, dots, dashes or underscores, and starts with a letter or a digit.")
@@ -160,7 +164,7 @@ class PreferencesUseCases(PreferencesService):
         self._store.create(config_id, {})      # nothing said: it follows the defaults of each release, like the default config
         return self.configs()
 
-    def activate_config(self, config_id: str) -> list[dict]:
+    def activate_config(self, config_id: str) -> list[ConfigEntry]:
         self._known(config_id)
         self._store.set_active(config_id)
         self._log.apply_level()           # the level that config holds
@@ -179,7 +183,7 @@ class PreferencesUseCases(PreferencesService):
 
     # ── Backup ────────────────────────────────────────────────────────────────
 
-    def portable(self) -> dict:
+    def portable(self) -> SettingValues:
         saved = self._store.read()
         return {key: self._clean(key, saved[key]) for key in DEFAULTS if key in saved and key not in PATH_KEYS and _valid(key, saved[key])}
 
@@ -198,12 +202,12 @@ class PreferencesUseCases(PreferencesService):
                 plan["same" if self._clean(key, saved[key]) == clean[key] else "different"].append(key)
         return plan, clean
 
-    def compare(self, values: dict) -> dict:
+    def compare(self, values: SettingValues) -> SettingsComparison:
         plan, clean = self._plan(values, self._store.read())
-        items = [{"key": key, "value": clean[key], "state": state} for state in ("new", "different", "same") for key in plan[state]]
-        return {**{kind: len(keys) for kind, keys in plan.items()}, "items": items}
+        items: list[SettingsItem] = [{"key": key, "value": clean[key], "state": state} for state in ("new", "different", "same") for key in plan[state]]
+        return {"new": len(plan["new"]), "same": len(plan["same"]), "different": len(plan["different"]), "ignored": len(plan["ignored"]), "items": items}
 
-    def restore(self, values: dict, replace: bool) -> dict:
+    def restore(self, values: SettingValues, replace: bool) -> SettingsRestoration:
         config_id = self._store.active()
         saved = self._store.read(config_id)
         plan, clean = self._plan(values, saved)
@@ -214,5 +218,5 @@ class PreferencesUseCases(PreferencesService):
         left = len(plan["same"]) + (0 if replace else len(plan["different"]))
         return {"added": len(plan["new"]), "replaced": len(plan["different"]) if replace else 0, "kept": left, "ignored": len(plan["ignored"])}
 
-    def set_show_welcome(self, show: bool) -> dict:
+    def set_show_welcome(self, show: bool) -> PreferencesView:
         return self.update({"show_welcome": show})
