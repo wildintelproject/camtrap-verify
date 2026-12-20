@@ -56,11 +56,13 @@ def resolve_camtrapdp_resource(camtrap_dir: Path, name: str) -> Optional[Path]:
     if dp_path is not None:
         try:
             descriptor = json.loads(dp_path.read_text())
-        except (json.JSONDecodeError, OSError):
+        except (ValueError, OSError):
             logger.warning("Failed to read %s while resolving resource %r", dp_path, name)
         else:
-            for resource in descriptor.get("resources", []):
-                if resource.get("name") == name:
+            # Whatever is not written as a data package says is left out: the file names are looked for below.
+            resources = descriptor.get("resources") if isinstance(descriptor, dict) else None
+            for resource in resources if isinstance(resources, list) else []:
+                if isinstance(resource, dict) and resource.get("name") == name:
                     path = resource.get("path")
                     if isinstance(path, str):
                         candidate = (dp_path.parent / path).resolve()
