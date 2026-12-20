@@ -140,11 +140,18 @@ class SessionUseCases(SessionService):
         if not self._store.has_config(sd) or not self._store.has_manifest(sd):
             logger.warning("Invalid session directory (missing config or manifest): %s", sd)
             raise AppError(400, f"No es una sesión válida: faltan config.json o candidate_manifest.csv en {sd}")
+        try:        # all of it is read before the active session is touched
+            config = self._store.read_config(sd)
+            candidates = self._store.read_manifest(sd)
+            rejected = self._store.read_rejected(sd)
+        except Exception as exc:
+            logger.warning("Could not read the session %s", sd, exc_info=True)
+            raise AppError(400, f"No se puede leer la sesión de {sd}: {exc}") from exc
         self._revision += 1
         self.state["session_dir"] = sd
-        self.state["config"] = self._store.read_config(sd)
-        self.state["candidates"] = self._store.read_manifest(sd)
-        self.state["rejected_media"] = self._store.read_rejected(sd)
+        self.state["config"] = config
+        self.state["candidates"] = candidates
+        self.state["rejected_media"] = rejected
         self._store.write_pointer(sd)
         self._record_recent(sd)
         logger.info("Session loaded: %s (%d candidates, %d rejected)",
