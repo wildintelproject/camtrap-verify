@@ -49,6 +49,14 @@ describe('local data formats', () => {
     }
   })
 
+  it('keeps the source and the format chosen on show', async () => {
+    await openFormats()
+    await userEvent.click(screen.getByRole('button', { name: /Classifiers and reference/ }))
+
+    expect(screen.getByRole('button', { name: /Local filesystem/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Classifiers and reference/, pressed: true })).toBeInTheDocument()
+  })
+
   it('opens the combination form from that option', async () => {
     await openFormats()
     await userEvent.click(screen.getByRole('button', { name: /Classifiers and reference/ }))
@@ -174,5 +182,15 @@ describe('Trapper connection', () => {
     expect(screen.getByPlaceholderText('username')).toHaveValue('saved-user')
     expect(screen.getByRole('switch', { name: /self-signed certificate/ })).toHaveAttribute('aria-checked', 'true')
     expect((document.querySelector('input[type="password"]') as HTMLInputElement).value).toBe('')
+  })
+})
+
+describe('the wizard as a single page', () => {
+  it('shows the steps together: the first one open and the others locked', async () => {
+    renderSetup()
+
+    expect(await screen.findByRole('region', { name: 'Data source and format' })).toHaveTextContent('How would you like to load the data?')
+    expect(screen.getAllByRole('img', { name: 'Locked' })).toHaveLength(4)
+    expect(screen.queryByText('Do you want to continue?')).not.toBeInTheDocument()
   })
 })

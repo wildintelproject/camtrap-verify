@@ -72,6 +72,10 @@ class CamtrapFolders(ABC):
         """A resource as text (plain or gzipped), or None when there is none."""
 
     @abstractmethod
+    def read_descriptor(self, datapackage_path: Path) -> object:
+        """What the package descriptor says, or None when it cannot be read."""
+
+    @abstractmethod
     def read_csv(self, path: Path) -> pd.DataFrame:
         """A classifier CSV as text."""
 

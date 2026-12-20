@@ -229,12 +229,9 @@ A file that is not a backup, is damaged, is of a newer version of the applicatio
 
 ## 5. Setup Wizard
 
-The Setup Wizard guides you through four steps. A step indicator at the top shows your progress.
+The Setup Wizard is a single page with four steps and a final review. Only the step you are on is open: a finished step shows a summary and a pencil button to change it, and the steps after it stay locked until you reach them.
 
-![Setup wizard — step indicator](./img/user_manual/setup-steps.png)
-*Step indicator showing the four stages: Source · Species · Period · Parameters.*
-
-You can navigate between steps using the **← Back** and **Next →** buttons, or return to the Welcome Screen with **← Welcome** or with the logo of the application.
+Use **Next →** and **← Back** to move between steps, or **← Welcome** and the logo of the application to return to the Welcome Screen.
 
 ### Step 1 — Source
 
@@ -435,6 +432,10 @@ These control what is recorded in the output when an expert confirms a detection
 | **Show all event frames** | Off | When enabled, all frames from the same deployment captured between the first and last detection of the target species are shown in the carousel, even if they are not labelled as that species. This lets you see the full context of the animal's visit. Context frames appear dimmed and do not affect the decision. |
 
 Click **✓ Start verification** to process the data and begin the review.
+
+### Review and start
+
+The last step lists what is going to be done: the data, the species, the period and the parameters. If something is wrong, open that step again with its pencil; otherwise press **✓ Start verification**.
 
 ---
 

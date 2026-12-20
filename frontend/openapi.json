@@ -1212,13 +1212,24 @@
               }
             ],
             "title": "Study Start"
+          },
+          "vernacular_names": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Vernacular Names",
+            "type": "object"
           }
         },
         "required": [
           "species",
           "study_start",
           "study_end",
-          "datapackage_errors"
+          "datapackage_errors",
+          "vernacular_names"
         ],
         "title": "InspectAnswer",
         "type": "object"

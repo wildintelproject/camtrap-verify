@@ -7,7 +7,7 @@ import pandas as pd
 
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapFolders, CamtrapService
 from camtrap_verify.modules.camtrapdp.domain.records import compute_archive_stats
-from camtrap_verify.modules.camtrapdp.domain.sources import animal_species, date_range, detect_deepfaune_columns
+from camtrap_verify.modules.camtrapdp.domain.sources import animal_species, date_range, detect_deepfaune_columns, vernacular_names
 from camtrap_verify.shared.errors import AppError
 
 logger = logging.getLogger(__name__)
@@ -57,8 +57,10 @@ class CamtrapUseCases(CamtrapService):
         start_date, end_date = (None, None) if media is None else date_range(media)
 
         datapackage_errors: Optional[list[str]] = None
+        names: dict[str, dict[str, str]] = {}
         dp_path = self._folders.datapackage(folder)
         if dp_path is not None:
+            names = vernacular_names(self._folders.read_descriptor(dp_path))
             try:
                 datapackage_errors = self._folders.validate(dp_path)
             except Exception:
@@ -66,7 +68,7 @@ class CamtrapUseCases(CamtrapService):
 
         logger.info("Inspect result: %d species, %s to %s", len(species), start_date, end_date)
         return {"species": species, "study_start": start_date, "study_end": end_date,
-                "datapackage_errors": datapackage_errors}
+                "datapackage_errors": datapackage_errors, "vernacular_names": names}
 
     def _classifier_csv(self, csv_path: Path) -> pd.DataFrame:
         try:

@@ -1651,6 +1651,12 @@ export interface components {
             study_end: string | null;
             /** Study Start */
             study_start: string | null;
+            /** Vernacular Names */
+            vernacular_names: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
         };
         /** JobAnswer */
         JobAnswer: {

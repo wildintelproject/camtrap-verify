@@ -280,6 +280,7 @@ export const api = {
       study_start: string | null
       study_end: string | null
       datapackage_errors: string[] | null
+      vernacular_names: Record<string, Record<string, string>>
     }>(`/api/fs/inspect?path=${encodeURIComponent(path)}`),
 
   checkImages: (camtrapDir: string, imageBaseDir: string, flatSearch = false) =>
