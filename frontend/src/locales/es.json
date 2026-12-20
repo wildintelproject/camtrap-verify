@@ -206,6 +206,7 @@
     "err_dates_order": "La fecha de inicio debe ser anterior a la de fin.",
     "err_start_too_early": "La fecha de inicio ({{date}}) es anterior al primer registro del CamtrapDP ({{min}}).",
     "err_end_too_late": "La fecha de fin ({{date}}) es posterior al último registro del CamtrapDP ({{max}}).",
+    "err_species_cutoff": "La confianza mínima de {{species}} tiene que estar entre 0 y 1.",
     "err_unknown": "Error desconocido",
     "label_review_order": "Orden de los eventos de detección",
     "review_order_score": "Por puntuación: primero el más confiable (menos fotos que revisar)",
