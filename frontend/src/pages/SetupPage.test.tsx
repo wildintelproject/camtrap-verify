@@ -102,6 +102,48 @@ describe('Trapper connection', () => {
     expect(screen.queryByRole('button', { name: /^Next/ })).not.toBeInTheDocument()
   }, 15000)
 
+  describe('a generation that is given up', () => {
+    let finish: () => void
+
+    async function startGenerating() {
+      api.trapperClassificationProjects.mockResolvedValue({ results: [{ pk: 7, name: 'CP', is_active: true }] })
+      api.trapperGenerate.mockResolvedValue({ task_id: 't' })
+      api.trapperGenerateStatus.mockReturnValue(new Promise((resolve) => {
+        finish = () => resolve({ status: 'done', path: '/packages/seven' })
+      }))
+      await openTrapper()
+      await userEvent.click(screen.getByRole('button', { name: /Test connection/ }))
+      await screen.findByRole('option', { name: /RP/ })
+      await userEvent.selectOptions(screen.getAllByRole('combobox')[0], '1')
+      await screen.findByRole('option', { name: 'CP' })
+      await userEvent.selectOptions(screen.getAllByRole('combobox')[1], '7')
+      await userEvent.click(screen.getByRole('button', { name: /Generate CamtrapDP/ }))
+      await waitFor(() => expect(api.trapperGenerateStatus).toHaveBeenCalled(), { timeout: 5000 })
+    }
+
+    async function expectNothingTaken() {
+      finish()
+      await new Promise((r) => setTimeout(r, 50))
+      expect(api.inspectDir).not.toHaveBeenCalled()
+      expect(screen.getByRole('region', { name: 'Data source and format' })).toHaveTextContent('How would you like to load the data?')
+    }
+
+    it('by the Cancel button', async () => {
+      await startGenerating()
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(screen.getByRole('button', { name: /Generate CamtrapDP/ })).toBeEnabled()
+      await expectNothingTaken()
+    }, 15000)
+
+    it('by choosing another source', async () => {
+      await startGenerating()
+      await userEvent.click(screen.getByRole('button', { name: /Local filesystem/ }))
+
+      await expectNothingTaken()
+    }, 15000)
+  })
+
   it('fills what was not touched when the settings arrive late, and keeps what was', async () => {
     let arrive: (v: unknown) => void = () => {}
     api.getPreferences.mockImplementation(() => new Promise((resolve) => { arrive = resolve }))
