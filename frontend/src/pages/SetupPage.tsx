@@ -536,8 +536,6 @@ export default function SetupPage({ onSetup }: Props) {
           {/* ── Step 0a: source selection ── */}
           {step === 0 && sourceType === null && (
             <div>
-              <h4 className="text-lg font-semibold mb-1">{t('setup.step0_source_title')}</h4>
-              <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t('setup.step0_source_desc')}</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button
                   className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"

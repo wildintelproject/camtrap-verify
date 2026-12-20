@@ -65,7 +65,6 @@
     "next": "Siguiente →",
     "submit": "✓ Iniciar verificación",
     "submitting": "Procesando…",
-    "step0_source_title": "Origen de los datos",
     "step0_source_desc": "¿Cómo te gustaría cargar los datos?",
     "source_local": "Sistema de ficheros local",
     "source_local_desc": "Datos almacenados en tu equipo",

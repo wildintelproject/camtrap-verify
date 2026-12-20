@@ -65,7 +65,6 @@
     "next": "Weiter →",
     "submit": "✓ Überprüfung starten",
     "submitting": "Verarbeitung…",
-    "step0_source_title": "Datenquelle",
     "step0_source_desc": "Wie möchten Sie die Daten laden?",
     "source_local": "Lokales Dateisystem",
     "source_local_desc": "CamtrapDP-Ordner auf Ihrem Gerät",
