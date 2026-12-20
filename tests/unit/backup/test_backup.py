@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from camtrap_verify.modules.preferences.application.use_cases import PreferencesUseCases
+from camtrap_verify.modules.preferences.infrastructure.app_log import LoggingSetupLog
 from camtrap_verify.modules.preferences.infrastructure.file import PreferencesFile
 from camtrap_verify.modules.sessions.domain.records import folder_name_of, is_folder_name
 from camtrap_verify.modules.sessions.infrastructure import transfer
@@ -265,7 +266,7 @@ def test_a_session_that_cannot_be_written_is_said_and_the_others_still_come_back
 
 @pytest.fixture
 def preferences(tmp_path):
-    return PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"))
+    return PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog())
 
 
 def test_only_what_the_user_chose_and_means_the_same_elsewhere_travels(preferences):

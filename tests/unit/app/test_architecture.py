@@ -219,6 +219,12 @@ def test_a_private_name_stays_in_its_file(path: Path):
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
+@pytest.mark.parametrize("path", _files("entrypoints/api/*.py"), ids=_name)
+def test_a_router_asks_the_use_cases_and_no_infrastructure(path: Path):
+    wrong = {i for i in _imports(path) if _of_the_app(i, "shared.infrastructure")}
+    assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
+
+
 def test_no_folder_but_those_of_the_architecture():
     assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {
         "entrypoints", "modules", "shared", *SERVER}

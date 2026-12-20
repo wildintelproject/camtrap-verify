@@ -6,14 +6,14 @@ There can be several **configs**, each a saved set of all the preferences, one o
 
 ## Its contract
 
-`PreferencesService` (`domain/ports.py`): `get`, `update`, `configs`, `create_config`, `activate_config`, `config_file`, `portable`, `compare`, `restore` (the last three are for the backup: what travels, how it stands against what is here, and putting it back), `set_show_welcome`.
+`PreferencesService` (`domain/ports.py`): `get`, `update`, `output_dir`, `log_info`, `log_file`, `clear_log`, `configs`, `create_config`, `activate_config`, `config_file`, `portable`, `compare`, `restore` (the last three are for the backup: what travels, how it stands against what is here, and putting it back), `set_show_welcome`.
 
-It needs `PreferencesStore` from outside.
+It needs `PreferencesStore` and `AppLog` (the log file and its level) from outside.
 
 ## How it is made
 
 - `domain/` — the contract and the port.
 - `application/use_cases.py` — the defaults of each preference.
-- `infrastructure/file.py` — `preferences.json` (the default config) and `configs/<id>.json` in the app's folder (`CAMTRAP_APP_DIR`), and `active_config.txt` naming the one in use; `api_schemas.py`.
+- `infrastructure/file.py` — `preferences.json` (the default config) and `configs/<id>.json` in the app's folder (`CAMTRAP_APP_DIR`), and `active_config.txt` naming the one in use; `app_log.py` — the log; `api_schemas.py`.
 
 The web app reaches it at `/api/preferences`; `entrypoints/wiring/preferences.py` puts it together.

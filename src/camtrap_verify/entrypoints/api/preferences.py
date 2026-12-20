@@ -6,7 +6,6 @@ from camtrap_verify.modules.preferences.domain.ports import PreferencesService
 from camtrap_verify.modules.preferences.infrastructure.api_schemas import (
     ConfigAnswer, NewConfigRequest, PreferencesAnswer, PreferencesRequest, ShowWelcomeRequest,
 )
-from camtrap_verify.shared.infrastructure import logging_setup
 
 router = APIRouter(prefix="/api/preferences", tags=["preferences"], route_class=DishkaSyncRoute)
 
@@ -23,11 +22,7 @@ def set_show_welcome(req: ShowWelcomeRequest, preferences: FromDishka[Preference
 
 @router.post("", response_model=PreferencesAnswer, response_model_exclude_unset=True)
 def update_preferences(req: PreferencesRequest, preferences: FromDishka[PreferencesService]) -> dict:
-    changes = req.model_dump(exclude_unset=True, exclude_none=True)
-    answer = preferences.update(changes)
-    if "log_level" in changes:
-        logging_setup.apply_level(logging_setup.effective_level())      # it applies right away, as the page says
-    return answer
+    return preferences.update(req.model_dump(exclude_unset=True, exclude_none=True))
 
 
 @router.get("/configs", response_model=list[ConfigAnswer], response_model_exclude_unset=True)
@@ -45,9 +40,7 @@ def add_config(req: NewConfigRequest, preferences: FromDishka[PreferencesService
 @router.post("/configs/{config_id}/activate", response_model=list[ConfigAnswer], response_model_exclude_unset=True)
 def activate_config(config_id: str, preferences: FromDishka[PreferencesService]) -> list[dict]:
     """Makes it the config the whole app reads and saves; the log level it holds applies at once."""
-    answer = preferences.activate_config(config_id)
-    logging_setup.apply_level(logging_setup.effective_level())
-    return answer
+    return preferences.activate_config(config_id)
 
 
 @router.get("/configs/{config_id}/download")

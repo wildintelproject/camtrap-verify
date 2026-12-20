@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from camtrap_verify.modules.preferences.application.use_cases import DEFAULTS, PreferencesUseCases
+from camtrap_verify.modules.preferences.infrastructure.app_log import LoggingSetupLog
 from camtrap_verify.modules.preferences.infrastructure.file import PreferencesFile
 from camtrap_verify.shared.errors import AppError
 from camtrap_verify.shared.infrastructure.settings import settings
@@ -18,7 +19,7 @@ PARAMETERS = {"occasion_days": 5, "occasion_hours": 0, "gap_seconds": 60, "min_s
 
 @pytest.fixture
 def preferences(tmp_path):
-    return PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"))
+    return PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog())
 
 
 def test_the_welcome_page_is_shown_until_the_user_says_otherwise(preferences):
@@ -27,7 +28,7 @@ def test_the_welcome_page_is_shown_until_the_user_says_otherwise(preferences):
 
 def test_the_choice_is_kept_and_can_be_turned_back_on(preferences, tmp_path):
     assert preferences.set_show_welcome(False)["show_welcome"] is False
-    assert PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app")).get()["show_welcome"] is False   # another run
+    assert PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog()).get()["show_welcome"] is False   # another run
     assert preferences.set_show_welcome(True)["show_welcome"] is True
 
 
@@ -64,14 +65,13 @@ def test_the_password_of_trapper_is_not_something_that_can_be_kept(preferences):
 
 
 def test_new_sessions_go_where_the_user_chose(tmp_path, monkeypatch):
-    from camtrap_verify.entrypoints.wiring.preferences import output_dir
     monkeypatch.setattr(settings, "default_output_dir", tmp_path / "default")
-    preferences = PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"))
-    assert output_dir(PreferencesFile(lambda: tmp_path / "app")) == tmp_path / "default"
+    preferences = PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog())
+    assert PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog()).output_dir(settings.default_output_dir) == tmp_path / "default"
     preferences.update({"output_dir": str(tmp_path / "mine")})
-    assert output_dir(PreferencesFile(lambda: tmp_path / "app")) == tmp_path / "mine"
+    assert PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog()).output_dir(settings.default_output_dir) == tmp_path / "mine"
     preferences.update({"output_dir": ""})
-    assert output_dir(PreferencesFile(lambda: tmp_path / "app")) == tmp_path / "default"
+    assert PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog()).output_dir(settings.default_output_dir) == tmp_path / "default"
 
 
 def test_the_routes(tmp_path, monkeypatch):
@@ -117,7 +117,7 @@ def test_switching_changes_what_is_read_and_saved_and_is_remembered(preferences,
     preferences.activate_config("second")
     assert preferences.get()["trapper_user"] == ""                         # defaults
     preferences.update({"trapper_user": "other"})
-    again = PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"))  # another run
+    again = PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog())  # another run
     assert again.get()["trapper_user"] == "other"
     again.activate_config("default")
     assert again.get()["trapper_user"] == "first"
@@ -265,12 +265,11 @@ def test_a_folder_with_a_tilde_is_the_home_folder(preferences):
 
 
 def test_the_folder_of_new_sessions_survives_a_file_with_a_wrong_value(tmp_path, monkeypatch):
-    from camtrap_verify.entrypoints.wiring.preferences import output_dir
     monkeypatch.setattr(settings, "default_output_dir", tmp_path / "default")
     (tmp_path / "app").mkdir()
     for content in ('{"output_dir": 5}', '{"output_dir": ["x"]}', '{"output_dir": "   "}', '[]', 'broken'):
         (tmp_path / "app" / "preferences.json").write_text(content)
-        assert output_dir(PreferencesFile(lambda: tmp_path / "app")) == tmp_path / "default", content
+        assert PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog()).output_dir(settings.default_output_dir) == tmp_path / "default", content
 
 
 def test_a_file_put_in_configs_with_a_name_that_is_not_one_is_not_listed(preferences, tmp_path):
@@ -390,10 +389,9 @@ def test_activating_a_config_applies_its_log_level(tmp_path, monkeypatch):
 
 def test_a_folder_with_a_tilde_in_a_file_edited_by_hand_is_the_home_folder(tmp_path, monkeypatch):
     import os
-    from camtrap_verify.entrypoints.wiring.preferences import output_dir
     (tmp_path / "app").mkdir()
     (tmp_path / "app" / "preferences.json").write_text('{"output_dir": "~/sessions"}')
-    assert output_dir(PreferencesFile(lambda: tmp_path / "app")) == Path(os.path.expanduser("~/sessions"))
+    assert PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog()).output_dir(settings.default_output_dir) == Path(os.path.expanduser("~/sessions"))
 
 
 def test_a_number_over_http_must_be_a_number(tmp_path, monkeypatch):
@@ -420,7 +418,7 @@ def test_a_url_that_is_not_one_is_refused_and_never_breaks_a_read(preferences, t
 
 def test_an_update_writes_in_the_config_it_read_even_if_another_is_activated_meanwhile(tmp_path):
     store = PreferencesFile(lambda: tmp_path / "app")
-    service = PreferencesUseCases(store)
+    service = PreferencesUseCases(store, LoggingSetupLog())
     service.create_config("lab")
     service.update({"trapper_user": "in-default"})
 
@@ -432,7 +430,7 @@ def test_an_update_writes_in_the_config_it_read_even_if_another_is_activated_mea
                 self.set_active("lab")
             return answer
 
-    racing = PreferencesUseCases(Racing(lambda: tmp_path / "app"))
+    racing = PreferencesUseCases(Racing(lambda: tmp_path / "app"), LoggingSetupLog())
     racing.update({"gap_seconds": 20})
     assert store.read("default") == {"trapper_user": "in-default", "gap_seconds": 20}
     assert store.read("lab") == {}                                         # nothing of the default was copied into it
@@ -452,7 +450,7 @@ def test_a_config_that_exists_is_never_replaced_by_a_second_creation(tmp_path):
 
 def test_a_config_that_could_not_be_filled_is_not_left_behind_and_its_name_is_free(tmp_path, monkeypatch):
     import os
-    service = PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"))
+    service = PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog())
     real = os.replace
 
     def failing(source, target):
@@ -477,10 +475,9 @@ def test_a_configs_folder_that_is_a_file_says_it_cannot_be_saved_not_that_the_co
 
 def test_the_folder_of_new_sessions_is_trimmed_before_the_tilde_is_expanded(tmp_path):
     import os
-    from camtrap_verify.entrypoints.wiring.preferences import output_dir
     (tmp_path / "app").mkdir()
     (tmp_path / "app" / "preferences.json").write_text('{"output_dir": "  ~/sessions  "}')
-    assert output_dir(PreferencesFile(lambda: tmp_path / "app")) == Path(os.path.expanduser("~/sessions"))
+    assert PreferencesUseCases(PreferencesFile(lambda: tmp_path / "app"), LoggingSetupLog()).output_dir(settings.default_output_dir) == Path(os.path.expanduser("~/sessions"))
 
 
 def test_the_welcome_page_is_a_boolean_by_every_route(tmp_path, monkeypatch):
