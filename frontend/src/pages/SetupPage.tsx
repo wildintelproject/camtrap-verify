@@ -2,6 +2,7 @@ import { cleanSpeciesCutoffs } from '../utils/minScore'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PAGE_CLASS, PageTitle } from '../components/PageBar'
+import StepBar from '../components/StepBar'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
@@ -433,36 +434,8 @@ export default function SetupPage({ onSetup }: Props) {
   return (
     <div className={PAGE_CLASS}>
     <PageTitle title={t('navbar.setup')} description={t('setup.page_description')} />
-    <div className="mx-auto" style={{ maxWidth: 700 }}>
 
-      {/* Step indicator */}
-      <div className="flex items-start mb-10">
-        {STEP_LABELS.map((label, i) => (
-          <div key={i} className="flex items-start flex-1">
-            <div className="flex flex-col items-center" style={{ minWidth: 56 }}>
-              <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center font-bold mb-1 text-sm ${
-                  i < step
-                    ? 'bg-emerald-600 text-white'
-                    : i === step
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-zinc-700 text-zinc-400'
-                }`}
-              >
-                {i < step ? '✓' : i + 1}
-              </div>
-              <small className={`text-xs whitespace-nowrap ${
-                i === step ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400'
-              }`}>
-                {label}
-              </small>
-            </div>
-            {i < STEP_LABELS.length - 1 && (
-              <div className={`flex-1 border-t mx-1 mt-[18px] ${i < step ? 'border-emerald-500' : 'border-zinc-700'}`} />
-            )}
-          </div>
-        ))}
-      </div>
+      <StepBar labels={STEP_LABELS} current={step} />
 
       {stepError && (
         <div className="px-4 py-2 rounded bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm mb-4">
@@ -1334,7 +1307,6 @@ export default function SetupPage({ onSetup }: Props) {
           onClose={() => setPicker(null)}
         />
       )}
-    </div>
     </div>
   )
 }

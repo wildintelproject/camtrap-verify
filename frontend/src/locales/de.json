@@ -34,6 +34,7 @@
     "hide_error": "Die Einstellung konnte nicht gespeichert werden."
   },
   "setup": {
+    "steps_label": "Schritte",
     "steps": [
       "Quelle",
       "Arten",
