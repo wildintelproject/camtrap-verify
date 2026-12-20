@@ -146,6 +146,26 @@ class SessionService(ABC):
         """Where sessions are made when no folder is chosen."""
 
     @abstractmethod
+    def set_classified_by(self, value: str) -> str:
+        """Change who is credited in ``classifiedBy``."""
+
+    @abstractmethod
+    def save_config(self) -> None:
+        """Write the configuration of the active session."""
+
+    @abstractmethod
+    def add_rejected_media(self, media_ids: list[str]) -> set[str]:
+        """Remove photos from the review."""
+
+    @abstractmethod
+    def discard_rejected_media(self, media_ids: list[str]) -> None:
+        """Put photos back."""
+
+
+class SessionLibraryService(ABC):
+    """The sessions on this computer: making, opening, listing and moving them. The one opened becomes the active one."""
+
+    @abstractmethod
     def create(self, base_out: Optional[Path], config: Document, candidates: pd.DataFrame, exclusions: pd.DataFrame) -> Path:
         """Make a new session folder with its manifest and open it."""
 
@@ -170,14 +190,6 @@ class SessionService(ABC):
         """Name the active session or a recent one."""
 
     @abstractmethod
-    def set_classified_by(self, value: str) -> str:
-        """Change who is credited in ``classifiedBy``."""
-
-    @abstractmethod
-    def save_config(self) -> None:
-        """Write the configuration of the active session."""
-
-    @abstractmethod
     def relink(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> Document:
         """Point the session at its data on this computer, after checking it is the same dataset."""
 
@@ -190,20 +202,16 @@ class SessionService(ABC):
         """Reuse the data folder of another local session on the same dataset, if needed."""
 
     @abstractmethod
-    def add_rejected_media(self, media_ids: list[str]) -> set[str]:
-        """Remove photos from the review."""
-
-    @abstractmethod
-    def discard_rejected_media(self, media_ids: list[str]) -> None:
-        """Put photos back."""
-
-    @abstractmethod
     def export_zip(self) -> tuple[str, bytes]:
         """File name and contents of the ZIP of the active session."""
 
     @abstractmethod
     def import_zip(self, zip_path: str) -> Path:
         """Extract an exported session into a new folder and open it."""
+
+
+class SessionBackupService(ABC):
+    """What the backup needs of the recent sessions: their review state, and putting one back by the name of its folder."""
 
     @abstractmethod
     def export_recent(self) -> SessionExport:
@@ -232,7 +240,51 @@ class SessionService(ABC):
         the oldest of the ones there when the list is full, never the ones just put back."""
 
 
-class SessionStore(ABC):
+class SessionHistory(ABC):
+    """What the app remembers of its sessions, in its own folder: the recent ones and the last active one."""
+
+    @abstractmethod
+    def read_recent(self) -> list[Document]:
+        """The recent-sessions list."""
+
+    @abstractmethod
+    def write_recent(self, entries: list[Document]) -> None:
+        """Save it."""
+
+    @abstractmethod
+    def read_pointer(self) -> Optional[Path]:
+        """Folder of the last active session, or None."""
+
+    @abstractmethod
+    def write_pointer(self, session_dir: Path) -> None:
+        """Remember the active session."""
+
+
+class SessionArchives(ABC):
+    """Sessions as ZIP files."""
+
+    @abstractmethod
+    def export_zip(self, session_dir: Path) -> bytes:
+        """The review state of a session as a ZIP."""
+
+    @abstractmethod
+    def extract_zip(self, zip_path: str, output_dir: Path) -> Path:
+        """Extract an exported session into a new folder of ``output_dir``."""
+
+    @abstractmethod
+    def check_zip(self, data: bytes) -> None:
+        """``AppError`` 400 when ``data`` is not the ZIP of a session that can be restored (every file in it readable). Nothing is written."""
+
+    @abstractmethod
+    def folder_state(self, folder: Path) -> str:
+        """``none``, ``session`` or ``other``; see ``SessionService.session_folder_state``."""
+
+    @abstractmethod
+    def restore_zip(self, data: bytes, dest: Path, replace: bool) -> str:
+        """Put a session zipped in ``data`` at ``dest`` (``added``, ``replaced`` or ``kept``; see ``SessionService.restore_session``)."""
+
+
+class SessionStore(SessionHistory, SessionArchives):
     """What the module needs from the disk: session folders and the app's own files."""
 
     @abstractmethod
@@ -274,42 +326,6 @@ class SessionStore(ABC):
     @abstractmethod
     def write_manifest(self, session_dir: Path, candidates: pd.DataFrame, exclusions: pd.DataFrame) -> None:
         """Write the manifest and the events left out by the score."""
-
-    @abstractmethod
-    def check_zip(self, data: bytes) -> None:
-        """``AppError`` 400 when ``data`` is not the ZIP of a session that can be restored (every file in it readable). Nothing is written."""
-
-    @abstractmethod
-    def folder_state(self, folder: Path) -> str:
-        """``none``, ``session`` or ``other``; see ``SessionService.session_folder_state``."""
-
-    @abstractmethod
-    def restore_zip(self, data: bytes, dest: Path, replace: bool) -> str:
-        """Put a session zipped in ``data`` at ``dest`` (``added``, ``replaced`` or ``kept``; see ``SessionService.restore_session``)."""
-
-    @abstractmethod
-    def read_recent(self) -> list[Document]:
-        """The recent-sessions list."""
-
-    @abstractmethod
-    def write_recent(self, entries: list[Document]) -> None:
-        """Save it."""
-
-    @abstractmethod
-    def read_pointer(self) -> Optional[Path]:
-        """Folder of the last active session, or None."""
-
-    @abstractmethod
-    def write_pointer(self, session_dir: Path) -> None:
-        """Remember the active session."""
-
-    @abstractmethod
-    def export_zip(self, session_dir: Path) -> bytes:
-        """The review state of a session as a ZIP."""
-
-    @abstractmethod
-    def extract_zip(self, zip_path: str, output_dir: Path) -> Path:
-        """Extract an exported session into a new folder of ``output_dir``."""
 
     @abstractmethod
     def remove_folder(self, folder: Path) -> None:

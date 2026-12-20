@@ -19,7 +19,7 @@ from camtrap_verify.entrypoints.api import (
 from camtrap_verify.entrypoints.api import problems
 from camtrap_verify.entrypoints.wiring.container import app_container
 from camtrap_verify.entrypoints.wiring.preferences import configure_logging
-from camtrap_verify.modules.sessions.domain.ports import SessionService
+from camtrap_verify.modules.sessions.domain.ports import SessionLibraryService
 from camtrap_verify.shared.infrastructure.settings import settings
 from camtrap_verify.web.access import LocalAccess
 
@@ -41,7 +41,7 @@ def _static_dir() -> Path | None:
 def create_app(container: Container) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        container.get(SessionService).reload()     # the last session, as it was left
+        container.get(SessionLibraryService).reload()     # the last session, as it was left
         yield
 
     app = FastAPI(title="Camera Trap Verification API", lifespan=lifespan, responses=problems.RESPONSES)

@@ -4,7 +4,7 @@ from fastapi import APIRouter
 from fastapi.responses import Response
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 
-from camtrap_verify.modules.sessions.domain.ports import SessionService
+from camtrap_verify.modules.sessions.domain.ports import SessionLibraryService, SessionService
 from camtrap_verify.modules.sessions.infrastructure.api_schemas import (
     ClassifiedByRequest,
     ImportSessionRequest,
@@ -38,7 +38,7 @@ def get_state(sessions: FromDishka[SessionService]) -> dict:
 
 @router.put("/session/name", response_model=SessionNameAnswer,
             response_model_exclude_unset=True)
-def rename_session(req: RenameSessionRequest, sessions: FromDishka[SessionService]) -> dict:
+def rename_session(req: RenameSessionRequest, sessions: FromDishka[SessionLibraryService]) -> dict:
     """Name (or rename) a session; an empty name clears it."""
     return sessions.rename(req.session_dir, req.name)
 
@@ -52,7 +52,7 @@ def set_classified_by(req: ClassifiedByRequest, workflow: FromDishka[WorkflowSer
 
 @router.get("/session/recent", response_model=list[RecentSession],
             response_model_exclude_unset=True)
-def recent_sessions(sessions: FromDishka[SessionService]) -> list[dict]:
+def recent_sessions(sessions: FromDishka[SessionLibraryService]) -> list[dict]:
     """List recently opened sessions still present on disk, most recent first."""
     return sessions.recent()
 
@@ -65,7 +65,7 @@ def load_session(req: LoadSessionRequest, workflow: FromDishka[WorkflowService])
 
 
 @router.get("/session/export")
-def export_session(sessions: FromDishka[SessionService]) -> Response:
+def export_session(sessions: FromDishka[SessionLibraryService]) -> Response:
     """Download the active session as a ZIP (review state only, no photos)."""
     name, content = sessions.export_zip()
     return Response(

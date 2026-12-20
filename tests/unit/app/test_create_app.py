@@ -2,7 +2,7 @@
 from fastapi.testclient import TestClient
 
 from camtrap_verify.entrypoints.wiring.container import app_container
-from camtrap_verify.modules.sessions.domain.ports import SessionService
+from camtrap_verify.modules.sessions.domain.ports import SessionLibraryService
 from camtrap_verify.web.main import app, create_app
 
 
@@ -32,7 +32,7 @@ def test_the_last_session_is_reloaded_from_the_container_it_was_given():
 
     class Container:
         def get(self, interface):
-            assert interface is SessionService
+            assert interface is SessionLibraryService
             return Sessions()
 
     with TestClient(create_app(Container())):          # type: ignore[arg-type]
