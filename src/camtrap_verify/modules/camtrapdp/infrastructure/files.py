@@ -197,7 +197,16 @@ class DiskCamtrapFolders(CamtrapFolders):
 
     def conversion_dir(self, prefix: str) -> Path:
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        return Path.home() / "Documents" / "camtrap_verify" / "conversions" / f"{prefix}_{ts}"
+        base = Path.home() / "Documents" / "camtrap_verify" / "conversions"
+        base.mkdir(parents=True, exist_ok=True)
+        folder, n = base / f"{prefix}_{ts}", 1
+        while True:
+            try:
+                folder.mkdir()          # fails when it is taken: never write over another conversion
+                return folder
+            except FileExistsError:
+                n += 1
+                folder = base / f"{prefix}_{ts}_{n}"
 
     def resource(self, camtrap_dir: Path, name: str) -> Optional[Path]:
         return resolve_camtrapdp_resource(camtrap_dir, name)
