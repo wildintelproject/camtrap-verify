@@ -2362,3 +2362,13 @@ def test_archive_stats_are_computed_from_the_data_for_older_sessions(camtrap_dir
 def test_archive_stats_are_empty_when_the_data_cannot_be_read(tmp_path):
     pass
     assert archive_stats({"camtrap_dir": str(tmp_path / "gone"), "target_species": []}) == {}
+
+
+@pytest.mark.parametrize("length", [0, -5])
+def test_occasions_without_length_are_refused(length):
+    # they would never reach the end of the study period
+    from camtrap_verify.modules.review.domain.candidates import occasion_windows_dt
+    with pytest.raises(ValueError):
+        _occasion_windows(date(2025, 11, 1), date(2025, 11, 10), length)
+    with pytest.raises(ValueError):
+        occasion_windows_dt(date(2025, 11, 1), date(2025, 11, 10), length)

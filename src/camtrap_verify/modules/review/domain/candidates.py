@@ -46,6 +46,8 @@ def occasion_windows_dt(study_start: date, study_end: date, hours: int) -> list[
 
     The last window is clipped to the end of the study period, so it may be shorter.
     """
+    if hours < 1:
+        raise ValueError(f"A sampling occasion needs at least one hour, not {hours}")
     lo = datetime.combine(study_start, datetime.min.time())
     end = datetime.combine(study_end, datetime.min.time()) + timedelta(days=1)
     step = timedelta(hours=hours)

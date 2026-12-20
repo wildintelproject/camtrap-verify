@@ -28,8 +28,8 @@ class RunRequest(BaseModel):
     groups: dict[str, list[str]]
     date_start: str
     date_end: str
-    occasion_days: int = 5
-    occasion_hours: int = 0
+    occasion_days: int = Field(5, ge=1)
+    occasion_hours: int = Field(0, ge=0)
     gap_seconds: int = 60
     filter_mode: Literal["cells", "events", "none"] = "cells"
     retention: float = Field(0.99, gt=0, le=1)
