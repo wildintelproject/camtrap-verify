@@ -55,7 +55,7 @@
     "review_default_folder": "Default folder",
     "hint_normal_mode": "Everything else comes from Settings. Choose the expert mode there to change it for a session.",
     "steps": [
-      "Source",
+      "Data source and format",
       "Species",
       "Period",
       "Parameters"

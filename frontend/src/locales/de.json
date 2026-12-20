@@ -55,7 +55,7 @@
     "review_default_folder": "Standardordner",
     "hint_normal_mode": "Alles Weitere kommt aus den Einstellungen. Wählen Sie dort den Expertenmodus, um es für eine Sitzung zu ändern.",
     "steps": [
-      "Quelle",
+      "Datenquelle und Format",
       "Arten",
       "Zeitraum",
       "Parameter"

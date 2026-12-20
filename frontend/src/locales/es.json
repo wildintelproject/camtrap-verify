@@ -55,7 +55,7 @@
     "review_default_folder": "Carpeta por defecto",
     "hint_normal_mode": "Todo lo demás sale de Ajustes. Elige allí el modo experto para cambiarlo en una sesión.",
     "steps": [
-      "Origen",
+      "Origen y formato de datos",
       "Especies",
       "Período",
       "Parámetros"

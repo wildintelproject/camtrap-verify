@@ -55,7 +55,7 @@
     "review_default_folder": "Folder domyślny",
     "hint_normal_mode": "Pozostałe wartości pochodzą z Ustawień. Wybierz tam tryb eksperta, aby zmienić je dla sesji.",
     "steps": [
-      "Źródło",
+      "Źródło i format danych",
       "Gatunki",
       "Okres",
       "Parametry"
