@@ -12,7 +12,6 @@ from __future__ import annotations
 import contextlib
 import gzip
 import logging
-import shutil
 import ssl
 import zipfile
 from io import BytesIO
@@ -97,6 +96,36 @@ def _fetch_classification_projects(
     ]
 
 
+# What a package may hold once opened. A project of millions of photos is some gigabytes of CSV; past this it is not one.
+MAX_PACKAGE_ENTRIES = 10_000
+MAX_PACKAGE_BYTES = 10 * 1024**3
+_TOO_BIG = "El paquete descargado de Trapper es demasiado grande para abrirlo."
+
+
+def _extract(content: bytes, extract_dir: Path) -> None:
+    """Opens a downloaded package, within the limits."""
+    with zipfile.ZipFile(BytesIO(content)) as zf:
+        members = zf.infolist()                 # zipfile gives no more bytes of a member than it declares here
+        if len(members) > MAX_PACKAGE_ENTRIES or sum(m.file_size for m in members) > MAX_PACKAGE_BYTES:
+            raise RuntimeError(_TOO_BIG)
+        zf.extractall(extract_dir)
+
+    # Trapper exports .csv.gz files; decompress them so downstream tools
+    # (the folder inspection, the review) can read plain CSV without special handling.
+    room = MAX_PACKAGE_BYTES
+    for gz_path in extract_dir.rglob("*.csv.gz"):
+        csv_path = gz_path.with_suffix("")  # strips .gz → keeps .csv
+        with gzip.open(gz_path, "rb") as f_in, csv_path.open("wb") as f_out:
+            while chunk := f_in.read(1024**2):          # a .gz does not say its size: counted while it is written
+                room -= len(chunk)
+                if room < 0:
+                    f_out.close()
+                    csv_path.unlink()
+                    raise RuntimeError(_TOO_BIG)
+                f_out.write(chunk)
+        gz_path.unlink()
+
+
 def _generate_and_download(
     client: TrapperClient,
     classification_project_pk: int,
@@ -135,16 +164,7 @@ def _generate_and_download(
     extract_dir = output_dir / "camtrap_dp"
     extract_dir.mkdir(exist_ok=True)
 
-    with zipfile.ZipFile(BytesIO(dl_resp.content)) as zf:
-        zf.extractall(extract_dir)
-
-    # Trapper exports .csv.gz files; decompress them so downstream tools
-    # (the folder inspection, the review) can read plain CSV without special handling.
-    for gz_path in extract_dir.rglob("*.csv.gz"):
-        csv_path = gz_path.with_suffix("")  # strips .gz → keeps .csv
-        with gzip.open(gz_path, "rb") as f_in, csv_path.open("wb") as f_out:
-            shutil.copyfileobj(f_in, f_out)
-        gz_path.unlink()
+    _extract(dl_resp.content, extract_dir)
 
     logger.info("Package extracted to %s", extract_dir)
     return extract_dir
