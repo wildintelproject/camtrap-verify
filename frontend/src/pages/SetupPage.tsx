@@ -56,6 +56,16 @@ function SmallSpinner() {
   return <div className="w-4 h-4 border border-zinc-500 border-t-zinc-200 rounded-full animate-spin" />
 }
 
+// Where the data can come from, with the icon and the colour of each
+const SOURCES = [
+  { value: 'local', title: 'setup.source_local', desc: 'setup.source_local_desc',
+    tone: 'border-amber-300 bg-amber-50 text-amber-600 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-400',
+    icon: <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" /> },
+  { value: 'trapper', title: 'setup.source_trapper', desc: 'setup.source_trapper_desc',
+    tone: 'border-sky-300 bg-sky-50 text-sky-600 dark:border-sky-700/60 dark:bg-sky-950/40 dark:text-sky-400',
+    icon: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9s1.3-6.5 3.8-9z" /></> },
+] as const
+
 const REVIEW = 4          // the last step: what is going to be done, before it is done
 
 export default function SetupPage({ onSetup }: Props) {
@@ -537,26 +547,18 @@ export default function SetupPage({ onSetup }: Props) {
           {step === 0 && sourceType === null && (
             <div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <button
-                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
-                  onClick={() => setSourceType('local')}
-                >
-                  <span className="text-4xl">📁</span>
-                  <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                    {t('setup.source_local')}
-                  </strong>
-                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.source_local_desc')}</span>
-                </button>
-                <button
-                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors text-center group"
-                  onClick={() => setSourceType('trapper')}
-                >
-                  <span className="text-4xl">🌐</span>
-                  <strong className="text-zinc-900 dark:text-zinc-100 transition-colors">
-                    {t('setup.source_trapper')}
-                  </strong>
-                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.source_trapper_desc')}</span>
-                </button>
+                {SOURCES.map((o) => (
+                  <button key={o.value} type="button" onClick={() => setSourceType(o.value)}
+                    className="flex items-center gap-4 p-4 rounded-xl border border-zinc-300 dark:border-zinc-700 text-left hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors">
+                    <span className={`w-11 h-11 flex items-center justify-center rounded-lg border shrink-0 ${o.tone}`}>
+                      <svg aria-hidden="true" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">{o.icon}</svg>
+                    </span>
+                    <span className="min-w-0">
+                      <strong className="block text-zinc-900 dark:text-zinc-100">{t(o.title)}</strong>
+                      <span className="block text-zinc-500 dark:text-zinc-400 text-sm">{t(o.desc)}</span>
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
           )}
