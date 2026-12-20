@@ -390,6 +390,8 @@ Set the date range for the review. Only images whose timestamp falls within this
 
 Fine-tune how images are grouped and how confirmations are recorded. Parameters are divided into two sections.
 
+In **normal mode** this step asks only for the session name, the length of the occasion and the minimum detection confidence; everything else comes from the settings. Choose the **expert mode** in the settings to see and change all of the parameters below for a session.
+
 #### Sampling parameters
 
 These control how the data is segmented into reviewable units.
