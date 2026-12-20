@@ -99,6 +99,7 @@
     "trapper_inactive": "nieaktywny",
     "trapper_generate": "Generuj CamtrapDP",
     "trapper_generating": "Generowanie CamtrapDP…",
+    "trapper_cancel": "Anuluj",
     "step0_title": "Katalog CamtrapDP",
     "step0_desc": "Wybierz folder zawierający pliki deployments.csv, media.csv i observations.csv. Gatunki i daty zostaną wykryte automatycznie.",
     "label_data_dir": "Katalog danych",

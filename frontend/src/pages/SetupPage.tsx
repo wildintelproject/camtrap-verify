@@ -114,6 +114,7 @@ export default function SetupPage({ onSetup }: Props) {
   const [trapperClassificationProjects, setTrapperClassificationProjects] = useState<{ pk: number; name: string; is_active: boolean }[]>([])
   const [loadingClassProjects, setLoadingClassProjects] = useState(false)
   const [generating, setGenerating] = useState(false)
+  const generation = useRef(0)    // the generation being waited for; an older one is given up
   const [generated, setGenerated] = useState<{ path: string; project: string } | null>(null)   // the last package made from Trapper
   const [genError, setGenError] = useState<string | null>(null)
   const [localFormat, setLocalFormat] = useState<'camtrapdp' | 'deepfaune' | 'csv' | 'multiclassifier' | null>(null)
@@ -181,6 +182,15 @@ export default function SetupPage({ onSetup }: Props) {
     }, 500)
     return () => { cancelled = true; clearTimeout(handle) }
   }, [step, sourceType, localFormat, form.camtrap_dir, form.image_base_dir, form.flat_search])
+
+  // The server goes on with the package, but the wizard stops waiting for it and takes nothing from it
+  function abandonGeneration() {
+    generation.current++
+    setGenerating(false)
+    setGenError(null)
+  }
+
+  useEffect(() => () => { generation.current++ }, [])    // also when the page is left
 
   function set<K extends keyof WorkflowConfig>(key: K, value: WorkflowConfig[K]) {
     setForm((f) => ({ ...f, [key]: value }))
@@ -306,6 +316,7 @@ export default function SetupPage({ onSetup }: Props) {
     }
     const err = validate(currentDataRange)
     if (err) { setStepError(err); return }
+    abandonGeneration()
     setStepError(null)
     // The study period of a combined dataset was set when combining the classifiers: skip that step.
     setStep((s) => (mcLocked && s + 1 === 2 ? 3 : s + 1))
@@ -323,6 +334,7 @@ export default function SetupPage({ onSetup }: Props) {
 
   function chooseSource(value: 'local' | 'trapper') {
     if (value === sourceType) return
+    abandonGeneration()
     setStepError(null)
     setConvertError(null)
     setSourceType(value)
@@ -345,6 +357,7 @@ export default function SetupPage({ onSetup }: Props) {
       setConvertError(null)
       setMcLocked(false)
     } else if (step === 0 && sourceType !== null) {
+      abandonGeneration()
       setSourceType(null)
       setLocalFormat(null)
       setMcLocked(false)
@@ -374,6 +387,7 @@ export default function SetupPage({ onSetup }: Props) {
   }
 
   async function handleResearchProjectChange(pk: string) {
+    abandonGeneration()
     setTrapperForm(f => ({ ...f, researchProject: pk, classificationProject: '' }))
     setTrapperClassificationProjects([])
     if (!pk) return
@@ -390,6 +404,7 @@ export default function SetupPage({ onSetup }: Props) {
 
   async function handleGenerate() {
     const cpk = Number(trapperForm.classificationProject)
+    const run = ++generation.current
     setGenerating(true)
     setGenError(null)
     try {
@@ -398,7 +413,9 @@ export default function SetupPage({ onSetup }: Props) {
       // Poll until the background task finishes
       while (true) {
         await new Promise<void>(r => setTimeout(r, 2000))
+        if (run !== generation.current) return
         const taskStatus = await api.trapperGenerateStatus(task_id)
+        if (run !== generation.current) return
         if (taskStatus.status === 'done' && taskStatus.path) {
           const extractedPath = taskStatus.path
           set('camtrap_dir', extractedPath)
@@ -406,6 +423,7 @@ export default function SetupPage({ onSetup }: Props) {
 
           // Inspect the extracted CamtrapDP to pre-fill species and dates
           await inspect(extractedPath)
+          if (run !== generation.current) return
 
           setStepError(null)
           setStep(1)
@@ -416,14 +434,15 @@ export default function SetupPage({ onSetup }: Props) {
         }
       }
     } catch (e) {
-      setGenError(e instanceof Error ? e.message : String(e))
+      if (run === generation.current) setGenError(e instanceof Error ? e.message : String(e))
     } finally {
-      setGenerating(false)
+      if (run === generation.current) setGenerating(false)
     }
   }
 
   async function handleTestConn() {
     const { url, user, password, verifySsl } = trapperForm
+    abandonGeneration()
     const attempt = ++trapperAttempt.current            // a change of the form meanwhile makes this answer stale
     setTrapperConn({ status: 'testing', message: '' })
     setTrapperResearchProjects([])
@@ -587,6 +606,7 @@ export default function SetupPage({ onSetup }: Props) {
           {step === 0 && sourceType === 'trapper' && (() => {
             const tf = trapperForm
             const setTF = (k: keyof typeof tf, v: string | boolean) => {
+              abandonGeneration()
               setTrapperForm(f => ({ ...f, [k]: v }))
               if (k === 'url' || k === 'user' || k === 'password' || k === 'verifySsl') {
                 trapperAttempt.current++                    // a test in progress no longer counts
@@ -764,20 +784,28 @@ export default function SetupPage({ onSetup }: Props) {
                 </div>
 
                 <div className="flex flex-col items-end gap-2">
-                  <button
-                    type="button"
-                    disabled={!canGenerate || generating}
-                    onClick={handleGenerate}
-                    className={[
-                      'px-5 py-2 text-sm rounded bg-emerald-600 text-white flex items-center gap-2 transition-opacity',
-                      !canGenerate || generating
-                        ? 'opacity-40 cursor-not-allowed'
-                        : 'hover:bg-emerald-700 cursor-pointer',
-                    ].join(' ')}
-                  >
-                    {generating && <SmallSpinner />}
-                    {t(generating ? 'setup.trapper_generating' : 'setup.trapper_generate')}
-                  </button>
+                  <div className="flex gap-2">
+                    {generating && (
+                      <button type="button" onClick={abandonGeneration}
+                        className="px-4 py-2 text-sm rounded border border-zinc-400 dark:border-zinc-500 text-zinc-700 dark:text-zinc-200 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                        {t('setup.trapper_cancel')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={!canGenerate || generating}
+                      onClick={handleGenerate}
+                      className={[
+                        'px-5 py-2 text-sm rounded bg-emerald-600 text-white flex items-center gap-2 transition-opacity',
+                        !canGenerate || generating
+                          ? 'opacity-40 cursor-not-allowed'
+                          : 'hover:bg-emerald-700 cursor-pointer',
+                      ].join(' ')}
+                    >
+                      {generating && <SmallSpinner />}
+                      {t(generating ? 'setup.trapper_generating' : 'setup.trapper_generate')}
+                    </button>
+                  </div>
                   {genError && (
                     <p className="text-sm text-red-600 dark:text-red-400 text-right">{genError}</p>
                   )}
