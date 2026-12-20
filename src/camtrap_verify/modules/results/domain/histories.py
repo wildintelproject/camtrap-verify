@@ -34,6 +34,8 @@ def _occasion_windows(
         List of ``(lo, hi)`` date tuples. The last window is clipped to
         ``study_end`` so it may be shorter than ``occasion_days``.
     """
+    if occasion_days < 1:
+        raise ValueError(f"A sampling occasion needs at least one day, not {occasion_days}")
     windows: list[tuple[date, date]] = []
     d = study_start
     while d <= study_end:
