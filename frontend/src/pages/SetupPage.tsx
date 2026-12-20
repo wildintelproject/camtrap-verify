@@ -43,13 +43,14 @@ const DEFAULT: WorkflowConfig = {
   review_order: 'score',
 }
 
-const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
+const inputClass = 'w-full px-4 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
 const labelClass = 'block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300'
 const hintClass  = 'text-xs text-zinc-500 dark:text-zinc-400 mt-1'
-const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
-const btnPrimary = 'px-6 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors'
-const btnSuccess = 'px-6 py-2 text-sm bg-emerald-600 text-white rounded hover:bg-emerald-700 transition-colors disabled:opacity-50 flex items-center gap-2'
+const btnOutline = 'px-4 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-xl py-2.5 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
+const btnPrimary = 'px-6 text-sm bg-blue-600 text-white rounded-xl py-2.5 hover:bg-blue-700 transition-colors'
+const btnSuccess = 'px-6 text-sm bg-emerald-600 text-white rounded-xl py-2.5 hover:bg-emerald-700 transition-colors disabled:opacity-50 flex items-center gap-2'
 const btnOutlineSm = 'px-3 py-1 text-xs border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors'
+const outputBrowseBtn = 'px-5 py-2.5 text-sm font-semibold rounded-xl border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex-shrink-0 flex items-center gap-2'
 const browseBtn = 'px-3 py-2 text-sm border border-l-0 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-r hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50 flex-shrink-0 flex items-center'
 
 function SmallSpinner() {
@@ -1079,49 +1080,39 @@ export default function SetupPage({ onSetup }: Props) {
         {step === 3 && (<>
           {notices}
               <div className="mb-6">
-                <label className={labelClass}>{t('session_name.label')}</label>
+                <label className={labelClass} title={t('session_name.hint')}>{t('session_name.label')}</label>
                 <input
                   type="text" className={inputClass} maxLength={120}
                   placeholder={t('session_name.placeholder')}
                   value={form.session_name ?? ''}
                   onChange={(e) => set('session_name', e.target.value)}
                 />
-                <p className={hintClass}>{t('session_name.hint')}</p>
               </div>
 
               {!simple && (<>
               {/* ── Output location ── */}
               <div className="mb-6">
-                <label className={labelClass}>
+                <label className={labelClass} title={t('setup.hint_output_dir')}>
                   {t('setup.label_output_dir')}{' '}
                   <span className="text-zinc-400 font-normal">{t('setup.label_output_optional')}</span>
                 </label>
-                <div className="flex">
+                <div className="flex gap-2.5">
                   <input
-                    className={`${inputClass} rounded-r-none`}
-                    placeholder={defaultOutputDir ? t('setup.placeholder_output_dir_at', { path: defaultOutputDir }) : t('setup.placeholder_output_dir')}
+                    className={`${inputClass} placeholder:text-zinc-700 dark:placeholder:text-zinc-300`}
+                    placeholder={defaultOutputDir || t('setup.placeholder_output_dir')}
                     value={form.output_dir}
                     onChange={(e) => set('output_dir', e.target.value)}
                   />
-                  <button type="button" className={browseBtn}
+                  <button type="button" className={outputBrowseBtn}
                     onClick={() => setPicker('output_dir')}>
                     {t('setup.browse')}
                   </button>
                 </div>
-                <p className={hintClass}>{t('setup.hint_output_dir')}</p>
               </div>
 
               <div className="border-t border-zinc-200 dark:border-zinc-700 mt-2 mb-5" />
               </>)}
 
-              {/* ── Sampling parameters ── */}
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
-                {t('setup.section_sampling')}
-              </p>
-              {!mcLocked && (
-              <p className="text-zinc-500 dark:text-zinc-400 mb-4 text-sm"
-                dangerouslySetInnerHTML={{ __html: t('setup.step3_desc') }} />
-              )}
               {mcLocked && (
                 <div className="mb-6 px-3.5 py-2.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-sm" data-testid="mc-sampling-summary">
                   {t('setup.mc_sampling_summary', {
@@ -1133,29 +1124,26 @@ export default function SetupPage({ onSetup }: Props) {
               )}
 
               {!mcLocked && (
-              <div className="mb-6">
-                <label htmlFor="setup-occ" className={labelClass}>{t('setup.label_occasion_length')}</label>
-                <OccasionLength id="setup-occ" days={form.occasion_days} hours={form.occasion_hours} inputClass={inputClass}
-                  onChange={(d, h) => setForm((f) => ({ ...f, occasion_days: d, occasion_hours: h }))} />
-                <p className={hintClass}>{hoursMode ? t('setup.hint_occasion_hours') : t('setup.hint_occasion_days')}</p>
-                {hoursMode && (
-                  <p className="mt-2 text-xs rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200" role="note">
-                    {t('setup.warn_occasion_hours')}
-                  </p>
+              <div className={`mb-6 grid gap-5 ${simple ? '' : 'sm:grid-cols-2'}`}>
+                <div>
+                  <label htmlFor="setup-occ" className={labelClass} title={hoursMode ? t('setup.hint_occasion_hours') : t('setup.hint_occasion_days')}>{t('setup.label_occasion_length')}</label>
+                  <OccasionLength id="setup-occ" days={form.occasion_days} hours={form.occasion_hours} inputClass={inputClass} narrowNumber
+                    onChange={(d, h) => setForm((f) => ({ ...f, occasion_days: d, occasion_hours: h }))} />
+                  {hoursMode && (
+                    <p className="mt-2 text-xs rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200" role="note">
+                      {t('setup.warn_occasion_hours')}
+                    </p>
+                  )}
+                </div>
+                {!simple && (
+                <div>
+                  <label className={labelClass} title={t('setup.hint_gap')}>{t('setup.label_gap')}</label>
+                  <input type="number" className={inputClass} min={1} value={form.gap_seconds}
+                    onChange={(e) => set('gap_seconds', wholeNumber(e.target.value, 1, 60))} />
+                </div>
                 )}
               </div>
               )}
-
-              {!simple && (<>
-              {!mcLocked && (
-              <div className="mb-6">
-                <label className={labelClass}>{t('setup.label_gap')}</label>
-                <input type="number" className={inputClass} min={1} value={form.gap_seconds}
-                  onChange={(e) => set('gap_seconds', wholeNumber(e.target.value, 1, 60))} />
-                <p className={hintClass}>{t('setup.hint_gap')}</p>
-              </div>
-              )}
-              </>)}
 
               {mcLocked && (
                 <div className="mb-6">
@@ -1166,35 +1154,34 @@ export default function SetupPage({ onSetup }: Props) {
 
               {!mcLocked && (
               <div className="mb-6">
-                <label className={labelClass}>{t('setup.label_min_score')}</label>
-                <div className="flex items-center gap-3">
-                  <input type="range" className="flex-1 accent-blue-600"
-                    min={0} max={1} step={0.05} value={form.min_score}
-                    onChange={(e) => set('min_score', Number(e.target.value))} />
-                  <span className="px-2 py-1 bg-zinc-700 text-zinc-200 text-sm rounded font-mono text-center" style={{ minWidth: 48 }}>
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="setup-score" className={labelClass} title={t('setup.hint_min_score')}>{t('setup.label_min_score')}</label>
+                  <span className="px-3 py-0.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-sm font-mono font-semibold text-blue-600 dark:text-blue-400">
                     {form.min_score.toFixed(2)}
                   </span>
                 </div>
-                <p className={hintClass}>{t('setup.hint_min_score')}</p>
+                <input id="setup-score" type="range" className="w-full mt-2 accent-blue-600"
+                  min={0} max={1} step={0.05} value={form.min_score}
+                  onChange={(e) => set('min_score', Number(e.target.value))} />
                 {!simple && selectedSpecies.size > 0 && (
-                  <details className="mt-3 rounded border border-zinc-300 dark:border-zinc-700 px-3 py-2">
-                    <summary className="cursor-pointer text-sm font-semibold text-zinc-700 dark:text-zinc-300 select-none">
+                  <details className="group mt-3 rounded-xl border border-zinc-300 dark:border-zinc-700 overflow-hidden">
+                    <summary title={t('setup.hint_min_score_by_species')} className="flex items-center gap-2 px-5 py-3 cursor-pointer list-none text-sm font-semibold text-zinc-700 dark:text-zinc-200 select-none group-open:border-b group-open:border-zinc-300 dark:group-open:border-zinc-700">
                       {t('setup.label_min_score_by_species')}
                       {Object.keys(cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies)).length > 0 && (
-                        <span className="ml-2 px-1.5 py-0.5 text-xs rounded-full bg-blue-600 text-white">
+                        <span className="px-1.5 py-0.5 text-xs rounded-full bg-blue-600 text-white">
                           {Object.keys(cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies)).length}
                         </span>
                       )}
+                      <svg aria-hidden="true" className="ml-auto w-4 h-4 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" /></svg>
                     </summary>
-                    <p className={hintClass}>{t('setup.hint_min_score_by_species')}</p>
-                    <div className="mt-2 flex flex-col gap-1.5">
+                    <div className="px-5 py-2 flex flex-col gap-2">
                       {[...selectedSpecies].sort().map((sp) => (
                         <label key={sp} className="flex items-center justify-between gap-3 text-sm">
-                          <span className="italic text-zinc-700 dark:text-zinc-300">{sp}</span>
+                          <span className="font-mono italic text-zinc-700 dark:text-zinc-300">{sp}</span>
                           <input
-                            type="number" min={0} max={1} step={0.05} className={inputClass} style={{ width: 110 }}
+                            type="number" min={0} max={1} step={0.05} className={`${inputClass} !w-28 !py-1.5 text-center`}
                             aria-label={`${t('setup.label_min_score')} — ${sp}`}
-                            placeholder={form.min_score.toFixed(2)}
+                            placeholder={form.min_score.toLocaleString(i18n.language, { minimumFractionDigits: 2 })}
                             value={cutoffs[sp] ?? ''}
                             onChange={(e) => {
                               const next = { ...cutoffs }
@@ -1207,7 +1194,7 @@ export default function SetupPage({ onSetup }: Props) {
                       ))}
                     </div>
                     {Object.keys(form.min_score_by_species ?? {}).length > 0 && (
-                      <button type="button" className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                      <button type="button" className="mx-5 mb-3 text-xs text-blue-600 dark:text-blue-400 hover:underline"
                         onClick={() => set('min_score_by_species', {})}>
                         {t('setup.reset_min_score_by_species')}
                       </button>
@@ -1219,13 +1206,12 @@ export default function SetupPage({ onSetup }: Props) {
 
               {!simple && (<>
               <div className="mb-6">
-                <label className={labelClass}>{t('setup.label_review_order')}</label>
+                <label className={labelClass} title={t('setup.hint_review_order')}>{t('setup.label_review_order')}</label>
                 <select className={inputClass} value={form.review_order ?? 'score'}
                   onChange={(e) => set('review_order', e.target.value as 'score' | 'time')}>
                   <option value="score">{t('setup.review_order_score')}</option>
                   <option value="time">{t('setup.review_order_time')}</option>
                 </select>
-                <p className={hintClass}>{t('setup.hint_review_order')}</p>
                 {form.review_order === 'time' && mcLocked && mcFilter === 'cells' && (
                   <p className="text-xs mt-1 text-amber-600 dark:text-amber-400">{t('setup.review_order_mc_warning')}</p>
                 )}
@@ -1236,33 +1222,34 @@ export default function SetupPage({ onSetup }: Props) {
 
               {/* ── Confirmation parameters ── */}
               <div className="border-t border-zinc-200 dark:border-zinc-700 mt-2 mb-5" />
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-4">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-4">
+                <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-500" />
                 {t('setup.section_confirmation')}
               </p>
 
-              <div className="mb-6">
-                <label className={labelClass}>{t('setup.label_classified_by')}</label>
-                <input
-                  type="text"
-                  className={inputClass}
-                  placeholder="expert_review"
-                  value={form.classified_by}
-                  onChange={(e) => set('classified_by', e.target.value)}
-                />
-                <p className={hintClass}>{t('setup.hint_classified_by')}</p>
-              </div>
+              <div className="mb-6 grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass} title={t('setup.hint_classified_by')}>{t('setup.label_classified_by')}</label>
+                  <input
+                    type="text"
+                    className={inputClass}
+                    placeholder="expert_review"
+                    value={form.classified_by}
+                    onChange={(e) => set('classified_by', e.target.value)}
+                  />
+                </div>
 
-              <div className="mb-6">
-                <label className={labelClass}>{t('setup.label_review_idle_seconds')}</label>
-                <input
-                  type="number"
-                  min={10}
-                  step={10}
-                  className={inputClass}
-                  value={form.review_idle_seconds}
-                  onChange={(e) => set('review_idle_seconds', wholeNumber(e.target.value, 10, 120))}
-                />
-                <p className={hintClass}>{t('setup.hint_review_idle_seconds')}</p>
+                <div>
+                  <label className={labelClass} title={t('setup.hint_review_idle_seconds')}>{t('setup.label_review_idle_seconds')}</label>
+                  <input
+                    type="number"
+                    min={10}
+                    step={10}
+                    className={inputClass}
+                    value={form.review_idle_seconds}
+                    onChange={(e) => set('review_idle_seconds', wholeNumber(e.target.value, 10, 120))}
+                  />
+                </div>
               </div>
 
               <div className="mb-4">
