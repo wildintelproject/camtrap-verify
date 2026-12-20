@@ -6,14 +6,14 @@ from datetime import datetime
 from camtrap_verify.modules.backup.domain.ports import BackupArchive, BackupService
 from camtrap_verify.modules.backup.domain.records import FORMAT, MAX_BYTES, MAX_JSON_BYTES, MAX_SESSION_BYTES, MAX_SESSIONS, VERSION, LeftOut
 from camtrap_verify.modules.preferences.domain.ports import PreferencesService
-from camtrap_verify.modules.sessions.domain.ports import SessionArchive, SessionService
+from camtrap_verify.modules.sessions.domain.ports import SessionArchive, SessionBackupService
 from camtrap_verify.shared.errors import AppError, BackupRefused
 
 logger = logging.getLogger(__name__)
 
 
 class BackupUseCases(BackupService):
-    def __init__(self, archive: BackupArchive, preferences: PreferencesService, sessions: SessionService,
+    def __init__(self, archive: BackupArchive, preferences: PreferencesService, sessions: SessionBackupService,
                  version: Callable[[], str]) -> None:
         self._archive = archive
         self._preferences = preferences

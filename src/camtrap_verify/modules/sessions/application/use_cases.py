@@ -11,7 +11,7 @@ import pandas as pd
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
 from camtrap_verify.modules.media.domain.paths import is_remote_path
 from camtrap_verify.modules.media.domain.ports import MediaService
-from camtrap_verify.modules.sessions.domain.ports import SessionArchive, SessionExport, SessionLeftOut, SessionService, SessionStore
+from camtrap_verify.modules.sessions.domain.ports import SessionArchive, SessionExport, SessionLeftOut, SessionBackupService, SessionLibraryService, SessionService, SessionStore
 from camtrap_verify.modules.sessions.domain.records import (
     DEFAULT_CLASSIFIED_BY,
     MAX_RECENT_SESSIONS,
@@ -26,7 +26,7 @@ from camtrap_verify.shared.tables import Tables
 logger = logging.getLogger(__name__)
 
 
-class SessionUseCases(SessionService):
+class SessionUseCases(SessionService, SessionLibraryService, SessionBackupService):
     def __init__(self, store: SessionStore, camtrap: CamtrapService, media: MediaService) -> None:
         self._store = store
         self._camtrap = camtrap

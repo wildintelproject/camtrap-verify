@@ -35,7 +35,7 @@ from camtrap_verify.modules.review.domain.log import (
     save_review_log,
 )
 from camtrap_verify.modules.review.domain.progress import clear_progress, save_progress
-from camtrap_verify.modules.sessions.domain.ports import SessionService
+from camtrap_verify.modules.sessions.domain.ports import SessionLibraryService, SessionService
 from camtrap_verify.modules.sessions.domain.records import clean_session_name
 from camtrap_verify.modules.camtrapdp.domain.records import compute_archive_stats
 from camtrap_verify.modules.workflow.domain.ports import RoundDecisions, SetupParams, WorkflowService
@@ -46,9 +46,10 @@ logger = logging.getLogger(__name__)
 
 
 class WorkflowUseCases(WorkflowService):
-    def __init__(self, session: SessionService, results: ResultsService, camtrap: CamtrapService,
+    def __init__(self, session: SessionService, library: SessionLibraryService, results: ResultsService, camtrap: CamtrapService,
                  media: MediaService) -> None:
         self._session = session
+        self._library = library
         self._results = results
         self._camtrap = camtrap
         self._media = media
@@ -126,7 +127,7 @@ class WorkflowUseCases(WorkflowService):
             occasion_hours=req.occasion_hours or None,
             review_order=req.review_order,
         )
-        sd = self._session.create(Path(req.output_dir) if req.output_dir else None, config, candidates, exclusions)
+        sd = self._library.create(Path(req.output_dir) if req.output_dir else None, config, candidates, exclusions)
         self._results.rebuild()
 
         logger.info(
@@ -414,17 +415,17 @@ class WorkflowUseCases(WorkflowService):
 
     def load_session(self, session_dir: str) -> dict:
         logger.info("Loading session from %s", session_dir)
-        sd = self._session.open_existing(session_dir)
-        relink = self._session.auto_relink()
+        sd = self._library.open_existing(session_dir)
+        relink = self._library.auto_relink()
         return {"ok": True, "session_dir": str(sd), "config": self._session.config(), "relink": relink}
 
     def import_session(self, zip_path: str) -> dict:
-        dest = self._session.import_zip(zip_path)
-        relink = self._session.auto_relink()
+        dest = self._library.import_zip(zip_path)
+        relink = self._library.auto_relink()
         self._results.mark_stale()       # an imported session brings decisions, not the outputs derived from them
         return {"ok": True, "session_dir": str(dest), "config": self._session.config(), "relink": relink}
 
     def relink_session(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> dict:
-        relink = self._session.relink(camtrap_dir, image_base_dir, flat_search)
+        relink = self._library.relink(camtrap_dir, image_base_dir, flat_search)
         self._results.mark_stale()       # the histories and reports are rebuilt when Results is opened
         return {"ok": True, "relink": relink}
