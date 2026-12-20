@@ -19,6 +19,15 @@ if "CAMTRAP_APP_DIR" not in os.environ:
     os.environ["CAMTRAP_APP_DIR"] = _APP_DIR
     atexit.register(shutil.rmtree, _APP_DIR, ignore_errors=True)
 
+# Nor in their documents: converted datasets and sessions go under a home of the run. Set before the app is imported, which reads it once.
+_HOME = tempfile.mkdtemp(prefix="camtrap_verify_home_")
+atexit.register(shutil.rmtree, _HOME, ignore_errors=True)
+os.environ["HOME"] = os.environ["USERPROFILE"] = _HOME
+for _name in ("CONFIG", "DATA", "STATE", "CACHE"):
+    os.environ[f"XDG_{_name}_HOME"] = str(Path(_HOME) / _name.lower())
+os.environ.pop("XDG_DOCUMENTS_DIR", None)
+os.environ.setdefault("CAMTRAP_DEFAULT_OUTPUT_DIR", str(Path(_HOME) / "Documents" / "camtrap_verify"))     # Windows ignores HOME for it
+
 # Make src/ importable without installing the package
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
