@@ -2950,3 +2950,75 @@ def test_setup_refuses_an_occasion_length_that_is_not_positive(client, camtrap_d
         "study_start": "2025-11-01", "study_end": "2025-11-10", **length,
     })
     assert resp.status_code == 422
+
+
+# ─── /api/proxy-image: only the photos of the session, and only images ───────
+
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 20
+REMOTE = "https://photos.example/a b/{}?k=1&x=2"
+
+
+@pytest.fixture
+def remote_session(client, camtrap_dir, tmp_path, monkeypatch):
+    """A session whose photos are URLs, and a server of photos that answers what ``served`` says."""
+    from camtrap_verify.modules.media.infrastructure.remote import HttpImages
+
+    media = pd.read_csv(camtrap_dir / "media.csv", dtype=str)
+    media["filePath"] = [REMOTE.format(Path(p).name) for p in media["filePath"]]
+    media.to_csv(camtrap_dir / "media.csv", index=False)
+    served = {"content": JPEG, "type": "image/jpeg", "asked": []}
+
+    def fetch(self, url):
+        served["asked"].append(url)
+        return 200, served["content"], served["type"]
+
+    monkeypatch.setattr(HttpImages, "fetch", fetch)
+    resp = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"), "target_species": ["Vulpes vulpes"],
+        "study_start": "2025-11-01", "study_end": "2025-11-10", "include_burst_context": True,
+    })
+    assert resp.status_code == 200, resp.text
+    events = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    served["frames"] = [f["img"] for e in events for f in e["frames"]]
+    return served
+
+
+def test_proxy_serves_every_remote_photo_of_the_gallery(client, remote_session):
+    assert remote_session["frames"]
+    for img in remote_session["frames"]:
+        assert img.startswith("/api/proxy-image?url=")
+        resp = client.get(img)
+        assert resp.status_code == 200 and resp.content == JPEG
+
+
+def test_proxy_refuses_an_address_that_is_not_in_the_session(client, remote_session):
+    resp = client.get("/api/proxy-image", params={"url": "http://192.168.1.1/admin"})
+    assert resp.status_code == 404
+    assert remote_session["asked"] == []
+
+
+def test_proxy_needs_an_open_session(client):
+    assert client.get("/api/proxy-image", params={"url": "https://photos.example/x.jpg"}).status_code == 404
+
+
+@pytest.mark.parametrize("content,expected", [
+    (JPEG, "image/jpeg"),
+    (b"\x89PNG\r\n\x1a\n0000", "image/png"),
+    (b"GIF89a0000", "image/gif"),
+    (b"RIFF0000WEBPVP8 ", "image/webp"),
+    (b"BM000000", "image/bmp"),
+])
+def test_proxy_names_the_image_by_its_content(client, remote_session, content, expected):
+    remote_session.update(content=content, type="application/octet-stream")
+    resp = client.get(remote_session["frames"][0])
+    assert resp.content == content
+    assert resp.headers["content-type"] == expected
+    assert resp.headers["x-content-type-options"] == "nosniff"
+
+
+@pytest.mark.parametrize("content", [b"<html><script>alert(1)</script>", b"<svg xmlns='http://www.w3.org/2000/svg'/>"])
+def test_proxy_never_passes_on_what_is_not_an_image(client, remote_session, content):
+    remote_session.update(content=content, type="image/jpeg")
+    resp = client.get(remote_session["frames"][0])
+    assert content not in resp.content
+    assert b"Not an image" in resp.content

@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 from typing import Optional, cast
 
-from camtrap_verify.modules.media.domain.paths import count_boxes
+from camtrap_verify.modules.media.domain.paths import count_boxes, is_remote_path
 from camtrap_verify.modules.media.domain.ports import MediaLocator, MediaService
 from camtrap_verify.modules.sessions.domain.ports import Photo, PhotoService, SessionService, SessionStore
 from camtrap_verify.shared.errors import AppError
@@ -76,6 +76,19 @@ class PhotoUseCases(PhotoService):
                 except Exception:                   # unreadable or unsupported image: fall back to the file
                     logger.warning("Could not draw boxes on %s; serving the original", file_path, exc_info=True)
         return Photo(file_path)
+
+    def remote_photo(self, url: str) -> tuple[bytes, str]:
+        candidates = self._session.candidates()
+        if candidates is None:
+            raise AppError(404, "No data loaded")
+        known = self._cache.get("_photo_urls")
+        if known is None or known[0] is not candidates:
+            known = (candidates, set(candidates["filePath"].astype(str)))
+            self._cache["_photo_urls"] = known
+        if not is_remote_path(url) or url not in known[1]:
+            logger.warning("Proxy image refused, not a photo of this session: %s", url)
+            raise AppError(404, "Not a photo of this session")
+        return self._media.remote(url)
 
     def media_lookup(self, media_id: str) -> Optional[dict]:
         """Built once per loaded manifest (a pandas scan of every candidate per image request does not
