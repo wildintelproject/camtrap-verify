@@ -305,6 +305,22 @@ describe('a dataset typed by hand', () => {
     expect(screen.queryByRole('checkbox', { name: /Sus scrofa/ })).not.toBeInTheDocument()
   })
 
+  it('does not go on with a species cut-off that would be dropped', async () => {
+    await inspectThenType('/a')
+    await screen.findByRole('checkbox', { name: /Sus scrofa/ })
+    await userEvent.click(screen.getByRole('button', { name: /^Next/ }))           // to the period
+    await userEvent.click(screen.getByRole('button', { name: /^Next/ }))           // to the parameters
+    const cutoff = () => screen.getByLabelText(`${i18n.t('setup.label_min_score')} — Sus scrofa`)
+    await userEvent.type(cutoff(), '7')
+    await userEvent.click(screen.getByRole('button', { name: /^Next/ }))
+
+    expect(await screen.findByText(i18n.t('setup.err_species_cutoff', { species: 'Sus scrofa' }))).toBeInTheDocument()
+    await userEvent.clear(cutoff())
+    await userEvent.type(cutoff(), '0.7')
+    await userEvent.click(screen.getByRole('button', { name: /^Next/ }))
+    expect(screen.queryByText(i18n.t('setup.err_species_cutoff', { species: 'Sus scrofa' }))).not.toBeInTheDocument()
+  })
+
   it('is not read again when the path has not changed', async () => {
     await inspectThenType('/a')
 

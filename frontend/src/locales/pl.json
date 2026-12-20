@@ -206,6 +206,7 @@
     "err_dates_order": "Data rozpoczęcia musi być wcześniejsza niż data zakończenia.",
     "err_start_too_early": "Data rozpoczęcia ({{date}}) jest wcześniejsza niż pierwszy rekord w CamtrapDP ({{min}}).",
     "err_end_too_late": "Data zakończenia ({{date}}) jest późniejsza niż ostatni rekord w CamtrapDP ({{max}}).",
+    "err_species_cutoff": "Minimalna pewność dla {{species}} musi mieścić się w przedziale od 0 do 1.",
     "err_unknown": "Nieznany błąd",
     "label_review_order": "Kolejność zdarzeń detekcji",
     "review_order_score": "Według wyniku: najpierw najpewniejsze (najmniej zdjęć do sprawdzenia)",

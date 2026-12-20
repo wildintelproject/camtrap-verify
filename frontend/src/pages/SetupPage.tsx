@@ -284,6 +284,12 @@ export default function SetupPage({ onSetup }: Props) {
           return t('setup.err_end_too_late', { date: form.study_end, max: currentDataRange.max })
       }
     }
+    if (step === 3) {
+      // one outside 0 to 1 would not be sent: said here instead of dropped
+      const usable = cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies)
+      const wrong = [...selectedSpecies].find((sp) => form.min_score_by_species?.[sp] !== undefined && usable[sp] === undefined)
+      if (wrong) return t('setup.err_species_cutoff', { species: wrong })
+    }
     return null
   }
 
