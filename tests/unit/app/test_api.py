@@ -2941,3 +2941,12 @@ def test_put_decisions_refuses_unknown_cells_and_keeps_the_saved_ones(client, se
                       json={"confirmed_keys": [events[0]["key"], "nowhere_occ9_Vulpes_vulpes"]})
     assert resp.status_code == 400
     assert client.get("/api/decisions", params={"species": "Vulpes_vulpes", "iteration": 1}).json() == saved
+
+
+@pytest.mark.parametrize("length", [{"occasion_days": 0}, {"occasion_days": -1}, {"occasion_hours": -1}])
+def test_setup_refuses_an_occasion_length_that_is_not_positive(client, camtrap_dir, tmp_path, length):
+    resp = client.post("/api/setup", json={
+        "camtrap_dir": str(camtrap_dir), "output_dir": str(tmp_path / "out"), "target_species": ["Vulpes vulpes"],
+        "study_start": "2025-11-01", "study_end": "2025-11-10", **length,
+    })
+    assert resp.status_code == 422

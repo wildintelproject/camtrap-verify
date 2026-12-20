@@ -2953,11 +2953,13 @@
           },
           "occasion_days": {
             "default": 5,
+            "minimum": 1.0,
             "title": "Occasion Days",
             "type": "integer"
           },
           "occasion_hours": {
             "default": 0,
+            "minimum": 0.0,
             "title": "Occasion Hours",
             "type": "integer"
           },
@@ -3332,6 +3334,7 @@
           },
           "occasion_days": {
             "default": 5,
+            "minimum": 1.0,
             "title": "Occasion Days",
             "type": "integer"
           },
