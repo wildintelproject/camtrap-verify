@@ -97,7 +97,7 @@ class CamtrapFolders(ABC):
 
     @abstractmethod
     def conversion_dir(self, prefix: str) -> Path:
-        """A new folder name for a converted dataset."""
+        """A new, empty folder for a converted dataset, made here so that no other conversion takes it."""
 
     @abstractmethod
     def resource(self, camtrap_dir: Path, name: str) -> Optional[Path]:
