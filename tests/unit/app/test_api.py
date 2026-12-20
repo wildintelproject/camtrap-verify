@@ -2932,6 +2932,17 @@ def test_fs_inspect_says_the_common_names_of_the_datapackage(client, camtrap_dir
     assert resp.json()["vernacular_names"] == {"Sus scrofa": {"spa": "Jabalí", "eng": "Wild boar"}}
 
 
+def test_put_decisions_refuses_unknown_cells_and_keeps_the_saved_ones(client, setup_session):
+    events = client.get("/api/species/Vulpes_vulpes/events", params={"iteration": 1}).json()
+    client.post("/api/decisions", json={"species": "Vulpes_vulpes", "iteration": 1,
+                                        "confirmed": [e["repObsId"] for e in events]})
+    saved = client.get("/api/decisions", params={"species": "Vulpes_vulpes", "iteration": 1}).json()
+    resp = client.put("/api/species/Vulpes_vulpes/decisions",
+                      json={"confirmed_keys": [events[0]["key"], "nowhere_occ9_Vulpes_vulpes"]})
+    assert resp.status_code == 400
+    assert client.get("/api/decisions", params={"species": "Vulpes_vulpes", "iteration": 1}).json() == saved
+
+
 @pytest.mark.parametrize("length", [{"occasion_days": 0}, {"occasion_days": -1}, {"occasion_hours": -1}])
 def test_setup_refuses_an_occasion_length_that_is_not_positive(client, camtrap_dir, tmp_path, length):
     resp = client.post("/api/setup", json={
