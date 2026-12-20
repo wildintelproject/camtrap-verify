@@ -7,7 +7,7 @@ import i18n from '../i18n'
 const api = vi.hoisted(() => ({
   getState: vi.fn(), getRecentSessions: vi.fn(), getSpecies: vi.fn(), renameSession: vi.fn(), loadSession: vi.fn(),
   mcDefaults: vi.fn(), getPreferences: vi.fn(), trapperLogin: vi.fn(), trapperResearchProjects: vi.fn(), trapperClassificationProjects: vi.fn(),
-  trapperGenerate: vi.fn(), trapperGenerateStatus: vi.fn(), inspectDir: vi.fn(), checkImages: vi.fn(),
+  trapperGenerate: vi.fn(), trapperGenerateStatus: vi.fn(), inspectDir: vi.fn(), checkImages: vi.fn(), setup: vi.fn(),
 }))
 const ApiError = vi.hoisted(() => class extends Error {
   status: number
@@ -303,6 +303,21 @@ describe('a dataset typed by hand', () => {
 
     expect(await screen.findByText(i18n.t('setup.no_species'))).toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: /Sus scrofa/ })).not.toBeInTheDocument()
+  })
+
+  it('sends nothing of the session left that is not of the form', async () => {
+    api.getState.mockResolvedValue({ ready: true, default_output_dir: '/out', config: { gap_seconds: 45, session_dir: '/s/old', archive_stats: {} } })
+    api.setup.mockResolvedValue({ ok: true })
+    await inspectThenType('/a')
+    await screen.findByRole('checkbox', { name: /Sus scrofa/ })
+    for (let step = 0; step < 3; step++) await userEvent.click(screen.getByRole('button', { name: /^Next/ }))
+    await userEvent.click(screen.getByRole('button', { name: i18n.t('setup.submit') }))
+
+    await waitFor(() => expect(api.setup).toHaveBeenCalled())
+    const sent = api.setup.mock.calls[0][0]
+    expect(sent.gap_seconds).toBe(45)
+    expect(sent).not.toHaveProperty('session_dir')
+    expect(sent).not.toHaveProperty('archive_stats')
   })
 
   it('does not go on with a species cut-off that would be dropped', async () => {
