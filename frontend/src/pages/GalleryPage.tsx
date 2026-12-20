@@ -188,8 +188,10 @@ export default function GalleryPage() {
           restored[ev.key] = d
           const rep = (draft ? draft.chosenRep : prog?.chosen_rep)?.[ev.key]
           if (rep) chosenRepRef.current[ev.key] = rep
-          if (prog?.corrections[ev.key]) restoredCorr[ev.key] = prog.corrections[ev.key]
-          if (prog?.decision_times[ev.key]) decidedAtRef.current[ev.key] = prog.decision_times[ev.key]
+          const corrected = (draft?.corrections ?? prog?.corrections)?.[ev.key]
+          if (corrected) restoredCorr[ev.key] = corrected
+          const at = (draft?.times ?? prog?.decision_times)?.[ev.key]
+          if (at) decidedAtRef.current[ev.key] = at
         })
         setDecisions(restored)
         setCorrections(restoredCorr)
@@ -246,8 +248,10 @@ export default function GalleryPage() {
           const d = (draft ? draft.decisions : prog?.decisions)?.[ev.key]
           if (!d) return
           restored[ev.key] = d
-          if (prog?.corrections[ev.key]) restoredCorr[ev.key] = prog.corrections[ev.key]
-          if (prog?.decision_times[ev.key]) decidedAtRef.current[ev.key] = prog.decision_times[ev.key]
+          const corrected = (draft?.corrections ?? prog?.corrections)?.[ev.key]
+          if (corrected) restoredCorr[ev.key] = corrected
+          const at = (draft?.times ?? prog?.decision_times)?.[ev.key]
+          if (at) decidedAtRef.current[ev.key] = at
         })
         setDecisions(restored)
         setCorrections(restoredCorr)
@@ -329,8 +333,8 @@ export default function GalleryPage() {
     if (loading || completed || finishedRef.current || !sessionId || !species) return
     if (Object.keys(decisions).length === 0) return
     saveDraft(draftKey(sessionId, species, pendingMode ? 'pending' : 'rounds', pendingMode ? 0 : iteration),
-      { decisions, chosenRep: { ...chosenRepRef.current } })
-  }, [decisions, loading, completed, sessionId, species, pendingMode, iteration])
+      { decisions, chosenRep: { ...chosenRepRef.current }, corrections, times: { ...decidedAtRef.current } })
+  }, [decisions, corrections, loading, completed, sessionId, species, pendingMode, iteration])
 
   const flushRef = useRef(flushProgress)
   flushRef.current = flushProgress
