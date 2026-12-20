@@ -52,7 +52,8 @@ class SessionFolders(SessionStore):
         return set(json.loads(f.read_text())) if f.exists() else set()
 
     def write_rejected(self, session_dir: Path, media_ids: set[str]) -> None:
-        (folders_of(session_dir)["rejected"]).write_text(json.dumps(list(media_ids)))
+        with replacing(folders_of(session_dir)["rejected"]) as tmp:
+            tmp.write_text(json.dumps(list(media_ids)))
 
     def same_folder(self, left: Path, right: Path) -> bool:
         try:
@@ -86,7 +87,8 @@ class SessionFolders(SessionStore):
 
     def write_recent(self, entries: list[RecentEntry]) -> None:
         self._app_dir().mkdir(parents=True, exist_ok=True)
-        self._recent().write_text(json.dumps(entries))
+        with replacing(self._recent()) as tmp:
+            tmp.write_text(json.dumps(entries))
 
     def read_pointer(self) -> Optional[Path]:
         if not self._pointer().exists():
@@ -95,7 +97,8 @@ class SessionFolders(SessionStore):
 
     def write_pointer(self, session_dir: Path) -> None:
         self._app_dir().mkdir(parents=True, exist_ok=True)
-        self._pointer().write_text(json.dumps({"session_dir": str(session_dir)}))
+        with replacing(self._pointer()) as tmp:
+            tmp.write_text(json.dumps({"session_dir": str(session_dir)}))
 
     def export_zip(self, session_dir: Path) -> bytes:
         return export_zip(session_dir)
