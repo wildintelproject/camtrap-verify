@@ -23,6 +23,9 @@ class CamtrapUseCases(CamtrapService):
     def folder_exists(self, camtrap_dir: Path) -> bool:
         return self._folders.exists(camtrap_dir)
 
+    def full_path(self, camtrap_dir: Path) -> Path:
+        return self._folders.full_path(camtrap_dir)
+
     def resource(self, camtrap_dir: Path, name: str) -> Optional[Path]:
         return self._folders.resource(camtrap_dir, name)
 

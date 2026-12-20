@@ -221,6 +221,9 @@ class DiskCamtrapFolders(CamtrapFolders):
         except (OSError, ValueError):
             return None
 
+    def full_path(self, camtrap_dir: Path) -> Path:
+        return camtrap_dir.resolve()
+
     def fingerprint(self, camtrap_dir: Path) -> Optional[str]:
         return dataset_fingerprint(camtrap_dir)
 

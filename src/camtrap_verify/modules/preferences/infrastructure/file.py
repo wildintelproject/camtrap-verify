@@ -71,6 +71,13 @@ class PreferencesFile(PreferencesStore):
     def write(self, preferences: dict, config_id: str | None = None) -> None:
         self._write(config_id or self.active(), preferences)
 
+    def expand(self, path: str) -> str:
+        return os.path.expanduser(path)
+
+    def own_file(self, config_id: str) -> Path | None:
+        path = self.path_of(config_id)
+        return path if path.is_file() and path.resolve().parent == path.parent.resolve() else None
+
     def create(self, config_id: str, preferences: dict) -> None:
         path = self.path_of(config_id)
         try:

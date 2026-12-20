@@ -20,6 +20,10 @@ class CamtrapService(ABC):
         """Whether that folder (or file) is there."""
 
     @abstractmethod
+    def full_path(self, camtrap_dir: Path) -> Path:
+        """The folder named from the root of the disk, with links and ``..`` followed."""
+
+    @abstractmethod
     def resource(self, camtrap_dir: Path, name: str) -> Optional[Path]:
         """File of the resource ``name`` (``deployments``, ``media``, ``observations``), or None."""
 
@@ -66,6 +70,10 @@ class CamtrapService(ABC):
 
 class CamtrapFolders(ABC):
     """What the module needs from the disk."""
+
+    @abstractmethod
+    def full_path(self, camtrap_dir: Path) -> Path:
+        """The folder named from the root of the disk, with links and ``..`` followed."""
 
     @abstractmethod
     def read_resource(self, camtrap_dir: Path, name: str) -> Optional[pd.DataFrame]:

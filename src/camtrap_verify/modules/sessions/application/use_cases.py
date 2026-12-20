@@ -426,20 +426,12 @@ class SessionUseCases(SessionService):
             return "other"
         return self._store.folder_state(self.default_output_dir() / folder)
 
-    @staticmethod
-    def _same_folder(left: Path, right: Path) -> bool:
-        """The same folder, whatever the way it is named (a link, a ``.`` in the path, another case on a system that ignores it)."""
-        try:
-            return left.resolve() == right.resolve()
-        except (OSError, RuntimeError):
-            return os.path.normcase(str(left)) == os.path.normcase(str(right))
-
     def restore_session(self, folder: str, data: bytes, replace: bool) -> str:
         if not is_folder_name(folder):
             raise AppError(400, "El nombre de la carpeta de la sesión no es válido.")
         dest = self.default_output_dir() / folder
         active = self.state.get("session_dir")
-        if replace and active is not None and self._same_folder(Path(active), dest):
+        if replace and active is not None and self._store.same_folder(Path(active), dest):
             return "kept"                          # the session that is open is not swapped under the user
         return self._store.restore_zip(data, dest, replace)
 

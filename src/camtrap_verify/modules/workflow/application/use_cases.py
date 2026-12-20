@@ -111,7 +111,7 @@ class WorkflowUseCases(WorkflowService):
         config["session_name"] = clean_session_name(req.session_name)
         config["dataset_fingerprint"] = self._camtrap.fingerprint(camtrap_dir)   # recognises the same data elsewhere
         config["archive_stats"] = compute_archive_stats(obs, req.target_species)     # sized once, not on every save
-        config["camtrap_dir"] = str(camtrap_dir.resolve())
+        config["camtrap_dir"] = str(self._camtrap.full_path(camtrap_dir))
 
         exclusions = compute_min_score_exclusions(
             candidates, dep, med, obs,
