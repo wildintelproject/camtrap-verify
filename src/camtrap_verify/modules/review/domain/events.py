@@ -14,7 +14,7 @@ from camtrap_verify.modules.review.domain.decisions import (
     pending_queue,
     rounds_completed,
 )
-from camtrap_verify.modules.review.domain.frames import _frame_time, _frame_times, _sort_frames
+from camtrap_verify.modules.review.domain.frames import frame_time, frame_times, sort_frames
 
 
 def species_stats(
@@ -81,7 +81,7 @@ def _build_events(
     """
     # Per-frame display values for the whole selection at once (not row by row).
     sp_cands = sp_cands.copy()
-    sp_cands["_ts_shown"] = _frame_times(sp_cands)
+    sp_cands["_ts_shown"] = frame_times(sp_cands)
     sp_cands["_p"] = pd.to_numeric(sp_cands["classificationProbability"], errors="coerce")
     sp_cands["_ctx"] = (sp_cands["is_context"].fillna(False).astype(bool)
                         if "is_context" in sp_cands.columns else False)
@@ -200,7 +200,7 @@ def get_events(
     all_sp = candidates[candidates["species_safe"] == species_safe]
     total_seqs_by_key = all_sp.groupby("site_occasion_key")["rank"].max().to_dict()
 
-    sp_cands = _sort_frames(sp_cands, ["burst_id", "ts"])
+    sp_cands = sort_frames(sp_cands, ["burst_id", "ts"])
     return _build_events(sp_cands, total_seqs_by_key, image_base_dir, resolver=resolver)
 
 
@@ -232,7 +232,7 @@ def get_pending_events(
     rows = species_cands[rank_num.eq(species_cands["site_occasion_key"].map(current))]
     total_seqs_by_key = species_cands.groupby("site_occasion_key")["rank"].max().to_dict()
     events = _build_events(
-        _sort_frames(rows, ["rank", "burst_id", "ts"]), total_seqs_by_key, image_base_dir,
+        sort_frames(rows, ["rank", "burst_id", "ts"]), total_seqs_by_key, image_base_dir,
         with_burst_reps=True, resolver=resolver,
     )
     for e in events:
@@ -292,7 +292,7 @@ def get_review_events(
     shown = species_cands.merge(bursts, on=["site_occasion_key", "burst_id"])
 
     events = []
-    for key, group in _sort_frames(shown, ["burst_id", "ts"]).groupby(
+    for key, group in sort_frames(shown, ["burst_id", "ts"]).groupby(
         "site_occasion_key", sort=False
     ):
         # (already sorted above; ``group`` keeps that order)
@@ -321,7 +321,7 @@ def get_review_events(
                 "obsId":     row["observationID"],
                 "mediaId":   str(row["mediaID"]),
                 "img":       img_url,
-                "ts":        _frame_time(row),
+                "ts":        frame_time(row),
                 "prob":      round(float(row_prob), 3) if pd.notna(row_prob) else None,
                 "isContext": row_is_ctx,
                 # Boxes can only be drawn on images the app serves itself, not on remote ones.

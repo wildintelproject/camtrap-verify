@@ -211,6 +211,14 @@ def test_the_core_receives_no_framework_and_no_adapter_through_shared(path: Path
     assert not wrong, f"{_name(path)} receives {sorted(wrong)}"
 
 
+@pytest.mark.parametrize("path", sorted(SRC.rglob("*.py")), ids=_name)
+def test_a_private_name_stays_in_its_file(path: Path):
+    wrong = {f"{node.module}.{a.name}" for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+             if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == PACKAGE
+             for a in node.names if a.name.startswith("_") and not a.name.startswith("__")}
+    assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
+
+
 def test_no_folder_but_those_of_the_architecture():
     assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {
         "entrypoints", "modules", "shared", *SERVER}
