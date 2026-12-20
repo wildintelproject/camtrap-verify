@@ -174,14 +174,14 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
             if sd is None:
                 logger.debug("No previous session file found")
                 return
-            if not self._store.has_config(sd):
-                logger.warning("Last session dir no longer valid (missing config): %s", sd)
+            if not self._store.has_config(sd) or not self._store.has_manifest(sd):
+                logger.warning("Last session dir no longer valid (missing config or manifest): %s", sd)
                 return
             logger.info("Rehydrating last session from %s", sd)
             config = self._store.read_config(sd)
             if not isinstance(config, dict):
                 raise ValueError("config.json does not hold the settings of a session")
-            candidates = self._store.read_manifest(sd) if self._store.has_manifest(sd) else None
+            candidates = self._store.read_manifest(sd)
             rejected = self._store.read_rejected(sd)
         except Exception:
             logger.warning("Could not read the last session: the app starts without it", exc_info=True)
@@ -189,8 +189,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
         self._revision += 1
         self.state["session_dir"] = sd
         self.state["config"] = config
-        if candidates is not None:
-            self.state["candidates"] = candidates
+        self.state["candidates"] = candidates
         self.state["rejected_media"] = rejected
 
     def recent(self) -> list[RecentSession]:

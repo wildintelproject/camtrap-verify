@@ -21,7 +21,7 @@ def client():
 
 @pytest.mark.parametrize("damaged, content", [
     ("pointer", '{"session_'), ("pointer", "[]"), ("pointer", "{}"),
-    ("config.json", '{"camtrap'), ("config.json", "[]"), ("rejected_media.json", "["), ("candidate_manifest.csv", ""),
+    ("config.json", '{"camtrap'), ("config.json", "[]"), ("rejected_media.json", "["), ("candidate_manifest.csv", ""), ("candidate_manifest.csv", None),
 ])
 def test_a_damaged_file_leaves_the_app_without_a_session(client, camtrap_dir, tmp_path, damaged, content):
     r = client.post("/api/setup", json={
@@ -32,7 +32,11 @@ def test_a_damaged_file_leaves_the_app_without_a_session(client, camtrap_dir, tm
     session_dir = Path(r.json()["session_dir"])
     pointers = list(tmp_path.rglob("last_session.json"))
     assert len(pointers) == 1
-    (pointers[0] if damaged == "pointer" else session_dir / damaged).write_text(content)
+    target = pointers[0] if damaged == "pointer" else session_dir / damaged
+    if content is None:
+        target.unlink()
+    else:
+        target.write_text(content)
 
     fresh = app_container().get(SessionLibraryService)
     fresh.state.clear()          # type: ignore[attr-defined]
