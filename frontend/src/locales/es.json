@@ -33,9 +33,27 @@
     "hide": "No volver a mostrar esta página",
     "hide_error": "No se pudo guardar el ajuste."
   },
+  "wizard_step": {
+    "done": "Hecho",
+    "running": "En curso",
+    "failed": "Error",
+    "locked": "Bloqueado",
+    "completed": "Completado",
+    "open": "Abrir",
+    "open_step": "Abrir {{title}}",
+    "edit": "Editar",
+    "edit_step": "Editar {{title}}"
+  },
   "setup": {
+    "review_title": "Revisar y empezar",
+    "review_desc": "Esto es lo que se va a hacer. Si algo no está bien, edita ese paso con su lápiz.",
+    "review_table": "Lo que se va a hacer",
+    "review_question": "¿Quieres continuar?",
+    "review_yes": "Sí",
+    "review_no": "No",
+    "review_no_name": "Sin nombre",
+    "review_default_folder": "Carpeta por defecto",
     "hint_normal_mode": "Todo lo demás sale de Ajustes. Elige allí el modo experto para cambiarlo en una sesión.",
-    "steps_label": "Pasos",
     "steps": [
       "Origen",
       "Especies",

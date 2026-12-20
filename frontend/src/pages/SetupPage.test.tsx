@@ -176,3 +176,13 @@ describe('Trapper connection', () => {
     expect((document.querySelector('input[type="password"]') as HTMLInputElement).value).toBe('')
   })
 })
+
+describe('the wizard as a single page', () => {
+  it('shows the steps together: the first one open and the others locked', async () => {
+    renderSetup()
+
+    expect(await screen.findByRole('region', { name: 'Source' })).toHaveTextContent('How would you like to load the data?')
+    expect(screen.getAllByRole('img', { name: 'Locked' })).toHaveLength(4)
+    expect(screen.queryByText('Do you want to continue?')).not.toBeInTheDocument()
+  })
+})

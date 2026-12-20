@@ -33,9 +33,27 @@
     "hide": "Diese Seite nicht mehr anzeigen",
     "hide_error": "Die Einstellung konnte nicht gespeichert werden."
   },
+  "wizard_step": {
+    "done": "Fertig",
+    "running": "Läuft",
+    "failed": "Fehler",
+    "locked": "Gesperrt",
+    "completed": "Abgeschlossen",
+    "open": "Öffnen",
+    "open_step": "{{title}} öffnen",
+    "edit": "Bearbeiten",
+    "edit_step": "{{title}} bearbeiten"
+  },
   "setup": {
+    "review_title": "Prüfen und starten",
+    "review_desc": "Das wird jetzt getan. Wenn etwas nicht stimmt, bearbeiten Sie den Schritt mit dem Stift.",
+    "review_table": "Was getan wird",
+    "review_question": "Möchten Sie fortfahren?",
+    "review_yes": "Ja",
+    "review_no": "Nein",
+    "review_no_name": "Ohne Namen",
+    "review_default_folder": "Standardordner",
     "hint_normal_mode": "Alles Weitere kommt aus den Einstellungen. Wählen Sie dort den Expertenmodus, um es für eine Sitzung zu ändern.",
-    "steps_label": "Schritte",
     "steps": [
       "Quelle",
       "Arten",

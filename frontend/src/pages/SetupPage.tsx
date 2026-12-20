@@ -2,7 +2,7 @@ import { cleanSpeciesCutoffs } from '../utils/minScore'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PAGE_CLASS, PageTitle } from '../components/PageBar'
-import StepBar from '../components/StepBar'
+import WizardStep from '../components/WizardStep'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
@@ -55,6 +55,8 @@ const browseBtn = 'px-3 py-2 text-sm border border-l-0 border-zinc-300 dark:bord
 function SmallSpinner() {
   return <div className="w-4 h-4 border border-zinc-500 border-t-zinc-200 rounded-full animate-spin" />
 }
+
+const REVIEW = 4          // the last step: what is going to be done, before it is done
 
 export default function SetupPage({ onSetup }: Props) {
   const navigate = useNavigate()
@@ -297,6 +299,13 @@ export default function SetupPage({ onSetup }: Props) {
     setStep((s) => (mcLocked && s + 1 === 2 ? 3 : s + 1))
   }
 
+  const stepStatus = (i: number) => (step === i ? 'open' : i < step ? 'done' : 'locked')
+
+  function goTo(i: number) {
+    setStepError(null)
+    setStep(i)
+  }
+
   function goBack() {
     setStepError(null)
     if (step === 0 && sourceType === 'local' && localFormat !== null) {
@@ -433,12 +442,7 @@ export default function SetupPage({ onSetup }: Props) {
   }
 
   // ── Wizard ────────────────────────────────────────────────────────────────
-  return (
-    <div className={PAGE_CLASS}>
-    <PageTitle title={t('navbar.setup')} description={t('setup.page_description')} />
-
-      <StepBar labels={STEP_LABELS} current={step} />
-
+  const notices = (<>
       {stepError && (
         <div className="px-4 py-2 rounded bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm mb-4">
           {stepError}
@@ -462,819 +466,11 @@ export default function SetupPage({ onSetup }: Props) {
           </ul>
         </div>
       )}
+  </>)
 
-      {/* ── Step 0a: source selection ── */}
-      {step === 0 && sourceType === null && (
-        <div>
-          <h4 className="text-lg font-semibold mb-1">{t('setup.step0_source_title')}</h4>
-          <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t('setup.step0_source_desc')}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <button
-              className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
-              onClick={() => setSourceType('local')}
-            >
-              <span className="text-4xl">📁</span>
-              <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                {t('setup.source_local')}
-              </strong>
-              <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.source_local_desc')}</span>
-            </button>
-            <button
-              className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors text-center group"
-              onClick={() => setSourceType('trapper')}
-            >
-              <span className="text-4xl">🌐</span>
-              <strong className="text-zinc-900 dark:text-zinc-100 transition-colors">
-                {t('setup.source_trapper')}
-              </strong>
-              <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.source_trapper_desc')}</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── Step 0b: Trapper form ── */}
-      {step === 0 && sourceType === 'trapper' && (() => {
-        const tf = trapperForm
-        const setTF = (k: keyof typeof tf, v: string | boolean) => {
-          setTrapperForm(f => ({ ...f, [k]: v }))
-          if (k === 'url' || k === 'user' || k === 'password' || k === 'verifySsl') {
-            trapperAttempt.current++                    // a test in progress no longer counts
-            setTrapperConn({ status: 'idle', message: '' })
-            setTrapperResearchProjects([])
-            setTrapperClassificationProjects([])
-            setTrapperForm(f => ({ ...f, [k]: v, researchProject: '', classificationProject: '' }))
-          }
-        }
-        const hasProject = tf.researchProject !== ''
-        const canTest = tf.url !== '' && tf.user !== '' && tf.password !== ''
-        const isTesting = trapperConn.status === 'testing'
-        const canGenerate = trapperConn.status === 'ok' && tf.classificationProject !== ''
-        return (
-          <div>
-            {/* Connection */}
-            <h4 className="text-base font-semibold mb-4 text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs flex items-center justify-center font-bold">1</span>
-              {t('setup.trapper_conn_title')}
-            </h4>
-
-            <div className="mb-4">
-              <label className={labelClass}>{t('setup.trapper_url')}</label>
-              <input
-                className={inputClass}
-                placeholder="https://trapper.example.com"
-                value={tf.url}
-                onChange={e => setTF('url', e.target.value)}
-                autoComplete="url"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <label className={labelClass}>{t('setup.trapper_user')}</label>
-                <input
-                  className={inputClass}
-                  placeholder={t('setup.trapper_user_placeholder')}
-                  value={tf.user}
-                  onChange={e => setTF('user', e.target.value)}
-                  autoComplete="username"
-                />
-              </div>
-              <div>
-                <label className={labelClass}>{t('setup.trapper_password')}</label>
-                <input
-                  type="password"
-                  className={inputClass}
-                  placeholder="••••••••"
-                  value={tf.password}
-                  onChange={e => setTF('password', e.target.value)}
-                  autoComplete="current-password"
-                />
-              </div>
-            </div>
-
-            <div className="mb-4">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={!tf.verifySsl}
-                onClick={() => setTF('verifySsl', !tf.verifySsl)}
-                className="flex items-start gap-3 w-full text-left group"
-              >
-                <span
-                  className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
-                    !tf.verifySsl ? 'bg-blue-600' : 'bg-zinc-600'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
-                      !tf.verifySsl ? 'translate-x-4' : 'translate-x-0'
-                    }`}
-                  />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-                    {t('setup.trapper_self_signed')}
-                  </span>
-                  <span className={hintClass}>{t('setup.trapper_self_signed_hint')}</span>
-                </span>
-              </button>
-            </div>
-
-            <div className="mb-6">
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  disabled={!canTest || isTesting}
-                  onClick={handleTestConn}
-                  className={[
-                    'px-4 py-2 text-sm rounded border flex items-center gap-2 transition-colors',
-                    canTest && !isTesting
-                      ? 'border-zinc-400 dark:border-zinc-500 text-zinc-700 dark:text-zinc-200 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer'
-                      : 'border-zinc-300 dark:border-zinc-700 text-zinc-400 dark:text-zinc-600 cursor-not-allowed',
-                  ].join(' ')}
-                >
-                  {isTesting && <SmallSpinner />}
-                  {t(isTesting ? 'setup.trapper_testing' : 'setup.trapper_test')}
-                </button>
-              </div>
-
-              {trapperConn.status === 'ok' && (
-                <div className="flex items-center gap-1.5 mt-2 text-sm text-emerald-600 dark:text-emerald-400 justify-end">
-                  <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                  {trapperConn.message}
-                </div>
-              )}
-              {trapperConn.status === 'error' && (
-                <div className="mt-2 text-sm text-red-600 dark:text-red-400 text-right">
-                  {trapperConn.message}
-                </div>
-              )}
-            </div>
-
-            {/* Divider */}
-            <div className="border-t border-zinc-200 dark:border-zinc-700 mb-6" />
-
-            {/* Project selection */}
-            <h4 className="text-base font-semibold mb-4 text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs flex items-center justify-center font-bold">2</span>
-              {t('setup.trapper_projects_title')}
-            </h4>
-
-            <div className="mb-4">
-              <label className={labelClass}>{t('setup.trapper_research_project')}</label>
-              <select
-                disabled={trapperConn.status !== 'ok' || trapperResearchProjects.length === 0}
-                className={[
-                  inputClass,
-                  trapperConn.status !== 'ok' ? 'cursor-not-allowed opacity-50' : '',
-                ].join(' ')}
-                value={tf.researchProject}
-                onChange={e => handleResearchProjectChange(e.target.value)}
-              >
-                <option value="">
-                  {trapperConn.status !== 'ok'
-                    ? t('setup.trapper_research_hint')
-                    : t('setup.trapper_research_placeholder')}
-                </option>
-                {trapperResearchProjects.map(p => (
-                  <option key={p.pk} value={String(p.pk)}>
-                    {p.acronym ? `${p.acronym} — ${p.name}` : p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="mb-6">
-              <label className={labelClass}>{t('setup.trapper_classification')}</label>
-              <select
-                disabled={!hasProject || loadingClassProjects}
-                className={[
-                  inputClass,
-                  !hasProject || loadingClassProjects ? 'cursor-not-allowed opacity-50' : '',
-                ].join(' ')}
-                value={tf.classificationProject}
-                onChange={e => setTF('classificationProject', e.target.value)}
-              >
-                <option value="">
-                  {loadingClassProjects
-                    ? t('setup.trapper_classification_loading')
-                    : !hasProject
-                      ? t('setup.trapper_classification_wait')
-                      : t('setup.trapper_classification_placeholder')}
-                </option>
-                {trapperClassificationProjects.map(p => (
-                  <option key={p.pk} value={String(p.pk)}>
-                    {p.name}{p.is_active ? '' : ` (${t('setup.trapper_inactive')})`}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col items-end gap-2">
-              <button
-                type="button"
-                disabled={!canGenerate || generating}
-                onClick={handleGenerate}
-                className={[
-                  'px-5 py-2 text-sm rounded bg-emerald-600 text-white flex items-center gap-2 transition-opacity',
-                  !canGenerate || generating
-                    ? 'opacity-40 cursor-not-allowed'
-                    : 'hover:bg-emerald-700 cursor-pointer',
-                ].join(' ')}
-              >
-                {generating && <SmallSpinner />}
-                {t(generating ? 'setup.trapper_generating' : 'setup.trapper_generate')}
-              </button>
-              {genError && (
-                <p className="text-sm text-red-600 dark:text-red-400 text-right">{genError}</p>
-              )}
-            </div>
-          </div>
-        )
-      })()}
-
-      {/* ── Step 0c: local format selector ── */}
-      {step === 0 && sourceType === 'local' && localFormat === null && (
-        <div>
-          <h4 className="text-lg font-semibold mb-1">{t('setup.local_format_title')}</h4>
-          <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t('setup.local_format_desc')}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <button
-              className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
-              onClick={() => setLocalFormat('camtrapdp')}
-            >
-              <span className="text-4xl">📁</span>
-              <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                {t('setup.local_format_camtrapdp')}
-              </strong>
-              <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_camtrapdp_desc')}</span>
-            </button>
-            <button
-              className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
-              onClick={() => setLocalFormat('deepfaune')}
-            >
-              <span className="text-4xl">🤖</span>
-              <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                {t('setup.local_format_deepfaune')}
-              </strong>
-              <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_deepfaune_desc')}</span>
-            </button>
-            <button
-              className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
-              onClick={() => setLocalFormat('csv')}
-            >
-              <span className="text-4xl">📊</span>
-              <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                {t('setup.local_format_csv')}
-              </strong>
-              <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_csv_desc')}</span>
-            </button>
-            <button
-              className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
-              onClick={() => setLocalFormat('multiclassifier')}
-            >
-              <span className="text-4xl">🧩</span>
-              <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                {t('setup.local_format_mc')}
-              </strong>
-              <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_mc_desc')}</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── Step 0d: CamtrapDP directory ── */}
-      {step === 0 && sourceType === 'local' && localFormat === 'camtrapdp' && (
-        <div>
-          <h4 className="text-lg font-semibold mb-1">{t(mcLocked ? 'setup.mc_dataset_title' : 'setup.step0_title')}</h4>
-          <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t(mcLocked ? 'setup.mc_dataset_desc' : 'setup.step0_desc')}</p>
-
-          {mcLocked && (
-            <div className="mb-6">
-              <label className={labelClass}>{t('setup.label_data_dir')}</label>
-              <p className="font-mono text-sm break-all text-zinc-800 dark:text-zinc-200" data-testid="mc-dataset-path">{form.camtrap_dir}</p>
-            </div>
-          )}
-          {!mcLocked && (
-          <div className="mb-6">
-            <label className={labelClass}>{t('setup.label_data_dir')}</label>
-            <div className="flex">
-              <input
-                className={`${inputClass} rounded-r-none`}
-                placeholder={t('setup.placeholder_data_dir')}
-                value={form.camtrap_dir}
-                onChange={(e) => set('camtrap_dir', e.target.value)}
-              />
-              <button type="button" className={browseBtn}
-                onClick={() => setPicker('camtrap_dir')} disabled={inspecting}>
-                {inspecting ? <SmallSpinner /> : t('setup.browse')}
-              </button>
-            </div>
-          </div>
-          )}
-
-          <div className="mb-6">
-            <label className={labelClass}>
-              {t('setup.label_image_base_dir')}{' '}
-              <span className="text-zinc-400 font-normal">{t('setup.label_output_optional')}</span>
-            </label>
-            <div className="flex">
-              <input
-                className={`${inputClass} rounded-r-none`}
-                placeholder={t('setup.placeholder_image_base_dir')}
-                value={form.image_base_dir}
-                onChange={(e) => set('image_base_dir', e.target.value)}
-              />
-              <button type="button" className={browseBtn}
-                onClick={() => setPicker('img_base_dir')}>
-                {t('setup.browse')}
-              </button>
-            </div>
-            <p className={hintClass}>{t('setup.hint_image_base_dir')}</p>
-            {form.image_base_dir.trim() && (
-              <div className="mt-3">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={form.flat_search}
-                  onClick={() => set('flat_search', !form.flat_search)}
-                  className="flex items-start gap-3 w-full text-left group"
-                >
-                  <span
-                    className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
-                      form.flat_search ? 'bg-blue-600' : 'bg-zinc-600'
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
-                        form.flat_search ? 'translate-x-4' : 'translate-x-0'
-                      }`}
-                    />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-                      {t('setup.label_flat_search')}
-                    </span>
-                    <span className={hintClass}>{t('setup.hint_flat_search')}</span>
-                  </span>
-                </button>
-              </div>
-            )}
-            {checkingImages && (
-              <p className={hintClass}>{t('setup.checking_images')}</p>
-            )}
-            {!checkingImages && imageCheck && imageCheck.ambiguous.length > 0 && (
-              <div className="flex items-start gap-2 px-3 py-2 mt-2 rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 text-sm">
-                <svg className="flex-shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M7.5 1C3.91 1 1 3.91 1 7.5S3.91 14 7.5 14 14 11.09 14 7.5 11.09 1 7.5 1zm.75 10.5h-1.5V7h1.5v4.5zm0-6h-1.5V4h1.5v1.5z" fill="currentColor"/>
-                </svg>
-                <span>
-                  {t('setup.err_ambiguous_images', { count: imageCheck.ambiguous.length })}{' '}
-                  {imageCheck.ambiguous.slice(0, 5).map((a) => a.fileName).join(', ')}
-                </span>
-              </div>
-            )}
-            {!checkingImages && imageCheck && imageCheck.ambiguous.length === 0 && imageCheck.missing > 0 && (
-              <div className="flex items-start gap-2 px-3 py-2 mt-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-sm">
-                <svg className="flex-shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M7.5 1C3.91 1 1 3.91 1 7.5S3.91 14 7.5 14 14 11.09 14 7.5 11.09 1 7.5 1zm.75 10.5h-1.5V7h1.5v4.5zm0-6h-1.5V4h1.5v1.5z" fill="currentColor"/>
-                </svg>
-                <span>{t('setup.images_missing_warning', { missing: imageCheck.missing, total: imageCheck.total })}</span>
-              </div>
-            )}
-            {!checkingImages && imageCheck && imageCheck.permission_denied > 0 && (
-              <div className="flex items-start gap-2 px-3 py-2 mt-2 rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 text-sm">
-                <svg className="flex-shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M7.5 1C3.91 1 1 3.91 1 7.5S3.91 14 7.5 14 14 11.09 14 7.5 11.09 1 7.5 1zm.75 10.5h-1.5V7h1.5v4.5zm0-6h-1.5V4h1.5v1.5z" fill="currentColor"/>
-                </svg>
-                <span>{t('setup.images_permission_denied_warning', { count: imageCheck.permission_denied, total: imageCheck.total })}</span>
-              </div>
-            )}
-          </div>
-
-        </div>
-      )}
-
-      {/* ── Step 0e: DeepFaune CSV ── */}
-      {step === 0 && sourceType === 'local' && localFormat === 'deepfaune' && (
-        <div>
-          <h4 className="text-lg font-semibold mb-1">{t('setup.deepfaune_title')}</h4>
-          <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t('setup.deepfaune_desc')}</p>
-
-          <div className="mb-6">
-            <label className={labelClass}>{t('setup.deepfaune_csv_label')}</label>
-            <div className="flex">
-              <input
-                className={`${inputClass} rounded-r-none`}
-                placeholder={t('setup.deepfaune_csv_placeholder')}
-                value={deepfauneForm.csvPath}
-                onChange={(e) => setDeepfauneForm(f => ({ ...f, csvPath: e.target.value }))}
-              />
-              <button type="button" className={browseBtn}
-                onClick={() => setPicker('df_csv')}>
-                {t('setup.browse')}
-              </button>
-            </div>
-            <p className={hintClass}>{t('setup.deepfaune_csv_hint')}</p>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <button type="button" className={btnOutline} onClick={goBack}>
-              {t('setup.back')}
-            </button>
-            <div className="flex flex-col items-end gap-2">
-              <button
-                type="button"
-                disabled={!deepfauneForm.csvPath || converting}
-                onClick={handleDeepfauneConvert}
-                className={[
-                  'px-5 py-2 text-sm rounded bg-emerald-600 text-white flex items-center gap-2 transition-opacity',
-                  !deepfauneForm.csvPath || converting
-                    ? 'opacity-40 cursor-not-allowed'
-                    : 'hover:bg-emerald-700 cursor-pointer',
-                ].join(' ')}
-              >
-                {converting && <SmallSpinner />}
-                {t(converting ? 'setup.deepfaune_converting' : 'setup.deepfaune_convert')}
-              </button>
-              {convertError && (
-                <p className="text-sm text-red-600 dark:text-red-400 text-right">{convertError}</p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Step 0f: CSV personalizado ── */}
-      {step === 0 && sourceType === 'local' && localFormat === 'csv' && (
-        <CsvImportForm onConverted={afterConversion} onBack={goBack} />
-      )}
-
-      {/* ── Step 0g: combine several classifiers ── */}
-      {step === 0 && sourceType === 'local' && localFormat === 'multiclassifier' && (
-        <MultiClassifierForm onConverted={afterMcConversion} onBack={goBack} />
-      )}
-
-      {/* ── Step 1 ── */}
-      {step === 1 && (
-        <div>
-          <h4 className="text-lg font-semibold mb-1">{t('setup.step1_title')}</h4>
-          <p className="text-zinc-500 dark:text-zinc-400 mb-1 text-sm">{t('setup.step1_desc')}</p>
-
-          {availableSpecies.length > 0 && (
-            <div className="flex gap-2 mb-3">
-              <button type="button" className={btnOutlineSm}
-                onClick={() => setSelectedSpecies(new Set(availableSpecies))}>
-                {t('setup.select_all')}
-              </button>
-              <button type="button" className={btnOutlineSm}
-                onClick={() => setSelectedSpecies(new Set())}>
-                {t('setup.deselect_all')}
-              </button>
-            </div>
-          )}
-
-          <div className="border border-zinc-300 dark:border-zinc-700 rounded p-3 mb-3 overflow-y-auto" style={{ maxHeight: 280 }}>
-            {availableSpecies.length === 0 && (
-              <p className="text-zinc-500 dark:text-zinc-400 mb-0 text-sm">{t('setup.no_species')}</p>
-            )}
-            {availableSpecies.map((sp) => (
-              <label key={sp} className="flex items-center gap-2 mb-1 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 rounded border-zinc-400 accent-blue-600"
-                  id={`sp-${sp}`}
-                  checked={selectedSpecies.has(sp)}
-                  onChange={() => toggleSpecies(sp)}
-                />
-                <span className="font-mono text-sm text-zinc-900 dark:text-zinc-100">{sp}</span>
-              </label>
-            ))}
-          </div>
-
-          <div className="text-zinc-500 dark:text-zinc-400 text-xs mt-1">
-            {t(selectedSpecies.size === 1 ? 'setup.species_count_one' : 'setup.species_count_other',
-              { count: selectedSpecies.size })}
-          </div>
-        </div>
-      )}
-
-      {/* ── Step 2 ── */}
-      {step === 2 && (
-        <div>
-          <h4 className="text-lg font-semibold mb-1">{t('setup.step2_title')}</h4>
-          <p className="text-zinc-500 dark:text-zinc-400 mb-4 text-sm">{t('setup.step2_desc')}</p>
-          {dataRange && (
-            <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-sm mb-6">
-              <svg className="flex-shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M7.5 1C3.91 1 1 3.91 1 7.5S3.91 14 7.5 14 14 11.09 14 7.5 11.09 1 7.5 1zm.75 10.5h-1.5V7h1.5v4.5zm0-6h-1.5V4h1.5v1.5z" fill="currentColor"/>
-              </svg>
-              <span>{t('setup.data_range', { min: formatDate(dataRange.min), max: formatDate(dataRange.max) })}</span>
-            </div>
-          )}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className={labelClass}>{t('setup.label_start')}</label>
-              <input type="date" className={inputClass} value={form.study_start} disabled={mcLocked}
-                min={dataRange?.min} max={dataRange?.max}
-                onChange={(e) => set('study_start', e.target.value)} />
-            </div>
-            <div>
-              <label className={labelClass}>{t('setup.label_end')}</label>
-              <input type="date" className={inputClass} value={form.study_end} disabled={mcLocked}
-                min={dataRange?.min} max={dataRange?.max}
-                onChange={(e) => set('study_end', e.target.value)} />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Step 3 ── */}
-      {step === 3 && (
-        <div>
-          <h4 className="text-lg font-semibold mb-6">{t('setup.step3_title')}</h4>
-
-          <div className="mb-6">
-            <label className={labelClass}>{t('session_name.label')}</label>
-            <input
-              type="text" className={inputClass} maxLength={120}
-              placeholder={t('session_name.placeholder')}
-              value={form.session_name ?? ''}
-              onChange={(e) => set('session_name', e.target.value)}
-            />
-            <p className={hintClass}>{t('session_name.hint')}</p>
-          </div>
-
-          {!simple && (<>
-          {/* ── Output location ── */}
-          <div className="mb-6">
-            <label className={labelClass}>
-              {t('setup.label_output_dir')}{' '}
-              <span className="text-zinc-400 font-normal">{t('setup.label_output_optional')}</span>
-            </label>
-            <div className="flex">
-              <input
-                className={`${inputClass} rounded-r-none`}
-                placeholder={defaultOutputDir ? t('setup.placeholder_output_dir_at', { path: defaultOutputDir }) : t('setup.placeholder_output_dir')}
-                value={form.output_dir}
-                onChange={(e) => set('output_dir', e.target.value)}
-              />
-              <button type="button" className={browseBtn}
-                onClick={() => setPicker('output_dir')}>
-                {t('setup.browse')}
-              </button>
-            </div>
-            <p className={hintClass}>{t('setup.hint_output_dir')}</p>
-          </div>
-
-          <div className="border-t border-zinc-200 dark:border-zinc-700 mt-2 mb-5" />
-          </>)}
-
-          {/* ── Sampling parameters ── */}
-          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
-            {t('setup.section_sampling')}
-          </p>
-          {!mcLocked && (
-          <p className="text-zinc-500 dark:text-zinc-400 mb-4 text-sm"
-            dangerouslySetInnerHTML={{ __html: t('setup.step3_desc') }} />
-          )}
-          {mcLocked && (
-            <div className="mb-6 px-3.5 py-2.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-sm" data-testid="mc-sampling-summary">
-              {t('setup.mc_sampling_summary', {
-                start: formatDate(form.study_start), end: formatDate(form.study_end),
-                duration: occasionDuration(t, form.occasion_days, form.occasion_hours),
-                gap: form.gap_seconds,
-              })}
-            </div>
-          )}
-
-          {!mcLocked && (
-          <div className="mb-6">
-            <label htmlFor="setup-occ" className={labelClass}>{t('setup.label_occasion_length')}</label>
-            <OccasionLength id="setup-occ" days={form.occasion_days} hours={form.occasion_hours} inputClass={inputClass}
-              onChange={(d, h) => setForm((f) => ({ ...f, occasion_days: d, occasion_hours: h }))} />
-            <p className={hintClass}>{hoursMode ? t('setup.hint_occasion_hours') : t('setup.hint_occasion_days')}</p>
-            {hoursMode && (
-              <p className="mt-2 text-xs rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200" role="note">
-                {t('setup.warn_occasion_hours')}
-              </p>
-            )}
-          </div>
-          )}
-
-          {!simple && (<>
-          {!mcLocked && (
-          <div className="mb-6">
-            <label className={labelClass}>{t('setup.label_gap')}</label>
-            <input type="number" className={inputClass} min={1} value={form.gap_seconds}
-              onChange={(e) => set('gap_seconds', wholeNumber(e.target.value, 1, 60))} />
-            <p className={hintClass}>{t('setup.hint_gap')}</p>
-          </div>
-          )}
-          </>)}
-
-          {mcLocked && (
-            <div className="mb-6">
-              <label className={labelClass}>{t('setup.label_min_score')}</label>
-              <p className="text-sm text-zinc-700 dark:text-zinc-300">{t('setup.mc_locked_score')}</p>
-            </div>
-          )}
-
-          {!mcLocked && (
-          <div className="mb-6">
-            <label className={labelClass}>{t('setup.label_min_score')}</label>
-            <div className="flex items-center gap-3">
-              <input type="range" className="flex-1 accent-blue-600"
-                min={0} max={1} step={0.05} value={form.min_score}
-                onChange={(e) => set('min_score', Number(e.target.value))} />
-              <span className="px-2 py-1 bg-zinc-700 text-zinc-200 text-sm rounded font-mono text-center" style={{ minWidth: 48 }}>
-                {form.min_score.toFixed(2)}
-              </span>
-            </div>
-            <p className={hintClass}>{t('setup.hint_min_score')}</p>
-            {!simple && selectedSpecies.size > 0 && (
-              <details className="mt-3 rounded border border-zinc-300 dark:border-zinc-700 px-3 py-2">
-                <summary className="cursor-pointer text-sm font-semibold text-zinc-700 dark:text-zinc-300 select-none">
-                  {t('setup.label_min_score_by_species')}
-                  {Object.keys(cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies)).length > 0 && (
-                    <span className="ml-2 px-1.5 py-0.5 text-xs rounded-full bg-blue-600 text-white">
-                      {Object.keys(cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies)).length}
-                    </span>
-                  )}
-                </summary>
-                <p className={hintClass}>{t('setup.hint_min_score_by_species')}</p>
-                <div className="mt-2 flex flex-col gap-1.5">
-                  {[...selectedSpecies].sort().map((sp) => (
-                    <label key={sp} className="flex items-center justify-between gap-3 text-sm">
-                      <span className="italic text-zinc-700 dark:text-zinc-300">{sp}</span>
-                      <input
-                        type="number" min={0} max={1} step={0.05} className={inputClass} style={{ width: 110 }}
-                        aria-label={`${t('setup.label_min_score')} — ${sp}`}
-                        placeholder={form.min_score.toFixed(2)}
-                        value={cutoffs[sp] ?? ''}
-                        onChange={(e) => {
-                          const next = { ...cutoffs }
-                          if (e.target.value === '') delete next[sp]
-                          else next[sp] = Number(e.target.value)
-                          set('min_score_by_species', next)
-                        }}
-                      />
-                    </label>
-                  ))}
-                </div>
-                {Object.keys(form.min_score_by_species ?? {}).length > 0 && (
-                  <button type="button" className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:underline"
-                    onClick={() => set('min_score_by_species', {})}>
-                    {t('setup.reset_min_score_by_species')}
-                  </button>
-                )}
-              </details>
-            )}
-          </div>
-          )}
-
-          {!simple && (<>
-          <div className="mb-6">
-            <label className={labelClass}>{t('setup.label_review_order')}</label>
-            <select className={inputClass} value={form.review_order ?? 'score'}
-              onChange={(e) => set('review_order', e.target.value as 'score' | 'time')}>
-              <option value="score">{t('setup.review_order_score')}</option>
-              <option value="time">{t('setup.review_order_time')}</option>
-            </select>
-            <p className={hintClass}>{t('setup.hint_review_order')}</p>
-            {form.review_order === 'time' && mcLocked && mcFilter === 'cells' && (
-              <p className="text-xs mt-1 text-amber-600 dark:text-amber-400">{t('setup.review_order_mc_warning')}</p>
-            )}
-            {form.review_order === 'time' && (form.min_score > 0 || Object.values(form.min_score_by_species ?? {}).some((v) => v > 0)) && (
-              <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">{t('setup.hint_review_order_cutoff')}</p>
-            )}
-          </div>
-
-          {/* ── Confirmation parameters ── */}
-          <div className="border-t border-zinc-200 dark:border-zinc-700 mt-2 mb-5" />
-          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-4">
-            {t('setup.section_confirmation')}
-          </p>
-
-          <div className="mb-6">
-            <label className={labelClass}>{t('setup.label_classified_by')}</label>
-            <input
-              type="text"
-              className={inputClass}
-              placeholder="expert_review"
-              value={form.classified_by}
-              onChange={(e) => set('classified_by', e.target.value)}
-            />
-            <p className={hintClass}>{t('setup.hint_classified_by')}</p>
-          </div>
-
-          <div className="mb-6">
-            <label className={labelClass}>{t('setup.label_review_idle_seconds')}</label>
-            <input
-              type="number"
-              min={10}
-              step={10}
-              className={inputClass}
-              value={form.review_idle_seconds}
-              onChange={(e) => set('review_idle_seconds', wholeNumber(e.target.value, 10, 120))}
-            />
-            <p className={hintClass}>{t('setup.hint_review_idle_seconds')}</p>
-          </div>
-
-          <div className="mb-4">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={form.extended_confirmation}
-              onClick={() => set('extended_confirmation', !form.extended_confirmation)}
-              className="flex items-start gap-3 w-full text-left group"
-            >
-              <span
-                className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
-                  form.extended_confirmation ? 'bg-blue-600' : 'bg-zinc-600'
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
-                    form.extended_confirmation ? 'translate-x-4' : 'translate-x-0'
-                  }`}
-                />
-              </span>
-              <span>
-                <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-                  {t('setup.label_extended_confirmation')}
-                </span>
-                <span className={hintClass}>{t('setup.hint_extended_confirmation')}</span>
-              </span>
-            </button>
-          </div>
-
-          <div className="mb-4">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={form.record_rejection_species}
-              onClick={() => set('record_rejection_species', !form.record_rejection_species)}
-              className="flex items-start gap-3 w-full text-left group"
-            >
-              <span
-                className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
-                  form.record_rejection_species ? 'bg-blue-600' : 'bg-zinc-600'
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
-                    form.record_rejection_species ? 'translate-x-4' : 'translate-x-0'
-                  }`}
-                />
-              </span>
-              <span>
-                <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-                  {t('setup.label_record_rejection_species')}
-                </span>
-                <span className={hintClass}>{t('setup.hint_record_rejection_species')}</span>
-              </span>
-            </button>
-          </div>
-
-          <div className="mb-2">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={form.include_burst_context}
-              onClick={() => set('include_burst_context', !form.include_burst_context)}
-              className="flex items-start gap-3 w-full text-left group"
-            >
-              <span
-                className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
-                  form.include_burst_context ? 'bg-blue-600' : 'bg-zinc-600'
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
-                    form.include_burst_context ? 'translate-x-4' : 'translate-x-0'
-                  }`}
-                />
-              </span>
-              <span>
-                <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-                  {t('setup.label_burst_context')}
-                </span>
-                <span className={hintClass}>{t('setup.hint_burst_context')}</span>
-              </span>
-            </button>
-          </div>
-          </>)}
-
-          {simple && <p className={hintClass}>{t('setup.hint_normal_mode')}</p>}
-        </div>
-      )}
-
-      {/* Navigation */}
-      <div className="flex justify-between mt-10">
+  const navigation = (
+    <>
+      <div className="flex justify-between mt-6">
         {step === 0 && sourceType === 'local' && (localFormat === 'deepfaune' || localFormat === 'csv' || localFormat === 'multiclassifier')
           ? <div />
           : <button type="button" className={btnOutline} onClick={goBack}>
@@ -1283,7 +479,7 @@ export default function SetupPage({ onSetup }: Props) {
         }
         {(step === 0 && sourceType === null) || (step === 0 && sourceType === 'local' && localFormat === null) || (step === 0 && sourceType === 'local' && localFormat === 'deepfaune') || (step === 0 && sourceType === 'local' && localFormat === 'csv') || (step === 0 && sourceType === 'local' && localFormat === 'multiclassifier') || (step === 0 && sourceType === 'trapper') ? (
           <div />
-        ) : step < STEP_LABELS.length - 1 ? (
+        ) : step < REVIEW ? (
           <button type="button" className={btnPrimary} onClick={goNext}>
             {t('setup.next')}
           </button>
@@ -1295,6 +491,878 @@ export default function SetupPage({ onSetup }: Props) {
           </button>
         )}
       </div>
+    </>
+  )
+
+  // What each step says once it is done, and what the last one reviews
+  const sourceName = sourceType === 'trapper' ? 'Trapper' : t(mcLocked ? 'setup.local_format_mc' : 'setup.local_format_camtrapdp')
+  const sourceSummary = [sourceName, form.camtrap_dir].filter(Boolean).join(' · ')
+  const speciesSummary = `${t(selectedSpecies.size === 1 ? 'setup.species_count_one' : 'setup.species_count_other', { count: selectedSpecies.size }).replace(/\.$/, '')}: ${[...selectedSpecies].sort().join(', ')}`
+  const periodSummary = form.study_start && form.study_end ? `${formatDate(form.study_start)} – ${formatDate(form.study_end)}` : ''
+  const occasion = occasionDuration(t, form.occasion_days, form.occasion_hours)
+  const minScore = mcLocked ? t('setup.mc_locked_score') : form.min_score.toFixed(2)
+  const paramsSummary = [form.session_name, occasion, minScore].filter(Boolean).join(' · ')
+  const onOff = (v: boolean | undefined) => t(v ? 'setup.review_yes' : 'setup.review_no')
+  const speciesCutoffs = Object.entries(cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies))
+  const reviewRows: [string, string][] = [
+    [t('session_name.label'), form.session_name || t('setup.review_no_name')],
+    [t('setup.label_data_dir'), form.camtrap_dir],
+    ...(form.image_base_dir ? [[t('setup.label_image_base_dir'), form.image_base_dir] as [string, string]] : []),
+    [STEP_LABELS[1], speciesSummary],
+    [STEP_LABELS[2], periodSummary],
+    [t('setup.label_occasion_length'), occasion],
+    [t('setup.label_min_score'), minScore],
+    [t('setup.label_output_dir'), form.output_dir || defaultOutputDir || t('setup.review_default_folder')],
+    ...(simple ? [] : [
+      [t('setup.label_gap'), String(form.gap_seconds)],
+      ...(speciesCutoffs.length ? [[t('setup.label_min_score_by_species'), speciesCutoffs.map(([sp, v]) => `${sp}: ${v}`).join(', ')]] : []),
+      [t('setup.label_review_order'), t(form.review_order === 'time' ? 'setup.review_order_time' : 'setup.review_order_score')],
+      [t('setup.label_classified_by'), form.classified_by],
+      [t('setup.label_review_idle_seconds'), String(form.review_idle_seconds)],
+      [t('setup.label_extended_confirmation'), onOff(form.extended_confirmation)],
+      [t('setup.label_record_rejection_species'), onOff(form.record_rejection_species)],
+      [t('setup.label_burst_context'), onOff(form.include_burst_context)],
+    ] as [string, string][]),
+  ]
+
+  return (
+    <div className={PAGE_CLASS}>
+    <PageTitle title={t('navbar.setup')} description={t('setup.page_description')} />
+
+      <WizardStep n={1} title={STEP_LABELS[0]} description={t('setup.step0_source_desc')} status={stepStatus(0)}
+        canEdit={!submitting} onEdit={() => goTo(0)} summary={sourceSummary}>
+        {step === 0 && (<>
+          {notices}
+          {/* ── Step 0a: source selection ── */}
+          {step === 0 && sourceType === null && (
+            <div>
+              <h4 className="text-lg font-semibold mb-1">{t('setup.step0_source_title')}</h4>
+              <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t('setup.step0_source_desc')}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button
+                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
+                  onClick={() => setSourceType('local')}
+                >
+                  <span className="text-4xl">📁</span>
+                  <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
+                    {t('setup.source_local')}
+                  </strong>
+                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.source_local_desc')}</span>
+                </button>
+                <button
+                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors text-center group"
+                  onClick={() => setSourceType('trapper')}
+                >
+                  <span className="text-4xl">🌐</span>
+                  <strong className="text-zinc-900 dark:text-zinc-100 transition-colors">
+                    {t('setup.source_trapper')}
+                  </strong>
+                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.source_trapper_desc')}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ── Step 0b: Trapper form ── */}
+          {step === 0 && sourceType === 'trapper' && (() => {
+            const tf = trapperForm
+            const setTF = (k: keyof typeof tf, v: string | boolean) => {
+              setTrapperForm(f => ({ ...f, [k]: v }))
+              if (k === 'url' || k === 'user' || k === 'password' || k === 'verifySsl') {
+                trapperAttempt.current++                    // a test in progress no longer counts
+                setTrapperConn({ status: 'idle', message: '' })
+                setTrapperResearchProjects([])
+                setTrapperClassificationProjects([])
+                setTrapperForm(f => ({ ...f, [k]: v, researchProject: '', classificationProject: '' }))
+              }
+            }
+            const hasProject = tf.researchProject !== ''
+            const canTest = tf.url !== '' && tf.user !== '' && tf.password !== ''
+            const isTesting = trapperConn.status === 'testing'
+            const canGenerate = trapperConn.status === 'ok' && tf.classificationProject !== ''
+            return (
+              <div>
+                {/* Connection */}
+                <h4 className="text-base font-semibold mb-4 text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs flex items-center justify-center font-bold">1</span>
+                  {t('setup.trapper_conn_title')}
+                </h4>
+
+                <div className="mb-4">
+                  <label className={labelClass}>{t('setup.trapper_url')}</label>
+                  <input
+                    className={inputClass}
+                    placeholder="https://trapper.example.com"
+                    value={tf.url}
+                    onChange={e => setTF('url', e.target.value)}
+                    autoComplete="url"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <label className={labelClass}>{t('setup.trapper_user')}</label>
+                    <input
+                      className={inputClass}
+                      placeholder={t('setup.trapper_user_placeholder')}
+                      value={tf.user}
+                      onChange={e => setTF('user', e.target.value)}
+                      autoComplete="username"
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>{t('setup.trapper_password')}</label>
+                    <input
+                      type="password"
+                      className={inputClass}
+                      placeholder="••••••••"
+                      value={tf.password}
+                      onChange={e => setTF('password', e.target.value)}
+                      autoComplete="current-password"
+                    />
+                  </div>
+                </div>
+
+                <div className="mb-4">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!tf.verifySsl}
+                    onClick={() => setTF('verifySsl', !tf.verifySsl)}
+                    className="flex items-start gap-3 w-full text-left group"
+                  >
+                    <span
+                      className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
+                        !tf.verifySsl ? 'bg-blue-600' : 'bg-zinc-600'
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                          !tf.verifySsl ? 'translate-x-4' : 'translate-x-0'
+                        }`}
+                      />
+                    </span>
+                    <span>
+                      <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+                        {t('setup.trapper_self_signed')}
+                      </span>
+                      <span className={hintClass}>{t('setup.trapper_self_signed_hint')}</span>
+                    </span>
+                  </button>
+                </div>
+
+                <div className="mb-6">
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={!canTest || isTesting}
+                      onClick={handleTestConn}
+                      className={[
+                        'px-4 py-2 text-sm rounded border flex items-center gap-2 transition-colors',
+                        canTest && !isTesting
+                          ? 'border-zinc-400 dark:border-zinc-500 text-zinc-700 dark:text-zinc-200 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer'
+                          : 'border-zinc-300 dark:border-zinc-700 text-zinc-400 dark:text-zinc-600 cursor-not-allowed',
+                      ].join(' ')}
+                    >
+                      {isTesting && <SmallSpinner />}
+                      {t(isTesting ? 'setup.trapper_testing' : 'setup.trapper_test')}
+                    </button>
+                  </div>
+
+                  {trapperConn.status === 'ok' && (
+                    <div className="flex items-center gap-1.5 mt-2 text-sm text-emerald-600 dark:text-emerald-400 justify-end">
+                      <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                      {trapperConn.message}
+                    </div>
+                  )}
+                  {trapperConn.status === 'error' && (
+                    <div className="mt-2 text-sm text-red-600 dark:text-red-400 text-right">
+                      {trapperConn.message}
+                    </div>
+                  )}
+                </div>
+
+                {/* Divider */}
+                <div className="border-t border-zinc-200 dark:border-zinc-700 mb-6" />
+
+                {/* Project selection */}
+                <h4 className="text-base font-semibold mb-4 text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs flex items-center justify-center font-bold">2</span>
+                  {t('setup.trapper_projects_title')}
+                </h4>
+
+                <div className="mb-4">
+                  <label className={labelClass}>{t('setup.trapper_research_project')}</label>
+                  <select
+                    disabled={trapperConn.status !== 'ok' || trapperResearchProjects.length === 0}
+                    className={[
+                      inputClass,
+                      trapperConn.status !== 'ok' ? 'cursor-not-allowed opacity-50' : '',
+                    ].join(' ')}
+                    value={tf.researchProject}
+                    onChange={e => handleResearchProjectChange(e.target.value)}
+                  >
+                    <option value="">
+                      {trapperConn.status !== 'ok'
+                        ? t('setup.trapper_research_hint')
+                        : t('setup.trapper_research_placeholder')}
+                    </option>
+                    {trapperResearchProjects.map(p => (
+                      <option key={p.pk} value={String(p.pk)}>
+                        {p.acronym ? `${p.acronym} — ${p.name}` : p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="mb-6">
+                  <label className={labelClass}>{t('setup.trapper_classification')}</label>
+                  <select
+                    disabled={!hasProject || loadingClassProjects}
+                    className={[
+                      inputClass,
+                      !hasProject || loadingClassProjects ? 'cursor-not-allowed opacity-50' : '',
+                    ].join(' ')}
+                    value={tf.classificationProject}
+                    onChange={e => setTF('classificationProject', e.target.value)}
+                  >
+                    <option value="">
+                      {loadingClassProjects
+                        ? t('setup.trapper_classification_loading')
+                        : !hasProject
+                          ? t('setup.trapper_classification_wait')
+                          : t('setup.trapper_classification_placeholder')}
+                    </option>
+                    {trapperClassificationProjects.map(p => (
+                      <option key={p.pk} value={String(p.pk)}>
+                        {p.name}{p.is_active ? '' : ` (${t('setup.trapper_inactive')})`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col items-end gap-2">
+                  <button
+                    type="button"
+                    disabled={!canGenerate || generating}
+                    onClick={handleGenerate}
+                    className={[
+                      'px-5 py-2 text-sm rounded bg-emerald-600 text-white flex items-center gap-2 transition-opacity',
+                      !canGenerate || generating
+                        ? 'opacity-40 cursor-not-allowed'
+                        : 'hover:bg-emerald-700 cursor-pointer',
+                    ].join(' ')}
+                  >
+                    {generating && <SmallSpinner />}
+                    {t(generating ? 'setup.trapper_generating' : 'setup.trapper_generate')}
+                  </button>
+                  {genError && (
+                    <p className="text-sm text-red-600 dark:text-red-400 text-right">{genError}</p>
+                  )}
+                </div>
+              </div>
+            )
+          })()}
+
+          {/* ── Step 0c: local format selector ── */}
+          {step === 0 && sourceType === 'local' && localFormat === null && (
+            <div>
+              <h4 className="text-lg font-semibold mb-1">{t('setup.local_format_title')}</h4>
+              <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t('setup.local_format_desc')}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button
+                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
+                  onClick={() => setLocalFormat('camtrapdp')}
+                >
+                  <span className="text-4xl">📁</span>
+                  <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
+                    {t('setup.local_format_camtrapdp')}
+                  </strong>
+                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_camtrapdp_desc')}</span>
+                </button>
+                <button
+                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
+                  onClick={() => setLocalFormat('deepfaune')}
+                >
+                  <span className="text-4xl">🤖</span>
+                  <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
+                    {t('setup.local_format_deepfaune')}
+                  </strong>
+                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_deepfaune_desc')}</span>
+                </button>
+                <button
+                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
+                  onClick={() => setLocalFormat('csv')}
+                >
+                  <span className="text-4xl">📊</span>
+                  <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
+                    {t('setup.local_format_csv')}
+                  </strong>
+                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_csv_desc')}</span>
+                </button>
+                <button
+                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
+                  onClick={() => setLocalFormat('multiclassifier')}
+                >
+                  <span className="text-4xl">🧩</span>
+                  <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
+                    {t('setup.local_format_mc')}
+                  </strong>
+                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_mc_desc')}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ── Step 0d: CamtrapDP directory ── */}
+          {step === 0 && sourceType === 'local' && localFormat === 'camtrapdp' && (
+            <div>
+              <h4 className="text-lg font-semibold mb-1">{t(mcLocked ? 'setup.mc_dataset_title' : 'setup.step0_title')}</h4>
+              <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t(mcLocked ? 'setup.mc_dataset_desc' : 'setup.step0_desc')}</p>
+
+              {mcLocked && (
+                <div className="mb-6">
+                  <label className={labelClass}>{t('setup.label_data_dir')}</label>
+                  <p className="font-mono text-sm break-all text-zinc-800 dark:text-zinc-200" data-testid="mc-dataset-path">{form.camtrap_dir}</p>
+                </div>
+              )}
+              {!mcLocked && (
+              <div className="mb-6">
+                <label className={labelClass}>{t('setup.label_data_dir')}</label>
+                <div className="flex">
+                  <input
+                    className={`${inputClass} rounded-r-none`}
+                    placeholder={t('setup.placeholder_data_dir')}
+                    value={form.camtrap_dir}
+                    onChange={(e) => set('camtrap_dir', e.target.value)}
+                  />
+                  <button type="button" className={browseBtn}
+                    onClick={() => setPicker('camtrap_dir')} disabled={inspecting}>
+                    {inspecting ? <SmallSpinner /> : t('setup.browse')}
+                  </button>
+                </div>
+              </div>
+              )}
+
+              <div className="mb-6">
+                <label className={labelClass}>
+                  {t('setup.label_image_base_dir')}{' '}
+                  <span className="text-zinc-400 font-normal">{t('setup.label_output_optional')}</span>
+                </label>
+                <div className="flex">
+                  <input
+                    className={`${inputClass} rounded-r-none`}
+                    placeholder={t('setup.placeholder_image_base_dir')}
+                    value={form.image_base_dir}
+                    onChange={(e) => set('image_base_dir', e.target.value)}
+                  />
+                  <button type="button" className={browseBtn}
+                    onClick={() => setPicker('img_base_dir')}>
+                    {t('setup.browse')}
+                  </button>
+                </div>
+                <p className={hintClass}>{t('setup.hint_image_base_dir')}</p>
+                {form.image_base_dir.trim() && (
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={form.flat_search}
+                      onClick={() => set('flat_search', !form.flat_search)}
+                      className="flex items-start gap-3 w-full text-left group"
+                    >
+                      <span
+                        className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
+                          form.flat_search ? 'bg-blue-600' : 'bg-zinc-600'
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                            form.flat_search ? 'translate-x-4' : 'translate-x-0'
+                          }`}
+                        />
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+                          {t('setup.label_flat_search')}
+                        </span>
+                        <span className={hintClass}>{t('setup.hint_flat_search')}</span>
+                      </span>
+                    </button>
+                  </div>
+                )}
+                {checkingImages && (
+                  <p className={hintClass}>{t('setup.checking_images')}</p>
+                )}
+                {!checkingImages && imageCheck && imageCheck.ambiguous.length > 0 && (
+                  <div className="flex items-start gap-2 px-3 py-2 mt-2 rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 text-sm">
+                    <svg className="flex-shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <path d="M7.5 1C3.91 1 1 3.91 1 7.5S3.91 14 7.5 14 14 11.09 14 7.5 11.09 1 7.5 1zm.75 10.5h-1.5V7h1.5v4.5zm0-6h-1.5V4h1.5v1.5z" fill="currentColor"/>
+                    </svg>
+                    <span>
+                      {t('setup.err_ambiguous_images', { count: imageCheck.ambiguous.length })}{' '}
+                      {imageCheck.ambiguous.slice(0, 5).map((a) => a.fileName).join(', ')}
+                    </span>
+                  </div>
+                )}
+                {!checkingImages && imageCheck && imageCheck.ambiguous.length === 0 && imageCheck.missing > 0 && (
+                  <div className="flex items-start gap-2 px-3 py-2 mt-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-sm">
+                    <svg className="flex-shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <path d="M7.5 1C3.91 1 1 3.91 1 7.5S3.91 14 7.5 14 14 11.09 14 7.5 11.09 1 7.5 1zm.75 10.5h-1.5V7h1.5v4.5zm0-6h-1.5V4h1.5v1.5z" fill="currentColor"/>
+                    </svg>
+                    <span>{t('setup.images_missing_warning', { missing: imageCheck.missing, total: imageCheck.total })}</span>
+                  </div>
+                )}
+                {!checkingImages && imageCheck && imageCheck.permission_denied > 0 && (
+                  <div className="flex items-start gap-2 px-3 py-2 mt-2 rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 text-sm">
+                    <svg className="flex-shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <path d="M7.5 1C3.91 1 1 3.91 1 7.5S3.91 14 7.5 14 14 11.09 14 7.5 11.09 1 7.5 1zm.75 10.5h-1.5V7h1.5v4.5zm0-6h-1.5V4h1.5v1.5z" fill="currentColor"/>
+                    </svg>
+                    <span>{t('setup.images_permission_denied_warning', { count: imageCheck.permission_denied, total: imageCheck.total })}</span>
+                  </div>
+                )}
+              </div>
+
+            </div>
+          )}
+
+          {/* ── Step 0e: DeepFaune CSV ── */}
+          {step === 0 && sourceType === 'local' && localFormat === 'deepfaune' && (
+            <div>
+              <h4 className="text-lg font-semibold mb-1">{t('setup.deepfaune_title')}</h4>
+              <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t('setup.deepfaune_desc')}</p>
+
+              <div className="mb-6">
+                <label className={labelClass}>{t('setup.deepfaune_csv_label')}</label>
+                <div className="flex">
+                  <input
+                    className={`${inputClass} rounded-r-none`}
+                    placeholder={t('setup.deepfaune_csv_placeholder')}
+                    value={deepfauneForm.csvPath}
+                    onChange={(e) => setDeepfauneForm(f => ({ ...f, csvPath: e.target.value }))}
+                  />
+                  <button type="button" className={browseBtn}
+                    onClick={() => setPicker('df_csv')}>
+                    {t('setup.browse')}
+                  </button>
+                </div>
+                <p className={hintClass}>{t('setup.deepfaune_csv_hint')}</p>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <button type="button" className={btnOutline} onClick={goBack}>
+                  {t('setup.back')}
+                </button>
+                <div className="flex flex-col items-end gap-2">
+                  <button
+                    type="button"
+                    disabled={!deepfauneForm.csvPath || converting}
+                    onClick={handleDeepfauneConvert}
+                    className={[
+                      'px-5 py-2 text-sm rounded bg-emerald-600 text-white flex items-center gap-2 transition-opacity',
+                      !deepfauneForm.csvPath || converting
+                        ? 'opacity-40 cursor-not-allowed'
+                        : 'hover:bg-emerald-700 cursor-pointer',
+                    ].join(' ')}
+                  >
+                    {converting && <SmallSpinner />}
+                    {t(converting ? 'setup.deepfaune_converting' : 'setup.deepfaune_convert')}
+                  </button>
+                  {convertError && (
+                    <p className="text-sm text-red-600 dark:text-red-400 text-right">{convertError}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── Step 0f: CSV personalizado ── */}
+          {step === 0 && sourceType === 'local' && localFormat === 'csv' && (
+            <CsvImportForm onConverted={afterConversion} onBack={goBack} />
+          )}
+
+          {/* ── Step 0g: combine several classifiers ── */}
+          {step === 0 && sourceType === 'local' && localFormat === 'multiclassifier' && (
+            <MultiClassifierForm onConverted={afterMcConversion} onBack={goBack} />
+          )}
+          {navigation}
+        </>)}
+      </WizardStep>
+
+      <WizardStep n={2} title={STEP_LABELS[1]} description={t('setup.step1_desc')} status={stepStatus(1)}
+        canEdit={!submitting} onEdit={() => goTo(1)} summary={speciesSummary}>
+        {step === 1 && (<>
+          {notices}
+              {availableSpecies.length > 0 && (
+                <div className="flex gap-2 mb-3">
+                  <button type="button" className={btnOutlineSm}
+                    onClick={() => setSelectedSpecies(new Set(availableSpecies))}>
+                    {t('setup.select_all')}
+                  </button>
+                  <button type="button" className={btnOutlineSm}
+                    onClick={() => setSelectedSpecies(new Set())}>
+                    {t('setup.deselect_all')}
+                  </button>
+                </div>
+              )}
+
+              <div className="border border-zinc-300 dark:border-zinc-700 rounded p-3 mb-3 overflow-y-auto" style={{ maxHeight: 280 }}>
+                {availableSpecies.length === 0 && (
+                  <p className="text-zinc-500 dark:text-zinc-400 mb-0 text-sm">{t('setup.no_species')}</p>
+                )}
+                {availableSpecies.map((sp) => (
+                  <label key={sp} className="flex items-center gap-2 mb-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 rounded border-zinc-400 accent-blue-600"
+                      id={`sp-${sp}`}
+                      checked={selectedSpecies.has(sp)}
+                      onChange={() => toggleSpecies(sp)}
+                    />
+                    <span className="font-mono text-sm text-zinc-900 dark:text-zinc-100">{sp}</span>
+                  </label>
+                ))}
+              </div>
+
+              <div className="text-zinc-500 dark:text-zinc-400 text-xs mt-1">
+                {t(selectedSpecies.size === 1 ? 'setup.species_count_one' : 'setup.species_count_other',
+                  { count: selectedSpecies.size })}
+              </div>
+          {navigation}
+        </>)}
+      </WizardStep>
+
+      <WizardStep n={3} title={STEP_LABELS[2]} description={t('setup.step2_desc')} status={stepStatus(2)}
+        canEdit={!submitting && !mcLocked} onEdit={() => goTo(2)} summary={periodSummary}>
+        {step === 2 && (<>
+          {notices}
+              {dataRange && (
+                <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-sm mb-6">
+                  <svg className="flex-shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M7.5 1C3.91 1 1 3.91 1 7.5S3.91 14 7.5 14 14 11.09 14 7.5 11.09 1 7.5 1zm.75 10.5h-1.5V7h1.5v4.5zm0-6h-1.5V4h1.5v1.5z" fill="currentColor"/>
+                  </svg>
+                  <span>{t('setup.data_range', { min: formatDate(dataRange.min), max: formatDate(dataRange.max) })}</span>
+                </div>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className={labelClass}>{t('setup.label_start')}</label>
+                  <input type="date" className={inputClass} value={form.study_start} disabled={mcLocked}
+                    min={dataRange?.min} max={dataRange?.max}
+                    onChange={(e) => set('study_start', e.target.value)} />
+                </div>
+                <div>
+                  <label className={labelClass}>{t('setup.label_end')}</label>
+                  <input type="date" className={inputClass} value={form.study_end} disabled={mcLocked}
+                    min={dataRange?.min} max={dataRange?.max}
+                    onChange={(e) => set('study_end', e.target.value)} />
+                </div>
+              </div>
+          {navigation}
+        </>)}
+      </WizardStep>
+
+      <WizardStep n={4} title={STEP_LABELS[3]} description={t('setup.step3_title')} status={stepStatus(3)}
+        canEdit={!submitting} onEdit={() => goTo(3)} summary={paramsSummary}>
+        {step === 3 && (<>
+          {notices}
+              <div className="mb-6">
+                <label className={labelClass}>{t('session_name.label')}</label>
+                <input
+                  type="text" className={inputClass} maxLength={120}
+                  placeholder={t('session_name.placeholder')}
+                  value={form.session_name ?? ''}
+                  onChange={(e) => set('session_name', e.target.value)}
+                />
+                <p className={hintClass}>{t('session_name.hint')}</p>
+              </div>
+
+              {!simple && (<>
+              {/* ── Output location ── */}
+              <div className="mb-6">
+                <label className={labelClass}>
+                  {t('setup.label_output_dir')}{' '}
+                  <span className="text-zinc-400 font-normal">{t('setup.label_output_optional')}</span>
+                </label>
+                <div className="flex">
+                  <input
+                    className={`${inputClass} rounded-r-none`}
+                    placeholder={defaultOutputDir ? t('setup.placeholder_output_dir_at', { path: defaultOutputDir }) : t('setup.placeholder_output_dir')}
+                    value={form.output_dir}
+                    onChange={(e) => set('output_dir', e.target.value)}
+                  />
+                  <button type="button" className={browseBtn}
+                    onClick={() => setPicker('output_dir')}>
+                    {t('setup.browse')}
+                  </button>
+                </div>
+                <p className={hintClass}>{t('setup.hint_output_dir')}</p>
+              </div>
+
+              <div className="border-t border-zinc-200 dark:border-zinc-700 mt-2 mb-5" />
+              </>)}
+
+              {/* ── Sampling parameters ── */}
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+                {t('setup.section_sampling')}
+              </p>
+              {!mcLocked && (
+              <p className="text-zinc-500 dark:text-zinc-400 mb-4 text-sm"
+                dangerouslySetInnerHTML={{ __html: t('setup.step3_desc') }} />
+              )}
+              {mcLocked && (
+                <div className="mb-6 px-3.5 py-2.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-sm" data-testid="mc-sampling-summary">
+                  {t('setup.mc_sampling_summary', {
+                    start: formatDate(form.study_start), end: formatDate(form.study_end),
+                    duration: occasionDuration(t, form.occasion_days, form.occasion_hours),
+                    gap: form.gap_seconds,
+                  })}
+                </div>
+              )}
+
+              {!mcLocked && (
+              <div className="mb-6">
+                <label htmlFor="setup-occ" className={labelClass}>{t('setup.label_occasion_length')}</label>
+                <OccasionLength id="setup-occ" days={form.occasion_days} hours={form.occasion_hours} inputClass={inputClass}
+                  onChange={(d, h) => setForm((f) => ({ ...f, occasion_days: d, occasion_hours: h }))} />
+                <p className={hintClass}>{hoursMode ? t('setup.hint_occasion_hours') : t('setup.hint_occasion_days')}</p>
+                {hoursMode && (
+                  <p className="mt-2 text-xs rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200" role="note">
+                    {t('setup.warn_occasion_hours')}
+                  </p>
+                )}
+              </div>
+              )}
+
+              {!simple && (<>
+              {!mcLocked && (
+              <div className="mb-6">
+                <label className={labelClass}>{t('setup.label_gap')}</label>
+                <input type="number" className={inputClass} min={1} value={form.gap_seconds}
+                  onChange={(e) => set('gap_seconds', wholeNumber(e.target.value, 1, 60))} />
+                <p className={hintClass}>{t('setup.hint_gap')}</p>
+              </div>
+              )}
+              </>)}
+
+              {mcLocked && (
+                <div className="mb-6">
+                  <label className={labelClass}>{t('setup.label_min_score')}</label>
+                  <p className="text-sm text-zinc-700 dark:text-zinc-300">{t('setup.mc_locked_score')}</p>
+                </div>
+              )}
+
+              {!mcLocked && (
+              <div className="mb-6">
+                <label className={labelClass}>{t('setup.label_min_score')}</label>
+                <div className="flex items-center gap-3">
+                  <input type="range" className="flex-1 accent-blue-600"
+                    min={0} max={1} step={0.05} value={form.min_score}
+                    onChange={(e) => set('min_score', Number(e.target.value))} />
+                  <span className="px-2 py-1 bg-zinc-700 text-zinc-200 text-sm rounded font-mono text-center" style={{ minWidth: 48 }}>
+                    {form.min_score.toFixed(2)}
+                  </span>
+                </div>
+                <p className={hintClass}>{t('setup.hint_min_score')}</p>
+                {!simple && selectedSpecies.size > 0 && (
+                  <details className="mt-3 rounded border border-zinc-300 dark:border-zinc-700 px-3 py-2">
+                    <summary className="cursor-pointer text-sm font-semibold text-zinc-700 dark:text-zinc-300 select-none">
+                      {t('setup.label_min_score_by_species')}
+                      {Object.keys(cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies)).length > 0 && (
+                        <span className="ml-2 px-1.5 py-0.5 text-xs rounded-full bg-blue-600 text-white">
+                          {Object.keys(cleanSpeciesCutoffs(form.min_score_by_species, selectedSpecies)).length}
+                        </span>
+                      )}
+                    </summary>
+                    <p className={hintClass}>{t('setup.hint_min_score_by_species')}</p>
+                    <div className="mt-2 flex flex-col gap-1.5">
+                      {[...selectedSpecies].sort().map((sp) => (
+                        <label key={sp} className="flex items-center justify-between gap-3 text-sm">
+                          <span className="italic text-zinc-700 dark:text-zinc-300">{sp}</span>
+                          <input
+                            type="number" min={0} max={1} step={0.05} className={inputClass} style={{ width: 110 }}
+                            aria-label={`${t('setup.label_min_score')} — ${sp}`}
+                            placeholder={form.min_score.toFixed(2)}
+                            value={cutoffs[sp] ?? ''}
+                            onChange={(e) => {
+                              const next = { ...cutoffs }
+                              if (e.target.value === '') delete next[sp]
+                              else next[sp] = Number(e.target.value)
+                              set('min_score_by_species', next)
+                            }}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    {Object.keys(form.min_score_by_species ?? {}).length > 0 && (
+                      <button type="button" className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                        onClick={() => set('min_score_by_species', {})}>
+                        {t('setup.reset_min_score_by_species')}
+                      </button>
+                    )}
+                  </details>
+                )}
+              </div>
+              )}
+
+              {!simple && (<>
+              <div className="mb-6">
+                <label className={labelClass}>{t('setup.label_review_order')}</label>
+                <select className={inputClass} value={form.review_order ?? 'score'}
+                  onChange={(e) => set('review_order', e.target.value as 'score' | 'time')}>
+                  <option value="score">{t('setup.review_order_score')}</option>
+                  <option value="time">{t('setup.review_order_time')}</option>
+                </select>
+                <p className={hintClass}>{t('setup.hint_review_order')}</p>
+                {form.review_order === 'time' && mcLocked && mcFilter === 'cells' && (
+                  <p className="text-xs mt-1 text-amber-600 dark:text-amber-400">{t('setup.review_order_mc_warning')}</p>
+                )}
+                {form.review_order === 'time' && (form.min_score > 0 || Object.values(form.min_score_by_species ?? {}).some((v) => v > 0)) && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">{t('setup.hint_review_order_cutoff')}</p>
+                )}
+              </div>
+
+              {/* ── Confirmation parameters ── */}
+              <div className="border-t border-zinc-200 dark:border-zinc-700 mt-2 mb-5" />
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-4">
+                {t('setup.section_confirmation')}
+              </p>
+
+              <div className="mb-6">
+                <label className={labelClass}>{t('setup.label_classified_by')}</label>
+                <input
+                  type="text"
+                  className={inputClass}
+                  placeholder="expert_review"
+                  value={form.classified_by}
+                  onChange={(e) => set('classified_by', e.target.value)}
+                />
+                <p className={hintClass}>{t('setup.hint_classified_by')}</p>
+              </div>
+
+              <div className="mb-6">
+                <label className={labelClass}>{t('setup.label_review_idle_seconds')}</label>
+                <input
+                  type="number"
+                  min={10}
+                  step={10}
+                  className={inputClass}
+                  value={form.review_idle_seconds}
+                  onChange={(e) => set('review_idle_seconds', wholeNumber(e.target.value, 10, 120))}
+                />
+                <p className={hintClass}>{t('setup.hint_review_idle_seconds')}</p>
+              </div>
+
+              <div className="mb-4">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={form.extended_confirmation}
+                  onClick={() => set('extended_confirmation', !form.extended_confirmation)}
+                  className="flex items-start gap-3 w-full text-left group"
+                >
+                  <span
+                    className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
+                      form.extended_confirmation ? 'bg-blue-600' : 'bg-zinc-600'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                        form.extended_confirmation ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+                      {t('setup.label_extended_confirmation')}
+                    </span>
+                    <span className={hintClass}>{t('setup.hint_extended_confirmation')}</span>
+                  </span>
+                </button>
+              </div>
+
+              <div className="mb-4">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={form.record_rejection_species}
+                  onClick={() => set('record_rejection_species', !form.record_rejection_species)}
+                  className="flex items-start gap-3 w-full text-left group"
+                >
+                  <span
+                    className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
+                      form.record_rejection_species ? 'bg-blue-600' : 'bg-zinc-600'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                        form.record_rejection_species ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+                      {t('setup.label_record_rejection_species')}
+                    </span>
+                    <span className={hintClass}>{t('setup.hint_record_rejection_species')}</span>
+                  </span>
+                </button>
+              </div>
+
+              <div className="mb-2">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={form.include_burst_context}
+                  onClick={() => set('include_burst_context', !form.include_burst_context)}
+                  className="flex items-start gap-3 w-full text-left group"
+                >
+                  <span
+                    className={`mt-0.5 relative flex-shrink-0 w-10 h-6 rounded-full transition-colors ${
+                      form.include_burst_context ? 'bg-blue-600' : 'bg-zinc-600'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                        form.include_burst_context ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+                      {t('setup.label_burst_context')}
+                    </span>
+                    <span className={hintClass}>{t('setup.hint_burst_context')}</span>
+                  </span>
+                </button>
+              </div>
+              </>)}
+
+              {simple && <p className={hintClass}>{t('setup.hint_normal_mode')}</p>}
+          {navigation}
+        </>)}
+      </WizardStep>
+
+      <WizardStep n={5} title={t('setup.review_title')} description={t('setup.review_desc')} status={stepStatus(REVIEW)}
+        canEdit={false} onEdit={() => goTo(REVIEW)}>
+        {step === REVIEW && (<>
+          {notices}
+          <section aria-label={t('setup.review_table')} className="rounded-xl border border-zinc-300 dark:border-zinc-700 overflow-hidden">
+            <dl className="divide-y divide-zinc-200 dark:divide-zinc-700 text-sm">
+              {reviewRows.map(([label, value]) => (
+                <div key={label} className="grid gap-1 px-4 py-2 sm:grid-cols-[16rem_1fr]">
+                  <dt className="font-semibold text-zinc-700 dark:text-zinc-300">{label}</dt>
+                  <dd className="break-all text-zinc-900 dark:text-zinc-100">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <p className="mt-4 text-sm font-semibold text-zinc-800 dark:text-zinc-200">{t('setup.review_question')}</p>
+          {navigation}
+        </>)}
+      </WizardStep>
 
       {picker && (
         <DirectoryPicker

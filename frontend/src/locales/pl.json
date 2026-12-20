@@ -33,9 +33,27 @@
     "hide": "Nie pokazuj tej strony ponownie",
     "hide_error": "Nie udało się zapisać ustawienia."
   },
+  "wizard_step": {
+    "done": "Gotowe",
+    "running": "W toku",
+    "failed": "Błąd",
+    "locked": "Zablokowane",
+    "completed": "Ukończono",
+    "open": "Otwórz",
+    "open_step": "Otwórz: {{title}}",
+    "edit": "Edytuj",
+    "edit_step": "Edytuj: {{title}}"
+  },
   "setup": {
+    "review_title": "Sprawdź i rozpocznij",
+    "review_desc": "Oto, co zostanie zrobione. Jeśli coś się nie zgadza, popraw ten krok ołówkiem.",
+    "review_table": "Co zostanie zrobione",
+    "review_question": "Czy chcesz kontynuować?",
+    "review_yes": "Tak",
+    "review_no": "Nie",
+    "review_no_name": "Bez nazwy",
+    "review_default_folder": "Folder domyślny",
     "hint_normal_mode": "Pozostałe wartości pochodzą z Ustawień. Wybierz tam tryb eksperta, aby zmienić je dla sesji.",
-    "steps_label": "Kroki",
     "steps": [
       "Źródło",
       "Gatunki",

@@ -33,9 +33,27 @@
     "hide": "Do not show this page again",
     "hide_error": "The setting could not be saved."
   },
+  "wizard_step": {
+    "done": "Done",
+    "running": "In progress",
+    "failed": "Error",
+    "locked": "Locked",
+    "completed": "Completed",
+    "open": "Open",
+    "open_step": "Open {{title}}",
+    "edit": "Edit",
+    "edit_step": "Edit {{title}}"
+  },
   "setup": {
+    "review_title": "Review and start",
+    "review_desc": "This is what is going to be done. If something is wrong, edit that step with its pencil.",
+    "review_table": "What is going to be done",
+    "review_question": "Do you want to continue?",
+    "review_yes": "Yes",
+    "review_no": "No",
+    "review_no_name": "Unnamed",
+    "review_default_folder": "Default folder",
     "hint_normal_mode": "Everything else comes from Settings. Choose the expert mode there to change it for a session.",
-    "steps_label": "Steps",
     "steps": [
       "Source",
       "Species",

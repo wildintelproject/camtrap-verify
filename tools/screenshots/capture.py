@@ -168,6 +168,8 @@ def walk(page: Page, shots: Shots, data: Path) -> None:
     button(page, r"^Next").click()
     shots.save("setup-step4-sampling")
     page.get_by_placeholder(re.compile("Doñana")).fill("Example")
+    button(page, r"^Next").click()
+    shots.save("setup-step5-review")
     button(page, "Start verification").click()
     page.wait_for_timeout(2500)
     shots.save("species-index")
