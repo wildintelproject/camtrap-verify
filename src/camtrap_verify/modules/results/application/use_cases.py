@@ -77,11 +77,12 @@ class ResultsUseCases(ResultsService):
             if stats:
                 config["archive_stats"] = stats
                 self._session.save_config()
+        # Out of date until the last of them is written: a failure on the way leaves them to be made again.
+        self._session.mark(OUTPUTS_STALE_MARKER, datetime.now().isoformat())
         if export:
             self._write_package()
         else:
             self._session.mark(EXPORT_STALE_MARKER)
-        self._session.unmark(OUTPUTS_STALE_MARKER)
         build_occupancy_inputs(candidates, decisions, config,
                                self._camtrap.deployments(Path(cast(str, config["camtrap_dir"]))), outputs)
         build_review_effort(candidates, decisions, config, self._camtrap.archive_stats(config), outputs)
@@ -97,6 +98,7 @@ class ResultsUseCases(ResultsService):
         # Also with occasions in hours; Results and the manual caution that the estimate is not
         # meaningful when the occasions are hours of the same day.
         fit_naive_vs_verified(outputs, cast("list[str]", config.get("target_species", [])))
+        self._session.unmark(OUTPUTS_STALE_MARKER)
         logger.info("Output files rebuilt successfully")
 
     def summary(self) -> dict:
