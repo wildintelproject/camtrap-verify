@@ -120,6 +120,7 @@ export default function GalleryPage() {
   const finishedRef = useRef(false)
   const [sessionId, setSessionId] = useState('')
   const progressTimerRef = useRef<number | null>(null)
+  const sendingRef = useRef<Promise<unknown>>(Promise.resolve())    // the save of the progress on its way, if any
   const decisionsRef = useRef(decisions)
   const completedRef = useRef(false)
   // When the reviewer last set each event's decision in this page (epoch ms), for the review-time log.
@@ -306,8 +307,12 @@ export default function GalleryPage() {
       return
     }
     setProgressState('saving')
+    // One at a time, so an older one cannot arrive after a newer one. When the page is being left there is no waiting.
+    const send = () => api.saveProgress(species, p.body, opts.keepalive)
+    const sent = opts.keepalive ? send() : sendingRef.current.then(send)
+    sendingRef.current = sent.catch(() => {})
     try {
-      const r = await api.saveProgress(species, p.body, opts.keepalive)
+      const r = await sent
       lastSavedRef.current = p.json
       setProgressAt(r.saved_at)
       setProgressState('idle')
@@ -605,6 +610,7 @@ export default function GalleryPage() {
         showToast(t('gallery.pending_nothing_to_save'), 'danger')
         return
       }
+      await sendingRef.current
       const r = await api.settlePending(species, confirmedIds, rejectedKeys)
       finishedRef.current = true                           // the server dropped the pending progress
       clearDraft(draftKey(sessionId, species, 'pending', 0))
@@ -651,6 +657,7 @@ export default function GalleryPage() {
         const at = decidedAtRef.current[e.key]
         if (decisions[e.key] && at) decisionTimes[e.repObsId] = at
       })
+      await sendingRef.current
       const result = await api.saveDecisions(species, iteration, confirmedIds, unsureIds, correctionIds, decisionTimes)
       finishedRef.current = true                           // the server dropped the progress with the round
       clearDraft(draftKey(sessionId, species, 'rounds', iteration))

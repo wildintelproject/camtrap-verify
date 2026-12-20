@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from datetime import datetime
 from typing import Optional
 
@@ -31,6 +32,8 @@ PROGRESS_COLUMNS = ["mode", "iteration", "key", "decision", "rep_obs_id", "actua
 VALID_MODES = {"rounds", "pending"}
 VALID_DECISIONS = {"confirmed", "rejected", "unsure"}
 _SAFE = re.compile(r"^[A-Za-z0-9_.\-]+$")
+# the file of a species is read and rewritten whole: one change at a time, or one request would write over another
+_changing = threading.Lock()
 
 
 def _name(species_safe: str) -> str:
@@ -138,9 +141,10 @@ def save_progress(
         }
         for key, dec in decisions.items() if dec in VALID_DECISIONS
     ], columns=PROGRESS_COLUMNS)
-    df = _read(tables, species_safe)
-    df = df[~_same(df, mode, iteration)]
-    _write(tables, species_safe, pd.concat([df, rows], ignore_index=True))
+    with _changing:
+        df = _read(tables, species_safe)
+        df = df[~_same(df, mode, iteration)]
+        _write(tables, species_safe, pd.concat([df, rows], ignore_index=True))
     logger.info("Progress saved: species=%s mode=%s iteration=%d decisions=%d", species_safe, mode, iteration, len(rows))
     return saved_at
 
@@ -153,7 +157,8 @@ def clear_progress(
         if mode is None or iteration is None:
             tables.delete(_name(species_safe))
             return
-        df = _read(tables, species_safe)
-        _write(tables, species_safe, df[~_same(df, mode, iteration)])
+        with _changing:
+            df = _read(tables, species_safe)
+            _write(tables, species_safe, df[~_same(df, mode, iteration)])
     except AppError:
         pass
