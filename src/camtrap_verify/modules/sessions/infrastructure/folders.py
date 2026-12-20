@@ -53,9 +53,16 @@ class SessionFolders(SessionStore):
         (folders_of(session_dir)["rejected"]).write_text(json.dumps(list(media_ids)))
 
     def create_folder(self, base_out: Path) -> Path:
-        sd = base_out / datetime.now().strftime("%Y-%m-%d_%H%M%S")
-        sd.mkdir(parents=True, exist_ok=True)
-        return sd
+        name = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+        base_out.mkdir(parents=True, exist_ok=True)
+        sd, n = base_out / name, 1
+        while True:
+            try:
+                sd.mkdir()          # fails when it is taken: never write over another session
+                return sd
+            except FileExistsError:
+                n += 1
+                sd = base_out / f"{name}_{n}"
 
     def write_manifest(self, session_dir: Path, candidates: pd.DataFrame, exclusions: pd.DataFrame) -> None:
         candidates.to_csv(folders_of(session_dir)["manifest"], index=False)
