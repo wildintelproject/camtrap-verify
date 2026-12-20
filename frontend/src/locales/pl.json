@@ -34,6 +34,7 @@
     "hide_error": "Nie udało się zapisać ustawienia."
   },
   "setup": {
+    "hint_normal_mode": "Pozostałe wartości pochodzą z Ustawień. Wybierz tam tryb eksperta, aby zmienić je dla sesji.",
     "steps_label": "Kroki",
     "steps": [
       "Źródło",

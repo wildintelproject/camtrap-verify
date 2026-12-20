@@ -39,3 +39,22 @@ describe('where a new session starts from', () => {
     expect(sessionStart(null, null)).toEqual({})
   })
 })
+
+describe('where a new session starts from in normal mode', () => {
+  const left = {
+    camtrap_dir: '/old', occasion_days: 7, min_score: 0.3, gap_seconds: 45, classified_by: 'someone', review_order: 'time', output_dir: '/elsewhere',
+    min_score_by_species: { a: 0.9 }, extended_confirmation: true,
+  } as unknown as WorkflowConfig
+
+  it('keeps of the session left what the wizard shows, and takes the rest from the settings', () => {
+    const got = sessionStart(left, { expert: false, gap_seconds: 90, classified_by: 'expert_review', review_order: 'score', occasion_days: 5, min_score: 0.5 })
+
+    expect(got).toMatchObject({ camtrap_dir: '/old', occasion_days: 7, min_score: 0.3 })
+    expect(got).toMatchObject({ gap_seconds: 90, classified_by: 'expert_review', review_order: 'score', output_dir: '', min_score_by_species: {} })
+    expect(got).not.toHaveProperty('extended_confirmation')          // the settings did not say: the form keeps its own
+  })
+
+  it('takes everything from the session left in expert mode', () => {
+    expect(sessionStart(left, { expert: true, gap_seconds: 90 })).toMatchObject({ gap_seconds: 45, output_dir: '/elsewhere' })
+  })
+})

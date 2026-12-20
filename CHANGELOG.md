@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Only the browser the app opens can use it** (#156): the server answered any request to `127.0.0.1`, and a page of another site made to resolve there (DNS rebinding) could read the sessions, the folders of the disk and the Trapper connection that is open. Now it answers only the names of this computer, and each time the app starts it opens the browser with a key that only that browser keeps; a page opened without it says so, and how to open the app again.
 
 #### Changed
+- **In normal mode the sampling step of the wizard asks for less** (#217): the name, the length of the occasion and the minimum confidence. The rest comes from the settings; in expert mode nothing changes.
 - **The new session wizard has the step bar of wildintel-zooniverse and the width of the other pages** (#215), instead of numbered circles in a narrower box.
 - **`mypy` checks `multiclassifier` too** (#207), the last module left out: its typing errors are fixed, and its results are the same.
 - **`mypy` checks `results` and `sessions` too** (#205): their typing errors are fixed; only `multiclassifier` is left out. What the API answers does not change.

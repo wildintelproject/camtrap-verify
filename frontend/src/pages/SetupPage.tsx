@@ -90,6 +90,7 @@ export default function SetupPage({ onSetup }: Props) {
   // Dataset made by "Classifiers and reference": period, occasions, gap and minimum confidence
   // were fixed when it was scored and cannot change here.
   const [mcLocked, setMcLocked] = useState(false)
+  const [simple, setSimple] = useState(false)          // normal mode: the sampling step asks for the essential only
   const [mcFilter, setMcFilter] = useState<string | null>(null)
   const [deepfauneForm, setDeepfauneForm] = useState({ csvPath: '' })
   const [converting, setConverting] = useState(false)
@@ -113,6 +114,7 @@ export default function SetupPage({ onSetup }: Props) {
       // What comes late fills what the user has not touched (still the starting value) and nothing else.
       if (prefs) {
         setDataDir(prefs.data_dir)
+        setSimple(prefs.expert === false)
         setTrapperForm((f) => ({
           ...f, url: f.url || prefs.trapper_url, user: f.user || prefs.trapper_user,
           verifySsl: f.verifySsl === TRAPPER_START.verifySsl ? prefs.trapper_verify_ssl : f.verifySsl,
@@ -1006,6 +1008,7 @@ export default function SetupPage({ onSetup }: Props) {
             <p className={hintClass}>{t('session_name.hint')}</p>
           </div>
 
+          {!simple && (<>
           {/* ── Output location ── */}
           <div className="mb-6">
             <label className={labelClass}>
@@ -1028,6 +1031,7 @@ export default function SetupPage({ onSetup }: Props) {
           </div>
 
           <div className="border-t border-zinc-200 dark:border-zinc-700 mt-2 mb-5" />
+          </>)}
 
           {/* ── Sampling parameters ── */}
           <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
@@ -1061,6 +1065,7 @@ export default function SetupPage({ onSetup }: Props) {
           </div>
           )}
 
+          {!simple && (<>
           {!mcLocked && (
           <div className="mb-6">
             <label className={labelClass}>{t('setup.label_gap')}</label>
@@ -1069,6 +1074,7 @@ export default function SetupPage({ onSetup }: Props) {
             <p className={hintClass}>{t('setup.hint_gap')}</p>
           </div>
           )}
+          </>)}
 
           {mcLocked && (
             <div className="mb-6">
@@ -1089,7 +1095,7 @@ export default function SetupPage({ onSetup }: Props) {
               </span>
             </div>
             <p className={hintClass}>{t('setup.hint_min_score')}</p>
-            {selectedSpecies.size > 0 && (
+            {!simple && selectedSpecies.size > 0 && (
               <details className="mt-3 rounded border border-zinc-300 dark:border-zinc-700 px-3 py-2">
                 <summary className="cursor-pointer text-sm font-semibold text-zinc-700 dark:text-zinc-300 select-none">
                   {t('setup.label_min_score_by_species')}
@@ -1130,6 +1136,7 @@ export default function SetupPage({ onSetup }: Props) {
           </div>
           )}
 
+          {!simple && (<>
           <div className="mb-6">
             <label className={labelClass}>{t('setup.label_review_order')}</label>
             <select className={inputClass} value={form.review_order ?? 'score'}
@@ -1260,6 +1267,9 @@ export default function SetupPage({ onSetup }: Props) {
               </span>
             </button>
           </div>
+          </>)}
+
+          {simple && <p className={hintClass}>{t('setup.hint_normal_mode')}</p>}
         </div>
       )}
 

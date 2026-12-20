@@ -34,6 +34,7 @@
     "hide_error": "No se pudo guardar el ajuste."
   },
   "setup": {
+    "hint_normal_mode": "Todo lo demás sale de Ajustes. Elige allí el modo experto para cambiarlo en una sesión.",
     "steps_label": "Pasos",
     "steps": [
       "Origen",
