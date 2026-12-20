@@ -13,10 +13,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## Upcoming release
 
 #### Security
+- **The photo route serves only images** (#283): `/api/image` checks the first bytes of the file and takes the content type from them.
+- **The proxy of remote photos fetches only photos of the session** (#237), and serves only images.
+- **Species names from the data are shown as text** (#227), not read as HTML in the gallery.
+- **The package downloaded from Trapper is opened within limits** (#284): 10000 entries and 10 GiB once opened.
 - **Every answer says `Cross-Origin-Resource-Policy: same-origin`** (#177), as in wildintel-zooniverse and wildintel-uploader: the browser does not hand an image, a script or a download of the app to a page of another origin that embeds it.
 - **Only the browser the app opens can use it** (#156): the server answered any request to `127.0.0.1`, and a page of another site made to resolve there (DNS rebinding) could read the sessions, the folders of the disk and the Trapper connection that is open. Now it answers only the names of this computer, and each time the app starts it opens the browser with a key that only that browser keeps; a page opened without it says so, and how to open the app again.
 
 #### Changed
+- **A species cut-off outside 0 to 1 stops the wizard** (#274) and names the species, instead of being dropped.
+- **A Trapper package being generated can be abandoned** (#226), with a Cancel button.
+- **Internal order of the backend** (#257-#260, #262, #263, #290, #294): the use cases do not touch the disk, the ports name what they answer with, the sessions contract is split, the development tools are in `entrypoints/cli/`, and the architecture test records what each module still takes from the inside of another.
 - **A package already made from Trapper can be gone on from** (#221): reopening the first step of the wizard no longer means making it again.
 - **The species of a new session are cards, with their common name when the data says it** (#219): it is read from `taxonomic[].vernacularNames` of `datapackage.json`, in the language of the application.
 - **The new session wizard is a single page** (#219): its steps are stacked, a done one with its summary and a pencil to edit it, and a last one reviews what is going to be done before it starts.
@@ -68,6 +75,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Windows cross-compilation with Docker and Wine** (`Dockerfile.build.windows`), which did not build: the Windows package is built on Windows, or by GitHub Actions, as in the other WildINTEL apps. The native build now uses the arguments of `release.yml` (it left out the frontend).
 
 #### Fixed
+- **Sessions** (#233, #247, #270, #271, #272, #282): two made in the same second no longer share a folder; one that cannot be read is not left half open; an imported or restored one no longer makes the next be proposed inside it; damaged files of the last one no longer keep the app from starting; its state files are written whole or not at all.
+- **Review and progress** (#232, #246, #248, #292): unknown cells no longer remove saved decisions; two writes of a table at once no longer fail; a restored draft keeps the species corrections and times; two saves of the gallery progress no longer overlap.
+- **New session** (#225, #231, #249, #250, #280, #293): a typed dataset path is read again; an occasion length of 0 is refused; combining classifiers forgets the species of a changed one; a `datapackage.json` that is not an object no longer fails; two CSV conversions no longer share a folder.
+- **Results stay marked as out of date after a failed rebuild** (#245).
+- **The tests no longer write in the user's folders** (#281).
 - **On Windows the packaged app no longer takes a port where another program listens** (#213), as wildintel-uploader.
 - **The paths of the flattened repository** (#175): `uv run cli` did not start (`manage.py` put `backend/src` on the path, and `camtrap_verify` was not installed in the environment: `pyproject.toml` declares it now, as in the other two apps), and the Windows and macOS builds of `release.yml`, the PyInstaller build of `manage.py`, `examples/` and `tools/screenshots` took their files from `backend/`. A test holds the layout.
 - The documentation workflow no longer fails on pushes to `main` (`version 'latest' already exists`): releases publish the documentation from their tag.
