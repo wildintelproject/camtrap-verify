@@ -34,6 +34,7 @@
     "hide_error": "The setting could not be saved."
   },
   "setup": {
+    "steps_label": "Steps",
     "steps": [
       "Source",
       "Species",
