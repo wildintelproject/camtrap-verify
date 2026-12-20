@@ -181,6 +181,7 @@ export default function IndexPage() {
               end: sessionInfo.end,
               days: sessionInfo.occasion_days,
               count: sessionInfo.occasion_hours > 0 ? sessionInfo.occasion_hours : undefined,
+              interpolation: { escapeValue: true },   // set as HTML: what comes from the session must not be read as such
             }),
           }}
         />

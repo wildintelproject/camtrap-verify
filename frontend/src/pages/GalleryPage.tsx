@@ -1015,6 +1015,7 @@ export default function GalleryPage() {
                 count: reviewParams.occasion_hours > 0 ? reviewParams.occasion_hours : undefined,
                 minScore: effectiveMinScore(reviewParams.min_score, reviewParams.min_score_by_species, spStats?.species_name),
                 species: spStats?.species_name ?? species?.replace(/_/g, ' '),
+                interpolation: { escapeValue: true },   // set as HTML: what comes from the data must not be read as such
               }),
             }}
           />

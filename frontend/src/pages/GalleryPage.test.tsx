@@ -86,6 +86,14 @@ describe('GalleryPage', () => {
     expect(container.textContent).not.toContain('detection confidence of 0.5')
   })
 
+  it('writes the name of the species as text, whatever it holds', async () => {
+    const name = 'Vulpes <img src=x onerror=alert(1)>'
+    api.getSpecies.mockResolvedValue([stats({ species_name: name, current_iteration: 1, n_resolved: 0, n_confirmed_combos: 0 })])
+    const { container } = renderGallery()
+    await waitFor(() => expect(container.textContent).toContain(`of the species ${name}.`))
+    expect(container.querySelector('img[src="x"]')).toBeNull()
+  })
+
   it('shows the general cut-off for a species without its own', async () => {
     api.getSpecies.mockResolvedValue([stats({ current_iteration: 1, n_resolved: 0, n_confirmed_combos: 0 })])
     api.getState.mockResolvedValue({ ready: true, config: {
