@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 import re
 from pathlib import Path
 
-from camtrap_verify.modules.preferences.domain.ports import CONFIG_ID, PreferencesService, PreferencesStore
+from camtrap_verify.modules.preferences.domain.ports import CONFIG_ID, AppLog, PreferencesService, PreferencesStore
 from camtrap_verify.shared.errors import AppError
 
 # each preference with its default, which also says its kind
@@ -79,8 +79,24 @@ def _valid(key: str, value: object) -> bool:
 
 
 class PreferencesUseCases(PreferencesService):
-    def __init__(self, store: PreferencesStore) -> None:
+    def __init__(self, store: PreferencesStore, log: AppLog) -> None:
         self._store = store
+        self._log = log
+
+    def output_dir(self, fallback: Path) -> Path:
+        chosen = self._store.read().get("output_dir")        # asked each time, so a change is seen at once
+        return Path(self._store.expand(chosen.strip())) if isinstance(chosen, str) and chosen.strip() else fallback
+
+    def log_info(self) -> dict:
+        return {"file": str(self._log.file()), "exists": self._log.exists(), "level_override": self._log.level_override()}
+
+    def log_file(self) -> Path:
+        if not self._log.exists():
+            raise AppError(404, "There is no log file yet.")
+        return self._log.file()
+
+    def clear_log(self) -> int:
+        return self._log.clear()
 
     def get(self) -> dict:
         return self._view(self._store.read())
@@ -125,6 +141,8 @@ class PreferencesUseCases(PreferencesService):
         config_id = self._store.active()
         merged = {**self._store.read(config_id), **{k: self._clean(k, v) for k, v in changes.items()}}
         self._store.write(merged, config_id)
+        if "log_level" in changes:
+            self._log.apply_level()      # it applies right away, as the page says
         return self._view(merged)
 
     # ── Configs ──────────────────────────────────────────────────────────────
@@ -145,6 +163,7 @@ class PreferencesUseCases(PreferencesService):
     def activate_config(self, config_id: str) -> list[dict]:
         self._known(config_id)
         self._store.set_active(config_id)
+        self._log.apply_level()           # the level that config holds
         return self.configs()
 
     def config_file(self, config_id: str) -> Path:
@@ -191,6 +210,7 @@ class PreferencesUseCases(PreferencesService):
         take = plan["new"] + (plan["different"] if replace else [])
         if take:
             self._store.write({**saved, **{key: clean[key] for key in take}}, config_id)
+        self._log.apply_level()           # a log level that came back runs now
         left = len(plan["same"]) + (0 if replace else len(plan["different"]))
         return {"added": len(plan["new"]), "replaced": len(plan["different"]) if replace else 0, "kept": left, "ignored": len(plan["ignored"])}
 

@@ -1,19 +1,12 @@
 """What the preferences module is made of."""
-from pathlib import Path
-
 from dishka import Provider, Scope, provide
 
 from camtrap_verify.modules.preferences.application.use_cases import PreferencesUseCases
-from camtrap_verify.modules.preferences.domain.ports import PreferencesService, PreferencesStore
+from camtrap_verify.modules.preferences.domain.ports import AppLog, PreferencesService, PreferencesStore
+from camtrap_verify.modules.preferences.infrastructure.app_log import LoggingSetupLog
 from camtrap_verify.modules.preferences.infrastructure.file import PreferencesFile
 from camtrap_verify.shared.infrastructure import logging_setup
 from camtrap_verify.shared.infrastructure.settings import settings
-
-
-def output_dir(store: PreferencesStore) -> Path:
-    """Where new sessions are kept: what the user chose, else the app's own folder. Asked each time, so a change is seen at once."""
-    chosen = store.read().get("output_dir")
-    return Path(chosen.strip()).expanduser() if isinstance(chosen, str) and chosen.strip() else settings.default_output_dir
 
 
 def configure_logging() -> None:
@@ -29,4 +22,5 @@ class PreferencesProvider(Provider):
     def store(self) -> PreferencesStore:
         return PreferencesFile(lambda: settings.app_dir)
 
+    log = provide(LoggingSetupLog, provides=AppLog)
     service = provide(PreferencesUseCases, provides=PreferencesService)

@@ -23,6 +23,22 @@ class PreferencesService(ABC):
         Raises ``AppError`` 422 for a preference that does not exist or a value that is not of its kind."""
 
     @abstractmethod
+    def output_dir(self, fallback: Path) -> Path:
+        """Where new sessions are kept: the folder the user chose, else ``fallback``."""
+
+    @abstractmethod
+    def log_info(self) -> Document:
+        """The log: its ``file``, whether it ``exists`` and the ``level_override`` of the environment."""
+
+    @abstractmethod
+    def log_file(self) -> Path:
+        """The current log file. ``AppError`` 404 when there is none yet."""
+
+    @abstractmethod
+    def clear_log(self) -> int:
+        """Deletes the log and its rotated copies; the logging goes on, into a new one. Returns how many files were deleted."""
+
+    @abstractmethod
     def configs(self) -> list[Document]:
         """The configs (each a saved set of all the preferences) the user can switch to, the one in use flagged:
         ``id``, ``name``, ``path`` and ``active``. The default one is always there."""
@@ -62,6 +78,30 @@ class PreferencesService(ABC):
     @abstractmethod
     def set_show_welcome(self, show: bool) -> Document:
         """Whether the welcome page opens first (``False``: the app opens on what comes after it); returns the preferences."""
+
+
+class AppLog(ABC):
+    """The log of the app: the file it writes and the level it writes at."""
+
+    @abstractmethod
+    def file(self) -> Path:
+        """Where the current log file is (or would be)."""
+
+    @abstractmethod
+    def exists(self) -> bool:
+        """Whether there is a log file yet."""
+
+    @abstractmethod
+    def level_override(self) -> str | None:
+        """The level the environment sets, which wins over the saved one, or None."""
+
+    @abstractmethod
+    def apply_level(self) -> None:
+        """Writes from now on at the level that rules now: the environment's, else the saved one."""
+
+    @abstractmethod
+    def clear(self) -> int:
+        """Deletes the log file and its rotated copies; returns how many. ``AppError`` 409 if one cannot be deleted."""
 
 
 class PreferencesStore(ABC):
