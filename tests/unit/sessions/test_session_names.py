@@ -65,3 +65,22 @@ def test_only_known_sessions_can_be_renamed(client, camtrap_dir, tmp_path):
     r = client.put("/api/session/name", json={"session_dir": str(other), "name": "x"})
     assert r.status_code == 400
     assert json.loads((other / "config.json").read_text()) == {}
+
+
+def test_two_sessions_made_in_the_same_second_have_their_own_folders(tmp_path, monkeypatch):
+    from datetime import datetime
+
+    from camtrap_verify.modules.sessions.infrastructure import folders
+
+    class Stopped(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 1, 2, 3, 4, 5)
+
+    monkeypatch.setattr(folders, "datetime", Stopped)
+    store = folders.SessionFolders(lambda: tmp_path, lambda: tmp_path)
+
+    made = [store.create_folder(tmp_path / "out") for _ in range(3)]
+
+    assert [d.name for d in made] == ["2026-01-02_030405", "2026-01-02_030405_2", "2026-01-02_030405_3"]
+    assert all(d.is_dir() for d in made)
