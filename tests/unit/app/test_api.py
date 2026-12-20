@@ -3022,3 +3022,15 @@ def test_proxy_never_passes_on_what_is_not_an_image(client, remote_session, cont
     resp = client.get(remote_session["frames"][0])
     assert content not in resp.content
     assert b"Not an image" in resp.content
+
+
+def test_serve_image_refuses_a_file_that_is_not_an_image(client, setup_session_with_image_base_dir):
+    (setup_session_with_image_base_dir / "img" / "frame0.jpg").write_text("<script>alert(1)</script>")
+    assert client.get("/api/image/m001").status_code == 404
+
+
+def test_serve_image_says_the_type_of_its_bytes_not_of_its_name(client, setup_session_with_image_base_dir):
+    (setup_session_with_image_base_dir / "img" / "frame0.jpg").write_bytes(b"\x89PNG\r\n\x1a\n")
+    r = client.get("/api/image/m001")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert r.headers["x-content-type-options"] == "nosniff"

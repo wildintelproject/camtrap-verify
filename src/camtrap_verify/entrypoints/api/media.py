@@ -21,7 +21,7 @@ def serve_image(media_id: str, obs: str | None = None, boxes: bool = False, v: s
     cache = {"Cache-Control": "private, max-age=86400"} if v else {"Cache-Control": "no-store"}
     if photo.content is not None:
         return Response(content=photo.content, media_type=photo.media_type, headers=cache)
-    return FileResponse(str(photo.path), headers=cache)
+    return FileResponse(str(photo.path), media_type=photo.media_type, headers={**cache, "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/proxy-image")

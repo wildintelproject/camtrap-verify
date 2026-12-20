@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 from typing import Optional, cast
 
+from camtrap_verify.modules.media.domain.image_types import image_type
 from camtrap_verify.modules.media.domain.paths import count_boxes, is_remote_path
 from camtrap_verify.modules.media.domain.ports import MediaLocator, MediaService
 from camtrap_verify.modules.sessions.domain.ports import Photo, PhotoService, SessionService, SessionStore
@@ -62,12 +63,21 @@ class PhotoUseCases(PhotoService):
             raise AppError(404, f"Media {media_id} not found")
         try:
             self._store.reach(file_path)
+            start = self._store.first_bytes(file_path)
         except FileNotFoundError:
             logger.warning("Image file missing on disk: %s", file_path)
             raise AppError(404, f"File not found: {file_path}")
         except PermissionError:
             logger.warning("Permission denied reading image file: %s", file_path)
             raise AppError(403, "Permiso denegado. Revisa los permisos de acceso de la aplicación.")
+        except OSError:                             # a folder, a device that fails
+            logger.warning("Could not read image file: %s", file_path, exc_info=True)
+            raise AppError(404, f"File not found: {file_path}")
+        # filePath can name any file of this computer: only an image is served, as what its bytes say and not its name
+        media_type = image_type(start)
+        if media_type is None:
+            logger.warning("Not an image, not served: %s", file_path)
+            raise AppError(404, f"Not an image: {file_path}")
         if boxes and observation_id:
             raw = self.observation_boxes(observation_id)
             if raw is not None and count_boxes(raw):
@@ -76,7 +86,7 @@ class PhotoUseCases(PhotoService):
                     return Photo(file_path, content, media_type)
                 except Exception:                   # unreadable or unsupported image: fall back to the file
                     logger.warning("Could not draw boxes on %s; serving the original", file_path, exc_info=True)
-        return Photo(file_path)
+        return Photo(file_path, media_type=media_type)
 
     def remote_photo(self, url: str) -> tuple[bytes, str]:
         candidates = self._session.candidates()
