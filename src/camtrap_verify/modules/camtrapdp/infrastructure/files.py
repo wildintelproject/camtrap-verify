@@ -213,6 +213,12 @@ class DiskCamtrapFolders(CamtrapFolders):
     def validate(self, datapackage_path: Path) -> list[str]:
         return validate_camtrapdp_datapackage(datapackage_path)
 
+    def read_descriptor(self, datapackage_path: Path) -> object:
+        try:
+            return json.loads(datapackage_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
     def fingerprint(self, camtrap_dir: Path) -> Optional[str]:
         return dataset_fingerprint(camtrap_dir)
 

@@ -45,6 +45,7 @@
     "edit_step": "Edit {{title}}"
   },
   "setup": {
+    "next": "Next →",
     "section_source": "Data source",
     "section_format": "Data format",
     "review_title": "Review and start",
@@ -64,7 +65,6 @@
     ],
     "back": "← Back",
     "back_welcome": "← Welcome",
-    "next": "Next →",
     "submit": "✓ Start verification",
     "submitting": "Processing…",
     "step0_source_desc": "How would you like to load the data?",
@@ -121,8 +121,8 @@
     "select_all": "Select all",
     "deselect_all": "Deselect all",
     "no_species": "No species detected automatically.",
-    "species_count_one": "1 species selected.",
-    "species_count_other": "{{count}} species selected.",
+    "species_count_one": "1 species selected",
+    "species_count_other": "{{count}} species selected",
     "step2_title": "Study period",
     "step2_desc": "Only images whose date falls within this period will be verified. Useful if your CamtrapDP spans several years but you only want to analyse one season.",
     "data_range": "Your data spans from {{min}} to {{max}}.",

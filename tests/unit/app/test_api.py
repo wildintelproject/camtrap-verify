@@ -2919,3 +2919,14 @@ def test_what_needs_a_loaded_session_is_refused_with_a_400_without_one(client):
         with pytest.raises(AppError) as caught:
             loaded()
         assert caught.value.status_code == 400 and caught.value.detail == NOT_LOADED
+
+
+def test_fs_inspect_says_the_common_names_of_the_datapackage(client, camtrap_dir):
+    (camtrap_dir / "datapackage.json").write_text(json.dumps({"taxonomic": [
+        {"scientificName": "Sus scrofa", "vernacularNames": {"spa": "Jabalí", "eng": "Wild boar", "deu": 3}},
+        {"scientificName": "Vulpes vulpes"}, "not a taxon",
+    ]}), encoding="utf-8")
+
+    resp = client.get("/api/fs/inspect", params={"path": str(camtrap_dir)})
+
+    assert resp.json()["vernacular_names"] == {"Sus scrofa": {"spa": "Jabalí", "eng": "Wild boar"}}

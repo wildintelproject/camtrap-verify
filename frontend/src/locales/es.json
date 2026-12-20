@@ -45,6 +45,7 @@
     "edit_step": "Editar {{title}}"
   },
   "setup": {
+    "next": "Siguiente →",
     "section_source": "Origen de los datos",
     "section_format": "Formato de los datos",
     "review_title": "Revisar y empezar",
@@ -64,7 +65,6 @@
     ],
     "back": "← Anterior",
     "back_welcome": "← Bienvenida",
-    "next": "Siguiente →",
     "submit": "✓ Iniciar verificación",
     "submitting": "Procesando…",
     "step0_source_desc": "¿Cómo te gustaría cargar los datos?",
@@ -121,8 +121,8 @@
     "select_all": "Seleccionar todas",
     "deselect_all": "Deseleccionar todas",
     "no_species": "No se detectaron especies automáticamente. Añádelas manualmente abajo.",
-    "species_count_one": "1 especie seleccionada.",
-    "species_count_other": "{{count}} especies seleccionadas.",
+    "species_count_one": "1 especie seleccionada",
+    "species_count_other": "{{count}} especies seleccionadas",
     "step2_title": "Período de estudio",
     "step2_desc": "Solo se verificarán las imágenes cuya fecha esté dentro de este período. Es útil si tu CamtrapDP abarca varios años pero quieres analizar únicamente una temporada concreta.",
     "data_range": "Tus datos abarcan del {{min}} al {{max}}.",

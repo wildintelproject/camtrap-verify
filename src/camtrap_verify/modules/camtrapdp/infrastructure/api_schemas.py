@@ -24,6 +24,7 @@ class InspectAnswer(ExactAnswer):
     study_start: str | None
     study_end: str | None
     datapackage_errors: list[str] | None
+    vernacular_names: dict[str, dict[str, str]]
 
 
 class DeepfauneConvertedAnswer(ExactAnswer):

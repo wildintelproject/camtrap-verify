@@ -47,3 +47,17 @@ def detect_deepfaune_columns(df: pd.DataFrame) -> tuple[str, str]:
     raise ValueError(
         f"No se reconoce el formato DeepFaune. Columnas encontradas: {sorted(cols)}"
     )
+
+
+def vernacular_names(descriptor: object) -> dict[str, dict[str, str]]:
+    """Common names of the species, by scientific name and language, as the ``taxonomic`` list of a
+    ``datapackage.json`` says them; whatever is not written that way is left out."""
+    taxa = descriptor.get("taxonomic") if isinstance(descriptor, dict) else None
+    names: dict[str, dict[str, str]] = {}
+    for taxon in taxa if isinstance(taxa, list) else []:
+        if not isinstance(taxon, dict) or not isinstance(taxon.get("vernacularNames"), dict):
+            continue
+        said = {lang: name for lang, name in taxon["vernacularNames"].items() if isinstance(name, str) and name}
+        if said and isinstance(taxon.get("scientificName"), str):
+            names[taxon["scientificName"]] = said
+    return names

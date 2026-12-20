@@ -79,6 +79,9 @@ const choiceClass = (chosen: boolean) => `rounded-xl border text-left transition
   ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
   : 'border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500'}`
 
+// The key each language of the application has in the vernacularNames of a package
+const NAME_LANGUAGES: Record<string, string> = { es: 'spa', en: 'eng', de: 'deu', pl: 'pol' }
+
 const REVIEW = 4          // the last step: what is going to be done, before it is done
 
 export default function SetupPage({ onSetup }: Props) {
@@ -115,6 +118,7 @@ export default function SetupPage({ onSetup }: Props) {
   // Dataset made by "Classifiers and reference": period, occasions, gap and minimum confidence
   // were fixed when it was scored and cannot change here.
   const [mcLocked, setMcLocked] = useState(false)
+  const [commonNames, setCommonNames] = useState<Record<string, Record<string, string>>>({})   // as the data says them
   const [simple, setSimple] = useState(false)          // normal mode: the sampling step asks for the essential only
   const [mcFilter, setMcFilter] = useState<string | null>(null)
   const [deepfauneForm, setDeepfauneForm] = useState({ csvPath: '' })
@@ -190,6 +194,7 @@ export default function SetupPage({ onSetup }: Props) {
         setAvailableSpecies(info.species)
         setSelectedSpecies(new Set(info.species))
         setDatapackageErrors(info.datapackage_errors)
+        setCommonNames(info.vernacular_names ?? {})
         if (info.study_start && info.study_end) {
           set('study_start', info.study_start)
           set('study_end', info.study_end)
@@ -226,6 +231,7 @@ export default function SetupPage({ onSetup }: Props) {
         setSelectedSpecies(new Set(info.species))
       }
       setDatapackageErrors(info.datapackage_errors)
+      setCommonNames(info.vernacular_names ?? {})
       if (info.study_start && info.study_end) {
         set('study_start', info.study_start)
         set('study_end', info.study_end)
@@ -306,6 +312,7 @@ export default function SetupPage({ onSetup }: Props) {
           setSelectedSpecies(new Set(info.species))
         }
         setDatapackageErrors(info.datapackage_errors)
+        setCommonNames(info.vernacular_names ?? {})
         if (info.study_start && info.study_end) {
           set('study_start', info.study_start)
           set('study_end', info.study_end)
@@ -423,6 +430,7 @@ export default function SetupPage({ onSetup }: Props) {
               setSelectedSpecies(new Set(info.species))
             }
             setDatapackageErrors(info.datapackage_errors)
+            setCommonNames(info.vernacular_names ?? {})
             if (info.study_start && info.study_end) {
               set('study_start', info.study_start)
               set('study_end', info.study_end)
@@ -513,7 +521,7 @@ export default function SetupPage({ onSetup }: Props) {
 
   const navigation = (
     <>
-      <div className="flex justify-between mt-6">
+      <div className="flex justify-between mt-6 pt-5 border-t border-zinc-200 dark:border-zinc-700">
         {step === 0 && sourceType === 'local' && (localFormat === 'deepfaune' || localFormat === 'csv' || localFormat === 'multiclassifier')
           ? <div />
           : <button type="button" className={btnOutline} onClick={goBack}>
@@ -538,9 +546,12 @@ export default function SetupPage({ onSetup }: Props) {
   )
 
   // What each step says once it is done, and what the last one reviews
+  // In the language of the application, else in English, else none
+  const commonName = (sp: string) => commonNames[sp]?.[NAME_LANGUAGES[i18n.language.slice(0, 2)]] ?? commonNames[sp]?.eng
+  const speciesCount = t(selectedSpecies.size === 1 ? 'setup.species_count_one' : 'setup.species_count_other', { count: selectedSpecies.size })
   const sourceName = sourceType === 'trapper' ? 'Trapper' : t(mcLocked ? 'setup.local_format_mc' : 'setup.local_format_camtrapdp')
   const sourceSummary = [sourceName, form.camtrap_dir].filter(Boolean).join(' · ')
-  const speciesSummary = `${t(selectedSpecies.size === 1 ? 'setup.species_count_one' : 'setup.species_count_other', { count: selectedSpecies.size }).replace(/\.$/, '')}: ${[...selectedSpecies].sort().join(', ')}`
+  const speciesSummary = `${speciesCount}: ${[...selectedSpecies].sort().join(', ')}`
   const periodSummary = form.study_start && form.study_end ? `${formatDate(form.study_start)} – ${formatDate(form.study_end)}` : ''
   const occasion = occasionDuration(t, form.occasion_days, form.occasion_hours)
   const minScore = mcLocked ? t('setup.mc_locked_score') : form.min_score.toFixed(2)
@@ -992,41 +1003,43 @@ export default function SetupPage({ onSetup }: Props) {
         canEdit={!submitting} onEdit={() => goTo(1)} summary={speciesSummary}>
         {step === 1 && (<>
           {notices}
-              {availableSpecies.length > 0 && (
-                <div className="flex gap-2 mb-3">
-                  <button type="button" className={btnOutlineSm}
-                    onClick={() => setSelectedSpecies(new Set(availableSpecies))}>
-                    {t('setup.select_all')}
-                  </button>
-                  <button type="button" className={btnOutlineSm}
-                    onClick={() => setSelectedSpecies(new Set())}>
-                    {t('setup.deselect_all')}
-                  </button>
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+            {availableSpecies.length > 0 && (<>
+              <button type="button" className={btnOutlineSm}
+                onClick={() => setSelectedSpecies(new Set(availableSpecies))}>
+                {t('setup.select_all')}
+              </button>
+              <button type="button" className={btnOutlineSm}
+                onClick={() => setSelectedSpecies(new Set())}>
+                {t('setup.deselect_all')}
+              </button>
+            </>)}
+            <span className="ml-auto inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-sm">
+              <span aria-hidden="true" className="w-2 h-2 rounded-full bg-current" />
+              {speciesCount}
+            </span>
+          </div>
 
-              <div className="border border-zinc-300 dark:border-zinc-700 rounded p-3 mb-3 overflow-y-auto" style={{ maxHeight: 280 }}>
-                {availableSpecies.length === 0 && (
-                  <p className="text-zinc-500 dark:text-zinc-400 mb-0 text-sm">{t('setup.no_species')}</p>
-                )}
-                {availableSpecies.map((sp) => (
-                  <label key={sp} className="flex items-center gap-2 mb-1 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      className="w-4 h-4 rounded border-zinc-400 accent-blue-600"
-                      id={`sp-${sp}`}
-                      checked={selectedSpecies.has(sp)}
-                      onChange={() => toggleSpecies(sp)}
-                    />
-                    <span className="font-mono text-sm text-zinc-900 dark:text-zinc-100">{sp}</span>
-                  </label>
-                ))}
-              </div>
-
-              <div className="text-zinc-500 dark:text-zinc-400 text-xs mt-1">
-                {t(selectedSpecies.size === 1 ? 'setup.species_count_one' : 'setup.species_count_other',
-                  { count: selectedSpecies.size })}
-              </div>
+          {availableSpecies.length === 0 && (
+            <p className="text-zinc-500 dark:text-zinc-400 mb-0 text-sm">{t('setup.no_species')}</p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto" style={{ maxHeight: 420 }}>
+            {availableSpecies.map((sp) => (
+              <label key={sp} className={`flex items-center gap-3 p-4 cursor-pointer ${choiceClass(selectedSpecies.has(sp))}`}>
+                <input
+                  type="checkbox"
+                  className="w-5 h-5 shrink-0 rounded border-zinc-400 accent-blue-600"
+                  id={`sp-${sp}`}
+                  checked={selectedSpecies.has(sp)}
+                  onChange={() => toggleSpecies(sp)}
+                />
+                <span className="min-w-0">
+                  <span className="block font-mono italic text-sm font-semibold text-zinc-900 dark:text-zinc-100">{sp}</span>
+                  {commonName(sp) && <span className="block text-sm text-zinc-500 dark:text-zinc-400">{commonName(sp)}</span>}
+                </span>
+              </label>
+            ))}
+          </div>
           {navigation}
         </>)}
       </WizardStep>

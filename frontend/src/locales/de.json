@@ -45,6 +45,7 @@
     "edit_step": "{{title}} bearbeiten"
   },
   "setup": {
+    "next": "Weiter →",
     "section_source": "Datenquelle",
     "section_format": "Datenformat",
     "review_title": "Prüfen und starten",
@@ -64,7 +65,6 @@
     ],
     "back": "← Zurück",
     "back_welcome": "← Startseite",
-    "next": "Weiter →",
     "submit": "✓ Überprüfung starten",
     "submitting": "Verarbeitung…",
     "step0_source_desc": "Wie möchten Sie die Daten laden?",
@@ -121,8 +121,8 @@
     "select_all": "Alle auswählen",
     "deselect_all": "Alle abwählen",
     "no_species": "Keine Arten automatisch erkannt.",
-    "species_count_one": "1 Art ausgewählt.",
-    "species_count_other": "{{count}} Arten ausgewählt.",
+    "species_count_one": "1 Art ausgewählt",
+    "species_count_other": "{{count}} Arten ausgewählt",
     "step2_title": "Studienzeitraum",
     "step2_desc": "Es werden nur Bilder überprüft, deren Datum in diesen Zeitraum fällt. Nützlich, wenn Ihr CamtrapDP mehrere Jahre umfasst, Sie aber nur eine Saison analysieren möchten.",
     "data_range": "Ihre Daten umfassen den Zeitraum von {{min}} bis {{max}}.",
