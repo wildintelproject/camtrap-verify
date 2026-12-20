@@ -786,7 +786,8 @@ export default function SetupPage({ onSetup }: Props) {
                 <div className="flex flex-col items-end gap-2">
                   <div className="flex gap-2">
                     {generating && (
-                      <button type="button" className={btnOutline} onClick={abandonGeneration}>
+                      <button type="button" onClick={abandonGeneration}
+                        className="px-4 py-2 text-sm rounded border border-zinc-400 dark:border-zinc-500 text-zinc-700 dark:text-zinc-200 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                         {t('setup.trapper_cancel')}
                       </button>
                     )}
