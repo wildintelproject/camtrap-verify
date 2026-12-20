@@ -2,6 +2,7 @@
 import logging
 
 from camtrap_verify.modules.updates.domain.ports import Releases, ReleasesUnavailable, UpdatesService
+from camtrap_verify.modules.updates.domain.shapes import Version
 
 logger = logging.getLogger(__name__)
 
@@ -17,9 +18,9 @@ class UpdatesUseCases(UpdatesService):
     def __init__(self, releases: Releases) -> None:
         self._releases = releases
 
-    def version(self) -> dict:
+    def version(self) -> Version:
         current = self._releases.current()
-        nothing = {"current": current, "latest": None, "update_available": False, "release_url": None}
+        nothing: Version = {"current": current, "latest": None, "update_available": False, "release_url": None}
         if current == "dev":
             return nothing
         try:

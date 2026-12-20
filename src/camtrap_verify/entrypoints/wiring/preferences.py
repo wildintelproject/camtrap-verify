@@ -11,7 +11,7 @@ from camtrap_verify.shared.infrastructure.settings import settings
 
 def configure_logging() -> None:
     """Starts the logging at the level the user saved (or the environment's)."""
-    logging_setup.use_saved_level(lambda: PreferencesFile(lambda: settings.app_dir).read().get("log_level", "INFO"))
+    logging_setup.use_saved_level(lambda: str(PreferencesFile(lambda: settings.app_dir).read().get("log_level", "INFO")))
     logging_setup.configure()
 
 

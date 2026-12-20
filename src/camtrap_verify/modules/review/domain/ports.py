@@ -2,34 +2,34 @@
 from abc import ABC, abstractmethod
 from typing import Optional
 
-from camtrap_verify.shared.documents import Document
+from camtrap_verify.modules.review.domain.shapes import GalleryEvent, RoundVerdicts, SavedProgress, SpeciesProgress, Taxa
 
 
 class ReviewService(ABC):
     """What the reviewer sees and records, without touching the derived results (see the workflow module)."""
 
     @abstractmethod
-    def species_list(self) -> list[Document]:
+    def species_list(self) -> list[SpeciesProgress]:
         """Progress and thumbnails of each species."""
 
     @abstractmethod
-    def events(self, species_safe: str, iteration: int) -> list[Document]:
+    def events(self, species_safe: str, iteration: int) -> list[GalleryEvent]:
         """Cards of a round."""
 
     @abstractmethod
-    def review_events(self, species_safe: str) -> list[Document]:
+    def review_events(self, species_safe: str) -> list[GalleryEvent]:
         """Every cell of a finished species with its status."""
 
     @abstractmethod
-    def pending_events(self, species_safe: str) -> list[Document]:
+    def pending_events(self, species_safe: str) -> list[GalleryEvent]:
         """Cells pending expert review."""
 
     @abstractmethod
-    def decisions(self, species: str, iteration: int) -> Document:
+    def decisions(self, species: str, iteration: int) -> RoundVerdicts:
         """What was decided in a round."""
 
     @abstractmethod
-    def taxa(self) -> Document:
+    def taxa(self) -> Taxa:
         """Taxa of the dataset, for the "actual species" suggestions."""
 
     @abstractmethod
@@ -45,7 +45,7 @@ class ReviewService(ABC):
         """Put photos back."""
 
     @abstractmethod
-    def progress(self, species_safe: str, mode: Optional[str], iteration: Optional[int]) -> Optional[Document]:
+    def progress(self, species_safe: str, mode: Optional[str], iteration: Optional[int]) -> Optional[SavedProgress]:
         """Saved progress of an unfinished round or of the pending view."""
 
     @abstractmethod

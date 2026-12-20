@@ -8,7 +8,7 @@ import pandas as pd
 
 from camtrap_verify.modules.media.domain.ports import MediaLocator
 from camtrap_verify.shared.tables import Tables
-from camtrap_verify.shared.documents import Document
+from camtrap_verify.modules.sessions.domain.shapes import AppState, MediaRow, RecentEntry, RecentSession, RelinkStatus, SessionConfig, SessionName
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,7 @@ class PhotoService(ABC):
         """A photo of the active session kept on another server, as ``(bytes, media type)``. No other address is fetched."""
 
     @abstractmethod
-    def media_lookup(self, media_id: str) -> Optional[Document]:
+    def media_lookup(self, media_id: str) -> Optional[MediaRow]:
         """``filePath``, ``deploymentID`` and ``fileName`` of a candidate photo."""
 
     @abstractmethod
@@ -86,7 +86,7 @@ class SessionService(ABC):
         """Grows each time a session is made, opened or relinked: what was read before is stale."""
 
     @abstractmethod
-    def config(self) -> Optional[Document]:
+    def config(self) -> Optional[SessionConfig]:
         """``config.json`` of the active session, or None."""
 
     @abstractmethod
@@ -98,7 +98,7 @@ class SessionService(ABC):
         """The candidate manifest of the session in use; an ``AppError`` (400) when there is none."""
 
     @abstractmethod
-    def loaded_config(self) -> Document:
+    def loaded_config(self) -> SessionConfig:
         """``config.json`` of the session in use; an ``AppError`` (400) when there is none."""
 
     @abstractmethod
@@ -138,7 +138,7 @@ class SessionService(ABC):
         """Whether the marker is there."""
 
     @abstractmethod
-    def state_summary(self) -> Document:
+    def state_summary(self) -> AppState:
         """What the app needs to know when it starts."""
 
     @abstractmethod
@@ -166,7 +166,7 @@ class SessionLibraryService(ABC):
     """The sessions on this computer: making, opening, listing and moving them. The one opened becomes the active one."""
 
     @abstractmethod
-    def create(self, base_out: Optional[Path], config: Document, candidates: pd.DataFrame, exclusions: pd.DataFrame) -> Path:
+    def create(self, base_out: Optional[Path], config: SessionConfig, candidates: pd.DataFrame, exclusions: pd.DataFrame) -> Path:
         """Make a new session folder with its manifest and open it."""
 
     @abstractmethod
@@ -182,23 +182,23 @@ class SessionLibraryService(ABC):
         """Restore the last active session, if it is still there."""
 
     @abstractmethod
-    def recent(self) -> list[Document]:
+    def recent(self) -> list[RecentSession]:
         """Recently opened sessions still on disk, most recent first."""
 
     @abstractmethod
-    def rename(self, session_dir: str, name: str) -> Document:
+    def rename(self, session_dir: str, name: str) -> SessionName:
         """Name the active session or a recent one."""
 
     @abstractmethod
-    def relink(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> Document:
+    def relink(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> RelinkStatus:
         """Point the session at its data on this computer, after checking it is the same dataset."""
 
     @abstractmethod
-    def relink_status(self) -> Document:
+    def relink_status(self) -> RelinkStatus:
         """Whether the data and photos of the session are reachable."""
 
     @abstractmethod
-    def auto_relink(self) -> Document:
+    def auto_relink(self) -> RelinkStatus:
         """Reuse the data folder of another local session on the same dataset, if needed."""
 
     @abstractmethod
@@ -244,11 +244,11 @@ class SessionHistory(ABC):
     """What the app remembers of its sessions, in its own folder: the recent ones and the last active one."""
 
     @abstractmethod
-    def read_recent(self) -> list[Document]:
+    def read_recent(self) -> list[RecentEntry]:
         """The recent-sessions list."""
 
     @abstractmethod
-    def write_recent(self, entries: list[Document]) -> None:
+    def write_recent(self, entries: list[RecentEntry]) -> None:
         """Save it."""
 
     @abstractmethod
@@ -292,11 +292,11 @@ class SessionStore(SessionHistory, SessionArchives):
         """Whether both name one folder, whatever the way (a link, a ``.``, another case on a system that ignores it)."""
 
     @abstractmethod
-    def read_config(self, session_dir: Path) -> Document:
+    def read_config(self, session_dir: Path) -> SessionConfig:
         """Read ``config.json``; raises OSError or ValueError."""
 
     @abstractmethod
-    def write_config(self, session_dir: Path, config: Document) -> None:
+    def write_config(self, session_dir: Path, config: SessionConfig) -> None:
         """Write ``config.json`` whole or not at all."""
 
     @abstractmethod

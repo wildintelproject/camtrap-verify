@@ -14,6 +14,8 @@ from camtrap_verify.modules.review.infrastructure.api_schemas import (
 )
 from camtrap_verify.modules.workflow.domain.ports import RoundDecisions, WorkflowService
 from camtrap_verify.modules.workflow.infrastructure.api_schemas import DecisionsRequest, RoundSavedAnswer
+from camtrap_verify.modules.review.domain.shapes import RoundVerdicts, Taxa
+from camtrap_verify.modules.workflow.domain.shapes import RoundSaved
 
 
 router = APIRouter(prefix="/api", tags=["decisions"], route_class=DishkaSyncRoute)
@@ -21,14 +23,14 @@ router = APIRouter(prefix="/api", tags=["decisions"], route_class=DishkaSyncRout
 
 @router.get("/decisions", response_model=RoundDecisionsAnswer,
             response_model_exclude_unset=True)
-def get_decisions(species: str, iteration: int, review: FromDishka[ReviewService]) -> dict:
+def get_decisions(species: str, iteration: int, review: FromDishka[ReviewService]) -> RoundVerdicts:
     """Return confirmed and unsure observationID values for a species and round."""
     return review.decisions(species, iteration)
 
 
 @router.post("/decisions", dependencies=[Depends(require_candidates)], response_model=RoundSavedAnswer,
             response_model_exclude_unset=True)
-def post_decisions(req: DecisionsRequest, workflow: FromDishka[WorkflowService]) -> dict:
+def post_decisions(req: DecisionsRequest, workflow: FromDishka[WorkflowService]) -> RoundSaved:
     """Save confirmed observations for one round and regenerate all output files."""
     return workflow.save_round(RoundDecisions(
         species=req.species, iteration=req.iteration, confirmed=req.confirmed, unsure=req.unsure,
@@ -38,7 +40,7 @@ def post_decisions(req: DecisionsRequest, workflow: FromDishka[WorkflowService])
 
 @router.get("/taxa", response_model=TaxaAnswer,
             response_model_exclude_unset=True)
-def get_taxa(review: FromDishka[ReviewService]) -> dict:
+def get_taxa(review: FromDishka[ReviewService]) -> Taxa:
     """Taxa found in the dataset's observations, for the "actual species" suggestions."""
     return review.taxa()
 

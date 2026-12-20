@@ -9,6 +9,7 @@ from camtrap_verify.modules.media.domain.paths import count_boxes, is_remote_pat
 from camtrap_verify.modules.media.domain.ports import MediaLocator, MediaService
 from camtrap_verify.modules.sessions.domain.ports import Photo, PhotoService, SessionService, SessionStore
 from camtrap_verify.shared.errors import AppError
+from camtrap_verify.modules.sessions.domain.shapes import MediaRow
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +91,7 @@ class PhotoUseCases(PhotoService):
             raise AppError(404, "Not a photo of this session")
         return self._media.remote(url)
 
-    def media_lookup(self, media_id: str) -> Optional[dict]:
+    def media_lookup(self, media_id: str) -> Optional[MediaRow]:
         """Built once per loaded manifest (a pandas scan of every candidate per image request does not
         scale to archives of millions of rows). The first row of a mediaID wins."""
         candidates = self._session.candidates()
@@ -103,7 +104,7 @@ class PhotoUseCases(PhotoService):
             records = first[["mediaID"] + cols].to_dict("records")
             idx = (candidates, {str(r["mediaID"]): r for r in records})
             self._cache["_media_index"] = idx
-        return idx[1].get(media_id)
+        return cast("Optional[MediaRow]", idx[1].get(media_id))
 
     def observation_boxes(self, observation_id: str) -> Optional[str]:
         candidates = self._session.candidates()

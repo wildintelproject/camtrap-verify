@@ -14,6 +14,7 @@ from camtrap_verify.modules.sessions.infrastructure.transfer import MANIFEST_OPT
 from camtrap_verify.shared.infrastructure.atomic import replacing
 from camtrap_verify.shared.infrastructure.file_tables import FileTables
 from camtrap_verify.shared.tables import Tables
+from camtrap_verify.modules.sessions.domain.shapes import RecentEntry, SessionConfig
 
 
 class SessionFolders(SessionStore):
@@ -29,10 +30,10 @@ class SessionFolders(SessionStore):
     def _recent(self) -> Path:
         return self._app_dir() / "recent_sessions.json"
 
-    def read_config(self, session_dir: Path) -> dict:
+    def read_config(self, session_dir: Path) -> SessionConfig:
         return json.loads((folders_of(session_dir)["config"]).read_text())
 
-    def write_config(self, session_dir: Path, config: dict) -> None:
+    def write_config(self, session_dir: Path, config: SessionConfig) -> None:
         cfg_file = folders_of(session_dir)["config"]
         with replacing(cfg_file) as tmp:
             tmp.write_text(json.dumps(config, indent=2))
@@ -75,7 +76,7 @@ class SessionFolders(SessionStore):
         candidates.to_csv(folders_of(session_dir)["manifest"], index=False)
         exclusions.to_csv(folders_of(session_dir)["exclusions"], index=False)
 
-    def read_recent(self) -> list[dict]:
+    def read_recent(self) -> list[RecentEntry]:
         if not self._recent().exists():
             return []
         try:
@@ -83,7 +84,7 @@ class SessionFolders(SessionStore):
         except (OSError, json.JSONDecodeError):
             return []
 
-    def write_recent(self, entries: list[dict]) -> None:
+    def write_recent(self, entries: list[RecentEntry]) -> None:
         self._app_dir().mkdir(parents=True, exist_ok=True)
         self._recent().write_text(json.dumps(entries))
 

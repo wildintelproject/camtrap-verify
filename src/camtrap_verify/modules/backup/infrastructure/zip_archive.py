@@ -12,8 +12,9 @@ from camtrap_verify.modules.backup.domain.records import (
     FORMAT, MANIFEST, MAX_BYTES, MAX_JSON_BYTES, MAX_SESSION_BYTES, MAX_SESSIONS, SETTINGS, VERSION, BackupSession, session_entry)
 from camtrap_verify.modules.sessions.domain.ports import SessionArchive
 from camtrap_verify.modules.sessions.domain.records import is_folder_name
-from camtrap_verify.shared.documents import Document
 from camtrap_verify.shared.errors import AppError, BackupRefused
+from camtrap_verify.modules.backup.domain.shapes import Manifest
+from camtrap_verify.modules.preferences.domain.shapes import SettingValues
 
 MAX_TEXT = 200
 BROKEN = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, OSError, UnicodeDecodeError, EOFError, RuntimeError, NotImplementedError)     # what a damaged member raises when it is read: bzip2 says OSError, lzma its own, a name that is not UTF-8 says UnicodeDecodeError
@@ -25,7 +26,7 @@ def _refused(detail: str) -> AppError:
 
 
 class ZipBackupArchive(BackupArchive):
-    def write(self, manifest: Document, settings: Document, sessions: list[SessionArchive]) -> bytes:
+    def write(self, manifest: Manifest, settings: SettingValues, sessions: list[SessionArchive]) -> bytes:
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.writestr(MANIFEST, json.dumps(manifest, indent=2, ensure_ascii=False))
@@ -95,7 +96,7 @@ class ZipBackupArchive(BackupArchive):
             raise _refused("La copia está dañada.") from None
 
     @classmethod
-    def _json(cls, zf: zipfile.ZipFile, name: str) -> Document:
+    def _json(cls, zf: zipfile.ZipFile, name: str) -> dict[str, object]:
         try:
             info = zf.getinfo(name)
         except KeyError:

@@ -8,6 +8,7 @@ from typing import Optional, cast
 
 import pandas as pd
 
+from camtrap_verify.modules.sessions.domain.shapes import RecentEntry, RecentSession
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
 from camtrap_verify.modules.media.domain.paths import is_remote_path
 from camtrap_verify.modules.media.domain.ports import MediaService
@@ -22,6 +23,7 @@ from camtrap_verify.modules.sessions.domain.records import (
 )
 from camtrap_verify.shared.errors import NOT_LOADED, AppError, NoSession
 from camtrap_verify.shared.tables import Tables
+from camtrap_verify.modules.sessions.domain.shapes import AppState, RecentSession, RelinkStatus, SessionConfig, SessionName
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +44,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
     def revision(self) -> int:
         return self._revision
 
-    def config(self) -> Optional[dict]:
+    def config(self) -> Optional[SessionConfig]:
         return self.state.get("config")
 
     def candidates(self) -> Optional[pd.DataFrame]:
@@ -54,7 +56,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
             raise AppError(400, NOT_LOADED)
         return candidates
 
-    def loaded_config(self) -> dict:
+    def loaded_config(self) -> SessionConfig:
         config = self.config()
         if config is None:
             raise AppError(400, NOT_LOADED)
@@ -103,7 +105,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
 
     # ── Photos ────────────────────────────────────────────────────────────
 
-    def state_summary(self) -> dict:
+    def state_summary(self) -> AppState:
         config = self.config()
         if config is None:
             return {"ready": False, "default_output_dir": str(self.default_output_dir())}
@@ -117,7 +119,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
 
     # ── Opening and making sessions ───────────────────────────────────────
 
-    def create(self, base_out: Optional[Path], config: dict, candidates: pd.DataFrame, exclusions: pd.DataFrame) -> Path:
+    def create(self, base_out: Optional[Path], config: SessionConfig, candidates: pd.DataFrame, exclusions: pd.DataFrame) -> Path:
         base_out = base_out or self.default_output_dir()
         sd = self._store.create_folder(base_out)
         config["output_dir"] = str(base_out)
@@ -186,13 +188,13 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
                 return
         self.state["rejected_media"] = self._store.read_rejected(sd)
 
-    def recent(self) -> list[dict]:
+    def recent(self) -> list[RecentSession]:
         """Entries whose directory or config.json have since disappeared are dropped."""
         entries = self._store.read_recent()
-        valid: list[dict] = []
+        valid: list[RecentSession] = []
         for entry in entries:
             try:
-                config = self._store.read_config(Path(cast(str, entry["session_dir"])))
+                config = self._store.read_config(Path(entry["session_dir"]))
             except (OSError, json.JSONDecodeError):
                 continue
             valid.append({
@@ -217,7 +219,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
     def save_config(self) -> None:
         self._store.write_config(self._open_dir(), self.loaded_config())
 
-    def rename(self, session_dir: str, name: str) -> dict:
+    def rename(self, session_dir: str, name: str) -> SessionName:
         """Only the active session or a recent one can be renamed, so this cannot be used to write
         ``config.json`` files elsewhere."""
         active = self.state.get("session_dir")
@@ -254,7 +256,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
         logger.info("Session %s: classified_by set to %r", self.session_dir(), clean)
         return clean
 
-    def relink(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> dict:
+    def relink(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> RelinkStatus:
         config = self.config()
         if config is None:
             raise NoSession(400, "No hay sesión activa.")
@@ -284,12 +286,12 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
         self._revision += 1
         logger.info("Session relinked: camtrap_dir=%s image_base_dir=%s flat=%s", camtrap_dir, image_base_dir, flat_search)
 
-    def relink_status(self) -> dict:
+    def relink_status(self) -> RelinkStatus:
         """A session opened on another computer (or after moving the data) keeps the original absolute
         paths; the frontend uses this to ask for the right folders before anything needs them."""
         config = self.config() or {}
-        camtrap_dir = config.get("camtrap_dir", "")
-        image_base_dir = config.get("image_base_dir", "") or ""
+        camtrap_dir = cast(str, config.get("camtrap_dir", ""))
+        image_base_dir = cast(str, config.get("image_base_dir", "") or "")
         camtrap_ok = bool(camtrap_dir) and self._camtrap.resource(Path(camtrap_dir), "observations") is not None
         image_dir_ok = (not image_base_dir) or self._store.is_dir(Path(image_base_dir))
 
@@ -325,7 +327,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
             "flat_search": bool(config.get("flat_search", False)),
         }
 
-    def auto_relink(self) -> dict:
+    def auto_relink(self) -> RelinkStatus:
         status = self.relink_status()
         config = self.config() or {}
         fp = config.get("dataset_fingerprint")
@@ -373,7 +375,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
         sd = self.session_dir()
         if sd is None:
             raise NoSession(400, "No hay sesión activa.")
-        name = clean_session_name((self.config() or {}).get("session_name")) or sd.name
+        name = clean_session_name(cast("str | None", (self.config() or {}).get("session_name"))) or sd.name
         safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in name) or "session"
         return f"{safe}.zip", self._store.export_zip(sd)
 
@@ -407,7 +409,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
                 left_out.append(SessionLeftOut(folder, "unreadable"))
                 continue
             taken.add(folder.lower())
-            archives.append(SessionArchive(folder, entry["session_name"], data))
+            archives.append(SessionArchive(folder, cast(str, entry["session_name"]), data))
         return SessionExport(archives, left_out)
 
     @staticmethod
@@ -440,7 +442,7 @@ class SessionUseCases(SessionService, SessionLibraryService, SessionBackupServic
         previous = self._store.read_recent()
         known = {os.path.normcase(cast(str, e["session_dir"])) for e in previous}
         now = datetime.now().isoformat()
-        fresh: list[dict[str, object]] = []
+        fresh: list[RecentEntry] = []
         for folder in folders:
             path = str(out / folder)
             if is_folder_name(folder) and os.path.normcase(path) not in known:

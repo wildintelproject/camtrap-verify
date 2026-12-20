@@ -5,7 +5,7 @@ from typing import Protocol
 
 import pandas as pd
 
-from camtrap_verify.shared.documents import Document
+from camtrap_verify.modules.media.domain.shapes import AmbiguousFile, ImageCheck
 
 
 class MediaLocator(Protocol):
@@ -32,7 +32,7 @@ class MediaService(ABC):
         """A locator for those folders (it keeps the folder listings it reads)."""
 
     @abstractmethod
-    def check(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> Document:
+    def check(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> ImageCheck:
         """How many photos of ``media.csv`` are on this computer."""
 
     @abstractmethod
@@ -40,7 +40,7 @@ class MediaService(ABC):
         """A remote photo, as ``(bytes, media type)``; a placeholder image when it cannot be had."""
 
     @abstractmethod
-    def ambiguities(self, media: pd.DataFrame, image_base_dir: str) -> list[Document]:
+    def ambiguities(self, media: pd.DataFrame, image_base_dir: str) -> list[AmbiguousFile]:
         """Photos that the search by file name could not tell apart."""
 
     @abstractmethod
@@ -64,7 +64,7 @@ class MediaFiles(ABC):
         """A locator for those folders."""
 
     @abstractmethod
-    def ambiguities(self, media: pd.DataFrame, image_base_dir: str) -> list[Document]:
+    def ambiguities(self, media: pd.DataFrame, image_base_dir: str) -> list[AmbiguousFile]:
         """Photos that the search by file name could not tell apart."""
 
     @abstractmethod

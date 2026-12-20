@@ -3,6 +3,7 @@ import logging
 from fastapi import APIRouter, Depends
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 
+from camtrap_verify.modules.review.domain.shapes import GalleryEvent as GalleryEventShape
 from camtrap_verify.entrypoints.api.deps import require_candidates
 from camtrap_verify.modules.review.domain.ports import ReviewService
 from camtrap_verify.modules.review.infrastructure.api_schemas import (
@@ -20,6 +21,8 @@ from camtrap_verify.modules.workflow.infrastructure.api_schemas import (
     ReopenedAnswer,
     ReviewDecisionsRequest,
 )
+from camtrap_verify.modules.review.domain.shapes import SpeciesProgress
+from camtrap_verify.modules.workflow.domain.shapes import PendingSettled, Reopened
 
 
 router = APIRouter(
@@ -33,35 +36,35 @@ logger = logging.getLogger(__name__)
 
 @router.get("", response_model=list[SpeciesStats],
             response_model_exclude_unset=True)
-def list_species(review: FromDishka[ReviewService]) -> list[dict]:
+def list_species(review: FromDishka[ReviewService]) -> list[SpeciesProgress]:
     """Return per-species progress statistics and thumbnail URLs."""
     return review.species_list()
 
 
 @router.get("/{species_safe}/events", response_model=list[GalleryEvent],
             response_model_exclude_unset=True)
-def get_species_events(species_safe: str, iteration: int = 1, *, review: FromDishka[ReviewService]) -> list[dict]:
+def get_species_events(species_safe: str, iteration: int = 1, *, review: FromDishka[ReviewService]) -> list[GalleryEventShape]:
     """Return pending gallery events for a species in a given round."""
     return review.events(species_safe, iteration)
 
 
 @router.get("/{species_safe}/review", response_model=list[GalleryEvent],
             response_model_exclude_unset=True)
-def get_species_review(species_safe: str, review: FromDishka[ReviewService]) -> list[dict]:
+def get_species_review(species_safe: str, review: FromDishka[ReviewService]) -> list[GalleryEventShape]:
     """Return all cells for a completed species with their confirmation status."""
     return review.review_events(species_safe)
 
 
 @router.get("/{species_safe}/pending", response_model=list[GalleryEvent],
             response_model_exclude_unset=True)
-def get_species_pending(species_safe: str, review: FromDishka[ReviewService]) -> list[dict]:
+def get_species_pending(species_safe: str, review: FromDishka[ReviewService]) -> list[GalleryEventShape]:
     """The cells of a species that are pending expert review (events marked unsure, no verdict yet)."""
     return review.pending_events(species_safe)
 
 
 @router.post("/{species_safe}/pending", response_model=PendingSettledAnswer,
             response_model_exclude_unset=True)
-def settle_species_pending(species_safe: str, req: PendingDecisionsRequest, workflow: FromDishka[WorkflowService]) -> dict:
+def settle_species_pending(species_safe: str, req: PendingDecisionsRequest, workflow: FromDishka[WorkflowService]) -> PendingSettled:
     """Record an expert's verdict on pending cells (confirm / not detected); the rest stay pending."""
     logger.info("Settling pending cells for %s: %d confirmed, %d rejected",
                 species_safe, len(req.confirmed), len(req.rejected_keys))
@@ -98,6 +101,6 @@ def save_progress(species_safe: str, req: ProgressRequest, review: FromDishka[Re
 
 @router.post("/{species_safe}/reopen", response_model=ReopenedAnswer,
             response_model_exclude_unset=True)
-def reopen_round(species_safe: str, workflow: FromDishka[WorkflowService]) -> dict:
+def reopen_round(species_safe: str, workflow: FromDishka[WorkflowService]) -> Reopened:
     """Re-open the last finished round of a species to correct it."""
     return workflow.reopen_last_round(species_safe)

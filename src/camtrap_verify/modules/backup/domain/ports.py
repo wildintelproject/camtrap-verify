@@ -4,14 +4,15 @@ from dataclasses import dataclass
 
 from camtrap_verify.modules.backup.domain.records import BackupSession
 from camtrap_verify.modules.sessions.domain.ports import SessionArchive
-from camtrap_verify.shared.documents import Document
+from camtrap_verify.modules.backup.domain.shapes import BackupContents, BackupPlan, Manifest, Restoration
+from camtrap_verify.modules.preferences.domain.shapes import SettingValues
 
 
 @dataclass(frozen=True)
 class Backup:
     """What a backup file holds, read and checked: nothing of it has been put anywhere."""
-    manifest: Document
-    settings: Document
+    manifest: Manifest
+    settings: SettingValues
     sessions: list[BackupSession]
     data: dict[str, bytes]          # the zip of each session by its folder, read once: what is checked is what is written
 
@@ -26,17 +27,17 @@ class BackupService(ABC):
         manifest says it in ``left_out``). Never a folder of this computer, a password or a photo."""
 
     @abstractmethod
-    def plan(self, with_sessions: bool) -> Document:
+    def plan(self, with_sessions: bool) -> BackupPlan:
         """What ``make`` would hold of the sessions (``sessions``: folder and name) and what it would leave out and why (``left_out``:
         folder and reason), so that the user knows before downloading. Nothing is written."""
 
     @abstractmethod
-    def read(self, zip_path: str) -> Document:
+    def read(self, zip_path: str) -> BackupContents:
         """What a backup holds and how much of it is already here (``manifest``, ``settings`` as counts and each value, ``sessions``
         each flagged ``exists``, ``blocked`` (a folder that is not a session is in the way) or ``invalid`` (it cannot be restored). Nothing is written. ``AppError`` 400 when the file is not a backup, is damaged or is of a newer version."""
 
     @abstractmethod
-    def restore(self, zip_path: str, replace: bool) -> Document:
+    def restore(self, zip_path: str, replace: bool) -> Restoration:
         """Puts a backup back: what is not here is added; what is, is left as it is unless ``replace``. Everything is checked before
         anything is written, so a backup that cannot be restored changes nothing. Returns what was ``added``, ``replaced`` and
         ``kept`` of the ``settings`` and of the ``sessions`` (these with the ones that ``failed`` while being written)."""
@@ -46,7 +47,7 @@ class BackupArchive(ABC):
     """The file: how a backup is written and read."""
 
     @abstractmethod
-    def write(self, manifest: Document, settings: Document, sessions: list[SessionArchive]) -> bytes:
+    def write(self, manifest: Manifest, settings: SettingValues, sessions: list[SessionArchive]) -> bytes:
         """The zip of a backup."""
 
     @abstractmethod

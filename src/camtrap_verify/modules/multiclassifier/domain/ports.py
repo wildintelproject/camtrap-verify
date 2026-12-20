@@ -6,7 +6,7 @@ from typing import Optional
 
 from camtrap_verify.modules.multiclassifier.domain.config import ClassifierSource, PipelineConfig
 from camtrap_verify.modules.multiclassifier.domain.records import Log
-from camtrap_verify.shared.documents import Document
+from camtrap_verify.modules.multiclassifier.domain.shapes import Defaults, GroupMemory, GroupProposal, Groups, Inventory, Job, JobStarted, RunSummary
 
 
 @dataclass
@@ -30,26 +30,26 @@ class MulticlassifierService(ABC):
     """Several classifiers combined into one scored Camtrap DP, in the background."""
 
     @abstractmethod
-    def defaults(self) -> Document:
+    def defaults(self) -> Defaults:
         """Default output folder, shown in the form."""
 
     @abstractmethod
     def labels(self, classifiers: list[ClassifierSource], date_start: Optional[str],
-               date_end: Optional[str]) -> Document:
+               date_end: Optional[str]) -> Inventory:
         """Animal labels of each classifier on the study photos and the date range."""
 
     @abstractmethod
-    def groups(self, species: list[str], labels: list[str]) -> Document:
+    def groups(self, species: list[str], labels: list[str]) -> GroupProposal:
         """Proposed groups, and what other labels meant the last time."""
 
     @abstractmethod
     def start(self, options: RunOptions, classifiers: list[ClassifierSource], groups: dict[str, list[str]],
               aliases: dict[str, str], media_source: Optional[str], output_dir: Optional[str],
-              output_name: Optional[str]) -> Document:
+              output_name: Optional[str]) -> JobStarted:
         """Start a combination; returns the job id and the output folder."""
 
     @abstractmethod
-    def job(self, job_id: str) -> Document:
+    def job(self, job_id: str) -> Job:
         """Progress of a combination."""
 
 
@@ -82,21 +82,21 @@ class Combiner(ABC):
 
     @abstractmethod
     def inventory(self, classifiers: list[ClassifierSource], date_start: Optional[str],
-                  date_end: Optional[str]) -> Document:
+                  date_end: Optional[str]) -> Inventory:
         """Labels of each classifier."""
 
     @abstractmethod
-    def propose(self, species: list[str], labels: list[str], remembered: dict[str, str]) -> Document:
+    def propose(self, species: list[str], labels: list[str], remembered: dict[str, str]) -> Groups:
         """Groups for the chosen species."""
 
     @abstractmethod
-    def read_memory(self) -> Document:
+    def read_memory(self) -> GroupMemory:
         """Groups and aliases chosen before ({} when there are none)."""
 
     @abstractmethod
-    def write_memory(self, memory: Document) -> None:
+    def write_memory(self, memory: GroupMemory) -> None:
         """Save them; raises OSError."""
 
     @abstractmethod
-    def run(self, config: PipelineConfig, out_dir: Path, log: Log) -> Document:
+    def run(self, config: PipelineConfig, out_dir: Path, log: Log) -> RunSummary:
         """Run the pipeline and write the dataset."""

@@ -10,6 +10,7 @@ from camtrap_verify.modules.media.domain.paths import is_remote_path
 from camtrap_verify.modules.media.domain.placeholder import error_image
 from camtrap_verify.modules.media.domain.ports import MediaFiles, MediaLocator, MediaService, RemoteImages
 from camtrap_verify.shared.errors import AppError
+from camtrap_verify.modules.media.domain.shapes import AmbiguousFile, ImageCheck
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +24,7 @@ class MediaUseCases(MediaService):
     def locator(self, image_base_dir: str, fallback_base: Path, flat_search: bool, extra_bases: tuple) -> MediaLocator:
         return self._files.locator(image_base_dir, fallback_base, flat_search, extra_bases)
 
-    def check(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> dict:
+    def check(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> ImageCheck:
         """When ``image_base_dir`` is given, it takes precedence over ``filePath``: each image is first
         looked up at ``image_base_dir/deploymentID/fileName``, even for remote ``filePath`` values (a common
         TRAPPER export). Without it, remote values are skipped: they are fetched through the image proxy."""
@@ -89,7 +90,7 @@ class MediaUseCases(MediaService):
             return error_image("Not an image")
         return content, media_type
 
-    def ambiguities(self, media: pd.DataFrame, image_base_dir: str) -> list[dict]:
+    def ambiguities(self, media: pd.DataFrame, image_base_dir: str) -> list[AmbiguousFile]:
         return self._files.ambiguities(media, image_base_dir)
 
     def extra_bases(self, camtrap_dir: str, image_base_dir: str) -> tuple[str, ...]:

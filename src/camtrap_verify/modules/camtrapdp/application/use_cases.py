@@ -1,7 +1,7 @@
 """The Camtrap DP contract over the folders it is given."""
 import logging
 from pathlib import Path
-from typing import Optional
+from typing import Optional, cast
 
 import pandas as pd
 
@@ -9,6 +9,7 @@ from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapFolders, Camtra
 from camtrap_verify.modules.camtrapdp.domain.records import compute_archive_stats
 from camtrap_verify.modules.camtrapdp.domain.sources import animal_species, date_range, detect_deepfaune_columns, vernacular_names
 from camtrap_verify.shared.errors import AppError
+from camtrap_verify.modules.camtrapdp.domain.shapes import StatsConfig, ArchiveStats, ConvertedCsv, ConvertedDeepfaune, Inspection
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,7 @@ class CamtrapUseCases(CamtrapService):
     def observed_species(self, camtrap_dir: Path) -> Optional[pd.DataFrame]:
         return self._folders.observed_species(camtrap_dir)
 
-    def inspect(self, path: str) -> dict:
+    def inspect(self, path: str) -> Inspection:
         logger.info("Inspecting CamtrapDP directory: %s", path)
         folder = Path(path)
         obs = self._folders.read_resource(folder, "observations")
@@ -79,7 +80,7 @@ class CamtrapUseCases(CamtrapService):
         except Exception as exc:
             raise AppError(400, f"Error al leer el CSV: {exc}") from exc
 
-    def convert_deepfaune_file(self, csv_path: str, min_score: float) -> dict:
+    def convert_deepfaune_file(self, csv_path: str, min_score: float) -> ConvertedDeepfaune:
         source = Path(csv_path)
         if not self._folders.exists(source):
             raise AppError(400, f"No se encontró el fichero: {csv_path}")
@@ -108,7 +109,7 @@ class CamtrapUseCases(CamtrapService):
         return {"camtrap_dir": str(out_dir), "label_col": label_col, "score_col": score_col}
 
     def convert_csv_file(self, csv_path: str, col_filename: str, col_datetime: str, col_label: str,
-                         col_score: Optional[str], col_site: Optional[str], species_map: dict[str, str]) -> dict:
+                         col_score: Optional[str], col_site: Optional[str], species_map: dict[str, str]) -> ConvertedCsv:
         source = Path(csv_path)
         if not self._folders.exists(source) or not self._folders.is_file(source):
             raise AppError(400, f"No se encontró el fichero: {csv_path}")
@@ -127,15 +128,15 @@ class CamtrapUseCases(CamtrapService):
         logger.info("Custom CSV conversion complete: %s → %s", source, out_dir)
         return {"camtrap_dir": str(out_dir)}
 
-    def archive_stats(self, config: dict) -> dict:
+    def archive_stats(self, config: StatsConfig) -> ArchiveStats:
         cached = config.get("archive_stats")
         if isinstance(cached, dict) and "total_observations" in cached:
             return cached
         try:
-            names = self._folders.observed_species(Path(config.get("camtrap_dir", "")))
+            names = self._folders.observed_species(Path(str(config.get("camtrap_dir", ""))))
         except (OSError, ValueError):          # pandas' ParserError is a ValueError
             names = None
         if names is None:
             return {}
-        return compute_archive_stats(names, config.get("target_species", []))
+        return compute_archive_stats(names, cast("list[str]", config.get("target_species", [])))
 

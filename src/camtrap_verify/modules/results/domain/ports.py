@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 from camtrap_verify.shared.tables import Tables
-from camtrap_verify.shared.documents import Document
+from camtrap_verify.modules.results.domain.shapes import OccupancyFit, OpenedFolder, ResultsSummary
 
 
 class ResultsService(ABC):
@@ -24,11 +24,11 @@ class ResultsService(ABC):
         """Mark every derived file as out of date without rebuilding."""
 
     @abstractmethod
-    def summary(self) -> Document:
+    def summary(self) -> ResultsSummary:
         """The results page of the active session."""
 
     @abstractmethod
-    def occupancy(self) -> list[Document]:
+    def occupancy(self) -> list[OccupancyFit]:
         """psi(.)p(.) fit of each species, naive and verified."""
 
     @abstractmethod
@@ -36,7 +36,7 @@ class ResultsService(ABC):
         """A ZIP of the session folder in a temporary file, as ``(name, path)``."""
 
     @abstractmethod
-    def open_folder(self) -> Document:
+    def open_folder(self) -> OpenedFolder:
         """Show the session folder in the file manager, with its files up to date."""
 
 

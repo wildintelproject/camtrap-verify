@@ -2,7 +2,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
-from camtrap_verify.shared.documents import Document
+from camtrap_verify.modules.workflow.domain.shapes import CrossAdded, CrossRemoved, CrossSpecies, OpenedSession, PendingSettled, Relinked, Reopened, RoundSaved, SetUp
 
 
 @dataclass
@@ -47,11 +47,11 @@ class WorkflowService(ABC):
     """Each action saves what was decided and brings the derived files up to date (or marks them stale)."""
 
     @abstractmethod
-    def setup(self, params: SetupParams) -> Document:
+    def setup(self, params: SetupParams) -> SetUp:
         """Make a new session from a Camtrap DP folder."""
 
     @abstractmethod
-    def save_round(self, round_: RoundDecisions) -> Document:
+    def save_round(self, round_: RoundDecisions) -> RoundSaved:
         """Keep the verdicts of a round and say what comes next."""
 
     @abstractmethod
@@ -59,24 +59,24 @@ class WorkflowService(ABC):
         """Replace all the decisions of a species with a corrected set."""
 
     @abstractmethod
-    def settle_pending(self, species_safe: str, confirmed_ids: list[str], rejected_keys: list[str]) -> Document:
+    def settle_pending(self, species_safe: str, confirmed_ids: list[str], rejected_keys: list[str]) -> PendingSettled:
         """Apply an expert's verdict on pending cells."""
 
     @abstractmethod
-    def reopen_last_round(self, species_safe: str) -> Document:
+    def reopen_last_round(self, species_safe: str) -> Reopened:
         """Re-open the last finished round of a species."""
 
     @abstractmethod
-    def cross_status(self, site_id: str, occasion: int) -> list[Document]:
+    def cross_status(self, site_id: str, occasion: int) -> list[CrossSpecies]:
         """State of every target species at one site and occasion."""
 
     @abstractmethod
     def add_cross(self, species: str, site_id: str, occasion: int, media_id: str, observation_id: str,
-                  source_species: str) -> Document:
+                  source_species: str) -> CrossAdded:
         """Confirm another species from a photo."""
 
     @abstractmethod
-    def remove_cross(self, species: str, site_id: str, occasion: int) -> Document:
+    def remove_cross(self, species: str, site_id: str, occasion: int) -> CrossRemoved:
         """Undo it."""
 
     @abstractmethod
@@ -84,13 +84,13 @@ class WorkflowService(ABC):
         """Change who is credited in the verified package."""
 
     @abstractmethod
-    def load_session(self, session_dir: str) -> Document:
+    def load_session(self, session_dir: str) -> OpenedSession:
         """Open a session folder, relinking its data if it moved."""
 
     @abstractmethod
-    def import_session(self, zip_path: str) -> Document:
+    def import_session(self, zip_path: str) -> OpenedSession:
         """Open an exported session."""
 
     @abstractmethod
-    def relink_session(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> Document:
+    def relink_session(self, camtrap_dir: str, image_base_dir: str, flat_search: bool) -> Relinked:
         """Point the session at its data on this computer."""

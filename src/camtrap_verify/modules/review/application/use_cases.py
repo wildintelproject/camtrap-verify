@@ -3,6 +3,7 @@ import logging
 from pathlib import Path
 from typing import Optional, cast
 
+from camtrap_verify.modules.review.domain.shapes import GalleryEvent, SavedProgress, SpeciesProgress
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
 from camtrap_verify.modules.review.domain import events as cards
 from camtrap_verify.modules.review.domain import progress as saved
@@ -11,6 +12,7 @@ from camtrap_verify.modules.review.domain.log import NO_ANIMAL_LABEL, load_rejec
 from camtrap_verify.modules.review.domain.ports import ReviewService
 from camtrap_verify.modules.sessions.domain.ports import PhotoService, SessionService
 from camtrap_verify.shared.errors import AppError
+from camtrap_verify.modules.review.domain.shapes import GalleryEvent, RoundVerdicts, SavedProgress, SpeciesProgress, Taxa
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +41,7 @@ class ReviewUseCases(ReviewService):
         candidates = self._session.loaded_candidates()
         return candidates[candidates["species_safe"] == species_safe]
 
-    def species_list(self) -> list[dict]:
+    def species_list(self) -> list[SpeciesProgress]:
         decisions = self._session.decisions()
         decisions.ensure()
         candidates = self._session.loaded_candidates()
@@ -48,31 +50,31 @@ class ReviewUseCases(ReviewService):
         for sp in stats:
             media_ids = self._species_candidates(sp["species_safe"])["mediaID"].drop_duplicates().head(4).tolist()
             sp["thumbnails"] = [f"/api/image/{mid}" for mid in media_ids]
-        return stats
+        return cast("list[SpeciesProgress]", stats)
 
-    def events(self, species_safe: str, iteration: int) -> list[dict]:
+    def events(self, species_safe: str, iteration: int) -> list[GalleryEvent]:
         logger.info("Events requested: species=%s iteration=%d", species_safe, iteration)
         decisions = self._session.decisions()
         decisions.ensure()
         photos = self._photos()
-        return self._with_image_token(cards.get_events(
-            self._session.loaded_candidates(), decisions, self._session.rejected_media(), species_safe, iteration, **photos))
+        return cast("list[GalleryEvent]", self._with_image_token(cards.get_events(
+            self._session.loaded_candidates(), decisions, self._session.rejected_media(), species_safe, iteration, **photos)))
 
-    def review_events(self, species_safe: str) -> list[dict]:
+    def review_events(self, species_safe: str) -> list[GalleryEvent]:
         decisions = self._session.decisions()
         species = self._species_candidates(species_safe)
         if species.empty:
             return []
-        return self._with_image_token(cards.get_review_events(species, decisions, **self._photos()))
+        return cast("list[GalleryEvent]", self._with_image_token(cards.get_review_events(species, decisions, **self._photos())))
 
-    def pending_events(self, species_safe: str) -> list[dict]:
+    def pending_events(self, species_safe: str) -> list[GalleryEvent]:
         decisions = self._session.decisions()
         species = self._species_candidates(species_safe)
         if species.empty:
             return []
-        return self._with_image_token(cards.get_pending_events(species, decisions, **self._photos()))
+        return cast("list[GalleryEvent]", self._with_image_token(cards.get_pending_events(species, decisions, **self._photos())))
 
-    def decisions(self, species: str, iteration: int) -> dict:
+    def decisions(self, species: str, iteration: int) -> RoundVerdicts:
         tables = self._session.decisions()
         confirmed, unsure = (
             tables.read(name)["observationID"].tolist() if tables.has(name) else []
@@ -83,7 +85,7 @@ class ReviewUseCases(ReviewService):
         return {"confirmed": confirmed, "unsure": unsure,
                 "corrections": dict(zip(corr["observationID"], corr["actual_species"]))}
 
-    def taxa(self) -> dict:
+    def taxa(self) -> Taxa:
         camtrap_dir = str((self._session.config() or {}).get("camtrap_dir", ""))
         if camtrap_dir not in self._taxa:
             observed = self._camtrap.observed_species(Path(camtrap_dir)) if camtrap_dir else None
@@ -113,8 +115,8 @@ class ReviewUseCases(ReviewService):
         logger.info("Unreject request for %d media IDs", len(media_ids))
         self._session.discard_rejected_media(media_ids)
 
-    def progress(self, species_safe: str, mode: Optional[str], iteration: Optional[int]) -> Optional[dict]:
-        return saved.load_progress(self._session.decisions(), species_safe, mode, iteration)
+    def progress(self, species_safe: str, mode: Optional[str], iteration: Optional[int]) -> Optional[SavedProgress]:
+        return cast("Optional[SavedProgress]", saved.load_progress(self._session.decisions(), species_safe, mode, iteration))
 
     def save_progress(self, species_safe: str, mode: str, iteration: int, decisions: dict[str, str], chosen_rep: dict[str, str],
                       corrections: dict[str, str], decision_times: dict[str, int]) -> str:
