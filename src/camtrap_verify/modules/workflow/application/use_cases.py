@@ -211,6 +211,11 @@ class WorkflowUseCases(WorkflowService):
         rounds_done = rounds_completed(decisions).get(species_safe, 0)
         previous = confirmed_observations(decisions, sp_cands)       # cell -> event already confirmed
 
+        # Looked at before anything is removed: the saved decisions are replaced as a whole.
+        unknown = sorted(set(confirmed_keys) - set(sp_cands["site_occasion_key"]))
+        if unknown:
+            raise AppError(400, f"No son celdas de {species_safe}: {', '.join(unknown[:5])}")
+
         # Cells pending expert review before the edit are settled by it.
         states = cell_states(sp_cands, decisions)
         was_pending = set(states.loc[states["status"] == "pending", "site_occasion_key"])
@@ -265,7 +270,7 @@ class WorkflowUseCases(WorkflowService):
                         pd.DataFrame({"edited_at": [datetime.now().isoformat(timespec="seconds")]}))
         clear_progress(decisions, species_safe)
         self._results.rebuild()
-        return len(confirmed_keys)
+        return len(set(confirmed_keys))
 
     def settle_pending(self, species_safe: str, confirmed_ids: list[str], rejected_keys: list[str]) -> dict:
         """Apply an expert's verdict on pending cells and refresh the outputs."""
