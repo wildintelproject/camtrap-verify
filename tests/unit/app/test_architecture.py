@@ -190,6 +190,27 @@ def test_the_core_does_not_use_the_shared_infrastructure(path: Path):
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
+def _all_imports(path: Path) -> set[str]:
+    """What a file imports, and what the files of `shared` it imports import in turn."""
+    seen, left, found = set(), [path], set()
+    while left:
+        for name in _imports(left.pop()):
+            found.add(name)
+            parts = name.split(".")
+            if parts[:2] == [PACKAGE, "shared"] and len(parts) > 2 and name not in seen:
+                seen.add(name)
+                left.extend(_files("/".join(parts[1:]) + ".py"))
+    return found
+
+
+@pytest.mark.parametrize("path", CORE, ids=_name)
+def test_the_core_receives_no_framework_and_no_adapter_through_shared(path: Path):
+    found = _all_imports(path)
+    wrong = {i.split(".")[0] for i in found} & set(FRAMEWORKS)
+    wrong |= {i for i in found if _of_the_app(i, "shared.infrastructure")}
+    assert not wrong, f"{_name(path)} receives {sorted(wrong)}"
+
+
 def test_no_folder_but_those_of_the_architecture():
     assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {
         "entrypoints", "modules", "shared", *SERVER}
