@@ -127,7 +127,7 @@ def _write(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo], folder: Pat
         raise AppError(400, "config.json del ZIP no es válido.")
     config.update(keep or {})
     config["session_dir"] = str(final)
-    config["output_dir"] = str(final / "camtrap_dp_verified")
+    config["output_dir"] = str(final.parent)        # where sessions are kept, as when one is made
     tmp = cfg_file.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(config, indent=2))
     tmp.replace(cfg_file)
