@@ -7,7 +7,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from camtrap_verify.shared import source_dump
+from camtrap_verify.entrypoints.cli import source_dump
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # manage.py is in the root
 from manage import app  # noqa: E402
 
@@ -80,7 +80,7 @@ def test_the_command_writes_one_file_or_several(tmp_path):
     one = tmp_path / "all" / "source.txt"
     result = runner.invoke(app, ["dump-source", "-o", str(one)])
     assert result.exit_code == 0, result.output
-    assert "FILE: camtrap_verify/shared/source_dump.py" in one.read_text(encoding="utf-8")
+    assert "FILE: camtrap_verify/entrypoints/cli/source_dump.py" in one.read_text(encoding="utf-8")
 
     parts = tmp_path / "parts" / "src.txt"
     result = runner.invoke(app, ["dump-source", "-o", str(parts), "--split", "--max-kb", "100"])

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from camtrap_verify.shared import library_skills as ls
+from camtrap_verify.entrypoints.cli import library_skills as ls
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # manage.py is in the root
 import manage  # noqa: E402
 

@@ -33,7 +33,7 @@ from rich.console import Console
 from rich.panel import Panel
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
-from camtrap_verify.shared import library_skills, source_dump  # noqa: E402
+from camtrap_verify.entrypoints.cli import library_skills, source_dump  # noqa: E402
 from camtrap_verify.shared.infrastructure.settings import settings  # noqa: E402
 
 # ── Constantes ────────────────────────────────────────────────────────────────
