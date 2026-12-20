@@ -86,6 +86,14 @@ describe('GalleryPage', () => {
     expect(container.textContent).not.toContain('detection confidence of 0.5')
   })
 
+  it('writes the name of the species as text, whatever it holds', async () => {
+    const name = 'Vulpes <img src=x onerror=alert(1)>'
+    api.getSpecies.mockResolvedValue([stats({ species_name: name, current_iteration: 1, n_resolved: 0, n_confirmed_combos: 0 })])
+    const { container } = renderGallery()
+    await waitFor(() => expect(container.textContent).toContain(`of the species ${name}.`))
+    expect(container.querySelector('img[src="x"]')).toBeNull()
+  })
+
   it('shows the general cut-off for a species without its own', async () => {
     api.getSpecies.mockResolvedValue([stats({ current_iteration: 1, n_resolved: 0, n_confirmed_combos: 0 })])
     api.getState.mockResolvedValue({ ready: true, config: {
@@ -130,6 +138,37 @@ describe('GalleryPage', () => {
     localStorage.clear()
   })
 
+  it('restores from a newer draft the species corrections and the times that never reached the server', async () => {
+    localStorage.clear()
+    api.getState.mockResolvedValue({ ready: true, session_dir: '/sessions/s1', config: { total_iterations: 10, gap_seconds: 60, occasion_days: 5, min_score: 0.5 } })
+    api.getSpecies.mockResolvedValue([stats({ current_iteration: 3 })])
+    api.getProgress.mockResolvedValue({ progress: null })
+    localStorage.setItem('camtrap-verify:draft:/sessions/s1|Vulpes_vulpes|rounds|3', JSON.stringify({
+      decisions: { a: 'rejected' }, chosenRep: {}, corrections: { a: 'Sus scrofa' }, times: { a: 1700000000000 }, savedAt: '2026-01-01T11:00:00+00:00',
+    }))
+    api.saveDecisions.mockResolvedValue({ success: true, done: true, next_iteration: null, remaining: 0 })
+    renderGallery()
+    await screen.findByText('Round 3')
+    await userEvent.click(await screen.findByRole('button', { name: 'Finish round' }))
+    await waitFor(() => expect(api.saveDecisions).toHaveBeenCalled())
+    expect(api.saveDecisions).toHaveBeenCalledWith('Vulpes_vulpes', 3, [], [], { 'obs-a': 'Sus scrofa' }, { 'obs-a': 1700000000000 })
+    localStorage.clear()
+  })
+
+  it('keeps the species corrections and the times in the draft of this browser', async () => {
+    localStorage.clear()
+    api.getState.mockResolvedValue({ ready: true, session_dir: '/sessions/s1', config: { total_iterations: 10, gap_seconds: 60, occasion_days: 5, min_score: 0.5 } })
+    api.getSpecies.mockResolvedValue([stats({ current_iteration: 3 })])
+    api.getProgress.mockResolvedValue({ progress: {
+      mode: 'rounds', iteration: 3, decisions: { a: 'rejected' }, chosen_rep: {}, corrections: { a: 'Sus scrofa' },
+      decision_times: { a: 1700000000000 }, saved_at: '2026-01-01T10:00:00+00:00',
+    } })
+    renderGallery()
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('camtrap-verify:draft:/sessions/s1|Vulpes_vulpes|rounds|3') ?? '{}'))
+      .toMatchObject({ corrections: { a: 'Sus scrofa' }, times: { a: 1700000000000 } }))
+    localStorage.clear()
+  })
+
   it('saves the progress with the button, by the cell key of each event', async () => {
     api.getSpecies.mockResolvedValue([stats({ current_iteration: 3 })])
     renderGallery()
@@ -142,6 +181,21 @@ describe('GalleryPage', () => {
     expect(body.iteration).toBe(3)
     expect(body.decisions).toEqual({ a: 'confirmed' })
   })
+
+  it('does not send the progress again while the one before is on its way', async () => {
+    api.getSpecies.mockResolvedValue([stats({ current_iteration: 3 })])
+    let arrive: () => void = () => {}
+    api.saveProgress.mockImplementationOnce(() => new Promise((resolve) => { arrive = () => resolve({ success: true, saved_at: '2026-01-01T10:00:00+00:00', n: 1 }) }))
+    renderGallery()
+    await userEvent.click(await screen.findByRole('button', { name: /Confirm all in this location/ }))
+    await waitFor(() => expect(api.saveProgress).toHaveBeenCalledTimes(1), { timeout: 5000 })
+    await userEvent.click(screen.getAllByRole('button', { name: /Unsure/ })[0])                  // another decision
+    await new Promise((r) => setTimeout(r, 3000))                     // past the autosave wait
+    expect(api.saveProgress).toHaveBeenCalledTimes(1)
+    arrive()
+    await waitFor(() => expect(api.saveProgress).toHaveBeenCalledTimes(2))
+    expect(api.saveProgress.mock.calls[1][1].decisions).toEqual({ a: 'unsure' })
+  }, 20000)
 
   it('reopens the previous round and loads it', async () => {
     api.getSpecies.mockResolvedValue([stats({ current_iteration: 3 })])

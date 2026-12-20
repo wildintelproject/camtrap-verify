@@ -11,6 +11,9 @@ import type { Decision } from '../components/EventCard'
 export interface Draft {
   decisions: Record<string, Decision>
   chosenRep: Record<string, string>
+  /** Species typed for rejected events and when each decision was made (drafts of older versions lack them). */
+  corrections?: Record<string, string>
+  times?: Record<string, number>
   savedAt?: string
 }
 

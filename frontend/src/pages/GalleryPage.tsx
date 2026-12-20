@@ -7,6 +7,7 @@ import Captions from 'yet-another-react-lightbox/plugins/captions'
 import 'yet-another-react-lightbox/styles.css'
 import 'yet-another-react-lightbox/plugins/captions.css'
 import { api } from '../api'
+import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import EventCard, { type Decision } from '../components/EventCard'
 import { frameSrc } from '../utils/frameImage'
 import { crossButtonState, crossConfirmedHere } from '../crossState'
@@ -68,6 +69,7 @@ export default function GalleryPage() {
   const { species } = useParams<{ species: string }>()
   const navigate = useNavigate()
   const { t } = useTranslation()
+  usePageTrail({ title: t('navbar.gallery'), parents: [{ label: t('navbar.species'), onClick: () => navigate('/species') }], icon: TRAIL_ICONS.gallery })
 
   const [events, setEvents] = useState<DetectionEvent[]>([])
   const [spStats, setSpStats] = useState<{ species_name: string; n_total_combos: number; n_confirmed_combos: number; n_resolved: number; n_pending?: number } | null>(null)
@@ -118,6 +120,7 @@ export default function GalleryPage() {
   const finishedRef = useRef(false)
   const [sessionId, setSessionId] = useState('')
   const progressTimerRef = useRef<number | null>(null)
+  const sendingRef = useRef<Promise<unknown>>(Promise.resolve())    // the save of the progress on its way, if any
   const decisionsRef = useRef(decisions)
   const completedRef = useRef(false)
   // When the reviewer last set each event's decision in this page (epoch ms), for the review-time log.
@@ -186,8 +189,10 @@ export default function GalleryPage() {
           restored[ev.key] = d
           const rep = (draft ? draft.chosenRep : prog?.chosen_rep)?.[ev.key]
           if (rep) chosenRepRef.current[ev.key] = rep
-          if (prog?.corrections[ev.key]) restoredCorr[ev.key] = prog.corrections[ev.key]
-          if (prog?.decision_times[ev.key]) decidedAtRef.current[ev.key] = prog.decision_times[ev.key]
+          const corrected = (draft?.corrections ?? prog?.corrections)?.[ev.key]
+          if (corrected) restoredCorr[ev.key] = corrected
+          const at = (draft?.times ?? prog?.decision_times)?.[ev.key]
+          if (at) decidedAtRef.current[ev.key] = at
         })
         setDecisions(restored)
         setCorrections(restoredCorr)
@@ -244,8 +249,10 @@ export default function GalleryPage() {
           const d = (draft ? draft.decisions : prog?.decisions)?.[ev.key]
           if (!d) return
           restored[ev.key] = d
-          if (prog?.corrections[ev.key]) restoredCorr[ev.key] = prog.corrections[ev.key]
-          if (prog?.decision_times[ev.key]) decidedAtRef.current[ev.key] = prog.decision_times[ev.key]
+          const corrected = (draft?.corrections ?? prog?.corrections)?.[ev.key]
+          if (corrected) restoredCorr[ev.key] = corrected
+          const at = (draft?.times ?? prog?.decision_times)?.[ev.key]
+          if (at) decidedAtRef.current[ev.key] = at
         })
         setDecisions(restored)
         setCorrections(restoredCorr)
@@ -300,8 +307,12 @@ export default function GalleryPage() {
       return
     }
     setProgressState('saving')
+    // One at a time, so an older one cannot arrive after a newer one. When the page is being left there is no waiting.
+    const send = () => api.saveProgress(species, p.body, opts.keepalive)
+    const sent = opts.keepalive ? send() : sendingRef.current.then(send)
+    sendingRef.current = sent.catch(() => {})
     try {
-      const r = await api.saveProgress(species, p.body, opts.keepalive)
+      const r = await sent
       lastSavedRef.current = p.json
       setProgressAt(r.saved_at)
       setProgressState('idle')
@@ -327,8 +338,8 @@ export default function GalleryPage() {
     if (loading || completed || finishedRef.current || !sessionId || !species) return
     if (Object.keys(decisions).length === 0) return
     saveDraft(draftKey(sessionId, species, pendingMode ? 'pending' : 'rounds', pendingMode ? 0 : iteration),
-      { decisions, chosenRep: { ...chosenRepRef.current } })
-  }, [decisions, loading, completed, sessionId, species, pendingMode, iteration])
+      { decisions, chosenRep: { ...chosenRepRef.current }, corrections, times: { ...decidedAtRef.current } })
+  }, [decisions, corrections, loading, completed, sessionId, species, pendingMode, iteration])
 
   const flushRef = useRef(flushProgress)
   flushRef.current = flushProgress
@@ -599,6 +610,7 @@ export default function GalleryPage() {
         showToast(t('gallery.pending_nothing_to_save'), 'danger')
         return
       }
+      await sendingRef.current
       const r = await api.settlePending(species, confirmedIds, rejectedKeys)
       finishedRef.current = true                           // the server dropped the pending progress
       clearDraft(draftKey(sessionId, species, 'pending', 0))
@@ -645,6 +657,7 @@ export default function GalleryPage() {
         const at = decidedAtRef.current[e.key]
         if (decisions[e.key] && at) decisionTimes[e.repObsId] = at
       })
+      await sendingRef.current
       const result = await api.saveDecisions(species, iteration, confirmedIds, unsureIds, correctionIds, decisionTimes)
       finishedRef.current = true                           // the server dropped the progress with the round
       clearDraft(draftKey(sessionId, species, 'rounds', iteration))
@@ -926,13 +939,13 @@ export default function GalleryPage() {
   )
 
   return (
-    <div className="max-w-screen-xl mx-auto px-4 py-4">
+    <div className="max-w-screen-xl mx-auto px-4 py-8">
       <div className="mb-3" ref={gridTopRef}>
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-baseline gap-3">
-            <h2 className="text-2xl font-semibold mb-0">
+            <h1 className="text-[22px] font-semibold leading-snug mb-0">
               {t('gallery.title')}
-            </h2>
+            </h1>
             <span className="italic text-zinc-500 dark:text-zinc-400 text-lg">— {species?.replace(/_/g, ' ')}</span>
             {completed ? (
               <span className="flex items-center gap-1">
@@ -1013,6 +1026,7 @@ export default function GalleryPage() {
                 count: reviewParams.occasion_hours > 0 ? reviewParams.occasion_hours : undefined,
                 minScore: effectiveMinScore(reviewParams.min_score, reviewParams.min_score_by_species, spStats?.species_name),
                 species: spStats?.species_name ?? species?.replace(/_/g, ' '),
+                interpolation: { escapeValue: true },   // set as HTML: what comes from the data must not be read as such
               }),
             }}
           />

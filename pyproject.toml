@@ -13,21 +13,30 @@ build-backend = "setuptools.build_meta"
 # module is renamed, to something unlikely to collide with any dependency.
 py-modules = ["manage"]
 
+[tool.setuptools.package-dir]
+"" = "."
+camtrap_verify = "src/camtrap_verify"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
 [project]
 name = "camtrap-verify"
 version = "0.6.0"
 description = "CamTrap Verify — FastAPI backend for iterative camera trap verification"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 dependencies = [
+    "dishka>=1.10",
     "fastapi>=0.138.0",
     "frictionless>=5.19.0",
     "httpx>=0.28.1",
     "numpy>=2.0",
     "pandas>=3.0.3",
-    "pandas-stubs~=3.0.3",
+    "pandas-stubs>=3.0.3,<3.2.0",
     "pillow>=11",
     "platformdirs>=4.10.0",
+    "pydantic>=2.12",
     "pydantic-settings>=2.0",
     "python-multipart>=0.0.32",
     "scipy>=1.14",
@@ -41,6 +50,8 @@ dev = [
     "mike>=2.0",
     "mkdocs-material>=9.7.6",
     "mkdocs-with-pdf>=0.9.3",
+    "mypy>=2.4.1",
+    "playwright>=1.66.0",
     "pyinstaller>=6.21.0",
     "pytest>=8.0",
     "rich>=13.0",
@@ -48,11 +59,39 @@ dev = [
 ]
 
 [tool.uv.sources]
-# wildintel-trapper-sdk aún no está publicado en PyPI, solo como release de GitHub.
-wildintel-trapper-sdk = { git = "https://github.com/wildintelproject/wildintelproject-trapper-sdk", tag = "v0.1.0" }
+# wildintel-trapper-sdk aún no está publicado en PyPI, solo en GitHub. Hasta que salga una release con lo que
+# necesita esta app (Trapper v1 y v2), se usa su rama de desarrollo; uv.lock fija el commit
+# (`uv lock --upgrade-package wildintel-trapper-sdk` lo mueve). Con la release, volver a la etiqueta:
+#   wildintel-trapper-sdk = { git = "https://github.com/wildintelproject/wildintelproject-trapper-sdk", tag = "vX.Y.Z" }
+wildintel-trapper-sdk = { git = "https://github.com/wildintelproject/wildintelproject-trapper-sdk", branch = "development" }
 
 [project.scripts]
 cli = "manage:app"
 
 [tool.pytest.ini_options]
-testpaths = ["backend/tests/unit", "backend/tests/integration"]
+testpaths = ["tests/unit", "tests/integration"]
+
+[tool.mypy]
+# The modules that keep to their types — checked in CI (uv run mypy). One at a time: a module joins when mypy finds nothing in it.
+files = [
+    "manage.py",
+    "src/camtrap_verify/entrypoints",
+    "src/camtrap_verify/shared",
+    "src/camtrap_verify/modules/backup",
+    "src/camtrap_verify/modules/camtrapdp",
+    "src/camtrap_verify/modules/files",
+    "src/camtrap_verify/modules/media",
+    "src/camtrap_verify/modules/multiclassifier",
+    "src/camtrap_verify/modules/preferences",
+    "src/camtrap_verify/modules/results",
+    "src/camtrap_verify/modules/review",
+    "src/camtrap_verify/modules/sessions",
+    "src/camtrap_verify/modules/trapper",
+    "src/camtrap_verify/modules/updates",
+    "src/camtrap_verify/modules/workflow",
+    "src/camtrap_verify/web",
+]
+python_version = "3.13"
+# panoptes-client, the Trapper SDK and others ship no types.
+ignore_missing_imports = true
+follow_imports = "silent"

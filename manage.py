@@ -4,49 +4,48 @@ CamTrap Verify — CLI de gestión.
 Uso:
     uv run cli backend serve [dev|prod|debug] [--port 8765]
     uv run cli backend test [unit|integration|all]
-    uv run cli backend docs serve
-    uv run cli backend docs build
-    uv run cli backend docs pdf
     uv run cli frontend dev [--port 5173]
     uv run cli frontend test
-    uv run cli frontend docs serve
-    uv run cli frontend docs build
-    uv run cli frontend docs pdf
+    uv run cli frontend types
     uv run cli docs serve
     uv run cli docs build
     uv run cli docs pdf
+    uv run cli docs screenshots [nombre …]
     uv run cli dev
     uv run cli simulate-random SESSION_DIR [--draws 1000] [--seed 42] [--output FILE.csv]
-    uv run cli package build [--format deb|rpm|appimage|windows|all] [--version 0.1.0]
+    uv run cli dump-source [-o source.txt] [--split] [--max-kb 500]
+    uv run cli skills [--check] [--venv RUTA]
+    uv run cli package build [--format auto|deb|rpm|appimage|windows|macos|all] [--version 0.1.0]
 """
 import json
 import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 import threading
 from enum import Enum
 from pathlib import Path
+from typing import Optional
 
 import typer
 from rich.console import Console
 from rich.panel import Panel
 
-sys.path.insert(0, str(Path(__file__).parent / "backend" / "src"))
-from settings import settings  # noqa: E402
+sys.path.insert(0, str(Path(__file__).parent / "src"))
+from camtrap_verify.entrypoints.cli import library_skills, source_dump  # noqa: E402
+from camtrap_verify.shared.infrastructure.settings import settings  # noqa: E402
 
 # ── Constantes ────────────────────────────────────────────────────────────────
 
 ROOT_DIR        = Path(__file__).parent
-BACKEND_DIR     = ROOT_DIR / "backend"
+BACKEND_DIR     = ROOT_DIR
 SRC_DIR         = BACKEND_DIR / "src"
-MKDOCS_CFG      = BACKEND_DIR / "mkdocs.yml"
+PACKAGE_DIR     = SRC_DIR / "camtrap_verify"
 ROOT_MKDOCS_CFG = ROOT_DIR / "mkdocs.yml"
 DIST_DIR        = ROOT_DIR / "dist"
 DOCS_DIR        = ROOT_DIR / "docs"
 FRONTEND_DIR    = ROOT_DIR / "frontend"
-FRONTEND_MKDOCS = FRONTEND_DIR / "mkdocs.yml"
-COMPOSE_FILE    = ROOT_DIR / "docker-compose.yml"
 
 console = Console()
 app     = typer.Typer(help="CamTrap Verify — herramienta de gestión.")
@@ -69,6 +68,8 @@ class PackageFormat(str, Enum):
     rpm      = "rpm"
     appimage = "appimage"
     windows  = "windows"
+    macos    = "macos"
+    auto     = "auto"      # the one of this system
     all      = "all"
 
 
@@ -128,6 +129,19 @@ def docs_build() -> None:
     console.print(f"[green]✔  Sitio generado en {ROOT_DIR / 'site'}[/green]")
 
 
+@docs_app.command("screenshots")
+def docs_screenshots(
+    names: Optional[list[str]] = typer.Argument(None, help="Solo estas capturas (p. ej. welcome results); por defecto, todas."),
+    build: bool = typer.Option(True, "--build/--no-build", help="Compilar antes el frontend."),
+) -> None:
+    """Regenera las capturas del manual web (docs/img/screenshots/) con los datos de ejemplo de examples/:
+    arranca un backend propio, con sus sesiones en una carpeta temporal — sin tocar las tuyas."""
+    if build:
+        # vite build, sin el `tsc -b` de `npm run build`: para las capturas basta el bundle.
+        _npm("exec", "--", "vite", "build")
+    _run(sys.executable, str(ROOT_DIR / "tools" / "screenshots" / "capture.py"), *(names or []), cwd=ROOT_DIR)
+
+
 @docs_app.command("pdf")
 def docs_pdf() -> None:
     """Genera un PDF con los manuales (site/pdf/camtrap-verify.pdf)."""
@@ -140,10 +154,6 @@ def docs_pdf() -> None:
 
 backend_app = typer.Typer(help="Gestiona el backend FastAPI.")
 app.add_typer(backend_app, name="backend")
-
-backend_docs_app = typer.Typer(help="Genera o sirve la documentación del backend.")
-backend_app.add_typer(backend_docs_app, name="docs")
-
 
 @backend_app.command("serve")
 def backend_serve(
@@ -160,13 +170,13 @@ def backend_serve(
     if mode == ServeMode.dev:
         console.print(f"  API:     http://localhost:{effective_port}")
         console.print(f"  Swagger: http://localhost:{effective_port}/docs\n")
-        _run("uvicorn", "main:app", "--reload", "--port", str(effective_port),
+        _run("uvicorn", "camtrap_verify.web.main:app", "--reload", "--port", str(effective_port),
              "--log-level", settings.log_level.lower(), "--app-dir", "src",
              cwd=BACKEND_DIR)
 
     elif mode == ServeMode.prod:
         console.print(f"  API:     http://localhost:{effective_port}\n")
-        _run("uvicorn", "main:app", "--port", str(effective_port),
+        _run("uvicorn", "camtrap_verify.web.main:app", "--port", str(effective_port),
              "--log-level", "warning", "--workers", "2", "--app-dir", "src",
              cwd=BACKEND_DIR)
 
@@ -177,7 +187,7 @@ def backend_serve(
         console.print("  Debugger: localhost:5678\n")
         _run(
             sys.executable, "-m", "debugpy", "--listen", "5678",
-            "-m", "uvicorn", "main:app", "--port", str(effective_port),
+            "-m", "uvicorn", "camtrap_verify.web.main:app", "--port", str(effective_port),
             "--log-level", "debug", "--app-dir", "src",
             cwd=BACKEND_DIR,
         )
@@ -207,43 +217,13 @@ def backend_test(
     if keyword:
         cmd.extend(["-k", keyword])
 
-    _run(*cmd, cwd=BACKEND_DIR)
-
-
-@backend_docs_app.command("serve")
-def backend_docs_serve(
-    port: int = typer.Option(8000, "--port", "-p", help="Puerto del servidor de documentación."),
-) -> None:
-    """Sirve la documentación del backend en local con recarga automática."""
-    console.print(f"[green]Documentación en http://127.0.0.1:{port}[/green]\n")
-    _run("mkdocs", "serve", "--config-file", str(MKDOCS_CFG), "--dev-addr", f"127.0.0.1:{port}",
-         cwd=BACKEND_DIR)
-
-
-@backend_docs_app.command("build")
-def backend_docs_build() -> None:
-    """Genera el sitio estático de la documentación del backend en backend/site/."""
-    console.print("[green]Generando documentación del backend...[/green]")
-    _run("mkdocs", "build", "--config-file", str(MKDOCS_CFG), cwd=BACKEND_DIR)
-    console.print(f"[green]✔  Sitio generado en {BACKEND_DIR / 'site'}[/green]")
-
-
-@backend_docs_app.command("pdf")
-def backend_docs_pdf() -> None:
-    """Genera un PDF con la documentación del backend."""
-    console.print("[green]Generando PDF (WeasyPrint)...[/green]")
-    _run("mkdocs", "build", "--config-file", str(MKDOCS_CFG), cwd=BACKEND_DIR, env=_pdf_env())
-    console.print(f"[green]✔  PDF generado en {BACKEND_DIR / 'site' / 'pdf' / 'camtrap-verify-backend.pdf'}[/green]")
+    _run(*cmd, cwd=ROOT_DIR)
 
 
 # ── frontend ──────────────────────────────────────────────────────────────────
 
 frontend_app = typer.Typer(help="Gestiona el frontend React (npm).")
 app.add_typer(frontend_app, name="frontend")
-
-frontend_docs_app = typer.Typer(help="Genera o sirve la documentación del frontend.")
-frontend_app.add_typer(frontend_docs_app, name="docs")
-
 
 @frontend_app.command("dev")
 def frontend_dev(
@@ -291,37 +271,19 @@ def frontend_test(
     _npm("run", "test")
 
 
+@frontend_app.command("types")
+def frontend_types() -> None:
+    """Hace el OpenAPI del backend (frontend/openapi.json) y de él los tipos del frontend (src/api.generated.ts)."""
+    from camtrap_verify.web import openapi
+    console.print(f"[green]OpenAPI → {openapi.write()}[/green]")
+    _npm("run", "api:types")
+
+
 @frontend_app.command("lint")
 def frontend_lint() -> None:
     """Ejecuta oxlint sobre el código fuente."""
     console.print("[green]Linting...[/green]")
     _npm("run", "lint")
-
-
-@frontend_docs_app.command("serve")
-def frontend_docs_serve(
-    port: int = typer.Option(8100, "--port", "-p", help="Puerto del servidor de documentación."),
-) -> None:
-    """Sirve la documentación del frontend con recarga automática."""
-    console.print(f"[green]Documentación frontend en http://127.0.0.1:{port}[/green]\n")
-    _run("mkdocs", "serve", "--config-file", str(FRONTEND_MKDOCS),
-         "--dev-addr", f"127.0.0.1:{port}", cwd=FRONTEND_DIR)
-
-
-@frontend_docs_app.command("build")
-def frontend_docs_build() -> None:
-    """Genera el sitio estático en frontend/site/."""
-    console.print("[green]Generando documentación del frontend...[/green]")
-    _run("mkdocs", "build", "--config-file", str(FRONTEND_MKDOCS), cwd=FRONTEND_DIR)
-    console.print(f"[green]✔  Sitio generado en {FRONTEND_DIR / 'site'}[/green]")
-
-
-@frontend_docs_app.command("pdf")
-def frontend_docs_pdf() -> None:
-    """Genera un PDF con la documentación del frontend."""
-    console.print("[green]Generando PDF (WeasyPrint)...[/green]")
-    _run("mkdocs", "build", "--config-file", str(FRONTEND_MKDOCS), cwd=FRONTEND_DIR, env=_pdf_env())
-    console.print(f"[green]✔  PDF generado en {FRONTEND_DIR / 'site' / 'pdf' / 'camtrap-verify-frontend.pdf'}[/green]")
 
 
 # ── dev (backend + frontend juntos) ──────────────────────────────────────────
@@ -344,7 +306,7 @@ def dev(
     ))
 
     backend_proc = subprocess.Popen(
-        [_exe("uvicorn"), "main:app", "--reload", "--port", str(effective_port),
+        [_exe("uvicorn"), "camtrap_verify.web.main:app", "--reload", "--port", str(effective_port),
          "--log-level", settings.log_level.lower(), "--app-dir", "src"],
         cwd=BACKEND_DIR,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -356,6 +318,7 @@ def dev(
     )
 
     def _stream(proc: subprocess.Popen, label: str, color: str) -> None:
+        assert proc.stdout is not None      # both are opened with stdout=PIPE
         for raw in iter(proc.stdout.readline, b""):
             line = raw.decode(errors="replace").rstrip()
             if line:
@@ -380,9 +343,89 @@ def dev(
         console.print("[yellow]✔  Parado.[/yellow]")
 
 
+# ── dump-source (el código en ficheros de texto) ─────────────────────────────
+
+@app.command("dump-source")
+def dump_source(
+    output: Path = typer.Option(Path("source.txt"), "--output", "-o", help="Fichero de texto a escribir."),
+    split: bool  = typer.Option(False, "--split", help="Partirlo en ficheros de como máximo --max-kb: nombre-001.txt, nombre-002.txt…"),
+    max_kb: int  = typer.Option(500, "--max-kb", min=1, help="Tamaño de cada fichero con --split, en KB."),
+) -> None:
+    """Escribe el código del backend (src/camtrap_verify) en un fichero de texto, uno tras otro.
+
+    Con --split lo reparte en ficheros de como máximo 500 KB (o --max-kb). Un fichero de código entra entero
+    en una parte si cabe; uno mayor que el límite se corta en finales de línea."""
+    parts = source_dump.build_parts(PACKAGE_DIR, max_kb * 1024 if split else None)
+    paths = source_dump.part_names(output, len(parts))
+    for path, text in zip(paths, parts):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        console.print(f"[green]✔[/green] {path} — {len(text.encode('utf-8')) / 1024:.1f} KB")
+
+
+# ── skills (las habilidades que traen las librerías) ──────────────────────────
+
+@app.command("skills")
+def skills(
+    check: bool = typer.Option(False, "--check", help="No copia nada: sale con error si falta alguna o está desactualizada."),
+    force: bool = typer.Option(False, "--force", help="Sustituye también una habilidad del mismo nombre que no copió este comando."),
+    venv: Optional[Path] = typer.Option(None, "--venv", help="Entorno virtual donde mirar (por defecto el que ejecuta el comando)."),
+) -> None:
+    """Copia a .claude/skills/ las habilidades para agentes que traen las librerías instaladas (FastAPI, Typer…).
+
+    Mira en las librerías del entorno, así que coinciden con las versiones de uv.lock; sustituye la copia anterior y
+    nunca escribe fuera del proyecto. Una habilidad del mismo nombre que no copió este comando (la tuya) no se toca
+    sin --force. .claude/ no se versiona: es este comando lo que se reproduce."""
+    site_packages = library_skills.site_packages_of(venv) if venv else Path(sysconfig.get_paths()["purelib"])
+    if site_packages is None or not site_packages.is_dir():
+        console.print(f"[red]✘[/red] No encuentro las librerías de {venv or 'este entorno'}")
+        raise typer.Exit(1)
+    found, warnings = library_skills.discover(site_packages)
+    for warning in warnings:
+        console.print(f"[yellow]![/yellow] {warning}")
+    dest = ROOT_DIR / ".claude" / "skills"
+    try:
+        library_skills.ensure_inside(dest, ROOT_DIR)        # --check too: a copy reached through a link outside is not "current"
+    except ValueError as exc:
+        console.print(f"[red]✘[/red] {exc}")
+        raise typer.Exit(1)
+    old = library_skills.retired(found, dest)
+    for name in old:
+        console.print(f"[yellow]![/yellow] {name}: la copió este comando, pero ninguna librería instalada la trae ya; bórrala a mano si no la quieres")
+    if not found:
+        console.print("Ninguna librería instalada trae habilidades.")
+        if check and old:
+            raise typer.Exit(1)
+        return
+    try:
+        states = ({s.name: library_skills.status(s, dest) for s in found} if check
+                  else library_skills.install(found, dest, ROOT_DIR, force=force))
+    except ValueError as exc:
+        console.print(f"[red]✘[/red] {exc}")
+        raise typer.Exit(1)
+    except OSError as exc:
+        console.print(f"[red]✘[/red] No se pudo copiar: {exc}")
+        raise typer.Exit(1)
+    verb = {library_skills.CURRENT: "al día", library_skills.MISSING: "falta" if check else "copiada",
+            library_skills.OUTDATED: "desactualizada" if check else "actualizada"}
+    left = False
+    for skill in found:
+        state = states[skill.name]
+        if state == library_skills.CONFLICT and not (force and not check):
+            text, mark, left = "ya existe y no la copió este comando (--force la sustituye)", "[red]✘[/red]", True
+        else:
+            text = "sustituida (--force)" if state == library_skills.CONFLICT else verb[state]
+            mark = "[red]✘[/red]" if check and state != library_skills.CURRENT else "[green]✔[/green]"
+        console.print(f"{mark} {skill.name} — {skill.package} {skill.version}: {text}")
+    if left or (check and (old or any(state != library_skills.CURRENT for state in states.values()))):
+        if check:
+            console.print("Ejecuta [bold]uv run cli skills[/bold] para ponerlas al día.")
+        raise typer.Exit(1)
+
+
 # ── package ───────────────────────────────────────────────────────────────────
 
-package_app = typer.Typer(help="Construye paquetes de distribución (.deb / .rpm / .AppImage / .exe).")
+package_app = typer.Typer(help="Construye paquetes de distribución (.deb / .rpm / .AppImage / .exe / .dmg).")
 app.add_typer(package_app, name="package")
 
 
@@ -406,7 +449,7 @@ def _build_linux_package(fmt: str, version: str) -> None:
         "docker", "build",
         "--build-arg", f"APP_VERSION={version}",
         "--build-arg", f"PKG_FORMAT={fmt}",
-        "-f", str(BACKEND_DIR / "Dockerfile.build"),
+        "-f", str(ROOT_DIR / "Dockerfile.build"),
         "--output", f"type=local,dest={DIST_DIR}",
         str(ROOT_DIR),
     )
@@ -435,7 +478,7 @@ def _build_appimage(version: str) -> None:
         "docker", "build",
         "--build-arg", f"APP_VERSION={version}",
         "--build-arg", "PKG_FORMAT=none",
-        "-f", str(BACKEND_DIR / "Dockerfile.build"),
+        "-f", str(ROOT_DIR / "Dockerfile.build"),
         "--output", f"type=local,dest={DIST_DIR}",
         str(ROOT_DIR),
     )
@@ -467,143 +510,113 @@ def _build_appimage(version: str) -> None:
         console.print(f"[green]✔  {out}  ({size} MB)[/green]")
 
 
-def _build_windows_package(version: str) -> None:
-    if sys.platform == "win32":
-        _build_windows_native(version)
-    else:
-        _build_windows_docker(version)
-
-
 def _build_windows_native(version: str) -> None:
+    """El .exe portable, como el job build-windows de release.yml (el instalador de Inno Setup solo lo hace el CI)."""
+    if sys.platform != "win32":
+        console.print(f"[red]✘  windows no se puede construir en este sistema ({sys.platform}).[/red]  "
+                      "PyInstaller no hace compilación cruzada: constrúyelo en Windows — o en GitHub, con release.yml.")
+        raise typer.Exit(1)
     console.print("[green]Construyendo .exe nativo para Windows...[/green]")
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    _run(
-        sys.executable, "-m", "PyInstaller", "src/app_entry.py",
-        "--onefile",
-        "--name", "camtrap-verify",
-        "--add-data", "src/camtrap_workflow.py;.",
-        "--add-data", "src/settings.py;.",
-        "--hidden-import", "uvicorn.logging",
-        "--hidden-import", "uvicorn.loops.auto",
-        "--hidden-import", "uvicorn.protocols.http.auto",
-        "--hidden-import", "uvicorn.protocols.websockets.auto",
-        "--hidden-import", "uvicorn.lifespan.on",
-        "--hidden-import", "anyio._backends._asyncio",
-        "--hidden-import", "pandas",
-        "--hidden-import", "pydantic_settings",
-        "--collect-submodules", "fastapi",
-        "--collect-submodules", "starlette",
-        cwd=BACKEND_DIR,
-    )
-    src_exe = BACKEND_DIR / "dist" / "camtrap-verify.exe"
+    built = _pyinstaller_onefile(version)
     dst = DIST_DIR / f"camtrap-verify-{version}-windows-x64.exe"
-    dst.write_bytes(src_exe.read_bytes())
-    size = dst.stat().st_size // (1024 * 1024)
-    console.print(f"[green]✔  {dst}  ({size} MB)[/green]")
+    shutil.copy(built, dst)
+    console.print(f"[green]✔  {dst}  ({dst.stat().st_size // (1024 * 1024)} MB)[/green]")
 
 
-def _build_windows_docker(version: str) -> None:
-    _require("docker", "Instala Docker desde https://docs.docker.com/get-docker/")
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
-    console.print("[green]Construyendo .exe para Windows vía Docker + Wine...[/green]")
-    console.print("[yellow]  (primera vez puede tardar varios minutos descargando Wine)[/yellow]")
-    _run(
-        "docker", "build",
-        "--build-arg", f"APP_VERSION={version}",
-        "-f", str(BACKEND_DIR / "Dockerfile.build.windows"),
-        "--output", f"type=local,dest={DIST_DIR}",
-        str(BACKEND_DIR),
-    )
-    exes = list(DIST_DIR.glob("*.exe"))
-    if not exes:
-        console.print(f"[red]✘  No se encontró ningún .exe en {DIST_DIR}[/red]")
+def _pyinstaller_onefile(version: str) -> Path:
+    """The frontend and the one-file executable, with the arguments of the Windows and macOS jobs of release.yml.
+    Returns the executable (dist/camtrap-verify[.exe])."""
+    _npm("run", "build")
+    version_file = SRC_DIR / "_version.py"          # no se versiona (.gitignore)
+    version_file.write_text(f'__version__ = "{version}"\n', encoding="utf-8")
+    try:
+        _run(
+            sys.executable, "-m", "PyInstaller", "src/camtrap_verify/web/app_entry.py",
+            "--paths", "src",
+            "--onefile",
+            "--name", "camtrap-verify",
+            "--copy-metadata", "camtrap-verify",
+            "--add-data", "frontend/dist:static",
+            "--hidden-import", "uvicorn.logging",
+            "--hidden-import", "uvicorn.loops.auto",
+            "--hidden-import", "uvicorn.protocols.http.auto",
+            "--hidden-import", "uvicorn.protocols.websockets.auto",
+            "--hidden-import", "uvicorn.lifespan.on",
+            "--hidden-import", "anyio._backends._asyncio",
+            "--hidden-import", "pandas",
+            "--hidden-import", "httpx",
+            "--hidden-import", "platformdirs",
+            "--hidden-import", "pydantic_settings",
+            "--collect-submodules", "fastapi",
+            "--collect-submodules", "starlette",
+            cwd=BACKEND_DIR,
+        )
+    finally:
+        version_file.unlink(missing_ok=True)
+    return BACKEND_DIR / "dist" / ("camtrap-verify.exe" if sys.platform == "win32" else "camtrap-verify")
+
+
+def _build_macos(version: str) -> None:
+    """Como el job build-macos de release.yml: el frontend, el ejecutable con PyInstaller y el .dmg."""
+    if sys.platform != "darwin":
+        console.print(f"[red]✘  macos no se puede construir en este sistema ({sys.platform}).[/red]  "
+                      "PyInstaller no hace compilación cruzada: constrúyelo en un Mac — o en GitHub, con release.yml.")
         raise typer.Exit(1)
-    for exe in exes:
-        size = exe.stat().st_size // (1024 * 1024)
-        console.print(f"[green]✔  {exe}  ({size} MB)[/green]")
+    _require("hdiutil", "hdiutil viene con macOS.")
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    console.print("[green]Construyendo el paquete de macOS...[/green]")
+    built = _pyinstaller_onefile(version)
+    import platform
+    import tempfile
+    arch = "arm64" if platform.machine() in ("arm64", "aarch64") else "x86_64"     # as the names of the release
+    out = DIST_DIR / f"camtrap-verify-{version}-macos-{arch}.dmg"
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copy(built, Path(tmp) / "camtrap-verify")
+        _run("hdiutil", "create", "-volname", f"CamTrap Verify {version}", "-srcfolder", tmp,
+             "-ov", "-format", "UDZO", str(out))
+    console.print(f"[green]✔  {out}  ({out.stat().st_size // (1024 * 1024)} MB)[/green]")
+
+
+# Cada formato nativo se construye en su sistema: el de "auto".
+_NATIVE = {"linux": PackageFormat.appimage, "win32": PackageFormat.windows, "darwin": PackageFormat.macos}
 
 
 @package_app.command("build")
 def package_build(
     fmt: PackageFormat = typer.Option(PackageFormat.all, "--format", "-f",
-                                       help="Formato: deb, rpm, windows, all."),
+                                       help="Formato: auto (el de este sistema), deb, rpm, appimage, windows, macos, all (todos los de este sistema)."),
     version: str | None = typer.Option(None, "--version", "-v",
                                         help="Versión (por defecto: git tag o 0.0.0~dev)."),
 ) -> None:
-    """Construye paquetes de distribución usando Docker."""
+    """Construye paquetes de distribución. Cada sistema construye los suyos (PyInstaller no hace compilación cruzada):
+    los de Linux con Docker, el de Windows en Windows y el de macOS en un Mac."""
+    if fmt == PackageFormat.auto:
+        native = _NATIVE.get(sys.platform)
+        if native is None:
+            console.print(f"[red]✘  No hay formato propio para este sistema ({sys.platform}).[/red]")
+            raise typer.Exit(1)
+        fmt = native
     v = _get_version(version)
     console.print(Panel(f"[bold]Versión:[/bold] {v}   [bold]Formato:[/bold] {fmt.value}",
                         title="CamTrap Verify — package"))
-    if fmt == PackageFormat.windows:
-        _build_windows_package(v)
+    if fmt == PackageFormat.macos:
+        _build_macos(v)
+    elif fmt == PackageFormat.windows:
+        _build_windows_native(v)
     elif fmt == PackageFormat.appimage:
         _build_appimage(v)
-    elif fmt == PackageFormat.all:
-        for f in ["deb", "rpm"]:
-            _build_linux_package(f, v)
-        _build_appimage(v)
-        _build_windows_package(v)
+    elif fmt == PackageFormat.all:                  # todos los que se pueden construir en este sistema
+        if sys.platform == "win32":
+            _build_windows_native(v)
+        elif sys.platform == "darwin":
+            _build_macos(v)
+        else:
+            for f in ["deb", "rpm"]:
+                _build_linux_package(f, v)
+            _build_appimage(v)
     else:
         _build_linux_package(fmt.value, v)
-
-
-# ── prod ──────────────────────────────────────────────────────────────────────
-
-prod_app = typer.Typer(help="Gestiona el entorno de producción con Docker Compose.")
-app.add_typer(prod_app, name="prod")
-
-
-def _compose(*args: str) -> None:
-    _require("docker", "Instala Docker desde https://docs.docker.com/get-docker/")
-    _run("docker", "compose", "-f", str(COMPOSE_FILE), *args, cwd=ROOT_DIR)
-
-
-@prod_app.command("up")
-def prod_up(
-    detach: bool = typer.Option(True,  "--detach/--no-detach", "-d/-D", help="Ejecutar en segundo plano."),
-    build:  bool = typer.Option(True,  "--build/--no-build",           help="Reconstruir imágenes antes de arrancar."),
-) -> None:
-    """Arranca backend + frontend + Caddy en modo producción."""
-    console.print(Panel(
-        "  [bold]App:[/bold]  http://localhost\n"
-        "  [bold]API:[/bold]  http://localhost/api\n\n"
-        "  Para detener:  uv run cli prod down",
-        title="CamTrap Verify — producción",
-    ))
-    cmd: list[str] = ["up"]
-    if build:
-        cmd.append("--build")
-    if detach:
-        cmd.append("-d")
-    _compose(*cmd)
-    if detach:
-        console.print("[green]✔  Servicios arrancados en segundo plano.[/green]")
-
-
-@prod_app.command("down")
-def prod_down(
-    volumes: bool = typer.Option(False, "--volumes", "-v", help="Eliminar también los volúmenes persistentes."),
-) -> None:
-    """Detiene y elimina los contenedores del entorno de producción."""
-    cmd: list[str] = ["down"]
-    if volumes:
-        cmd.append("--volumes")
-    _compose(*cmd)
-    console.print("[green]✔  Entorno de producción detenido.[/green]")
-
-
-@prod_app.command("logs")
-def prod_logs(
-    service: str | None = typer.Argument(None,  help="Servicio concreto: backend, frontend o caddy."),
-    follow:  bool       = typer.Option(False, "--follow", "-f", help="Seguir los logs en tiempo real."),
-) -> None:
-    """Muestra los logs de los servicios de producción."""
-    cmd: list[str] = ["logs"]
-    if follow:
-        cmd.append("-f")
-    if service:
-        cmd.append(service)
-    _compose(*cmd)
 
 
 # ── entry point ───────────────────────────────────────────────────────────────
@@ -619,7 +632,8 @@ def simulate_random(
 ) -> None:
     """Compara la verificación dirigida con submuestras aleatorias del mismo tamaño."""
     import pandas as pd
-    from random_subsample import load_session, simulate_random_subsample
+    from camtrap_verify.modules.results.domain.random_subsample import simulate_random_subsample
+    from camtrap_verify.modules.results.infrastructure.session_folder import load_session
     from rich.table import Table
 
     try:

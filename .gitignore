@@ -5,8 +5,10 @@ __pycache__/
 node_modules/
 dist/
 .env
-backend/src/_version.py
+src/_version.py
 /.claude/
-/backend/site/
 /site/
 /.idea/
+# Volcados del código (uv run cli dump-source)
+source.txt
+source-[0-9][0-9][0-9].txt

@@ -5,18 +5,28 @@ function Ok   ($msg) { Write-Host "  OK  $msg" -ForegroundColor Green }
 function Warn ($msg) { Write-Host "  !!  $msg" -ForegroundColor Yellow }
 function Err  ($msg) { Write-Host "  XX  $msg" -ForegroundColor Red }
 
+Set-Location $PSScriptRoot
+
 Write-Host ""
 Write-Host "==> CamTrap Verify - setup" -ForegroundColor White
 Write-Host ""
 
-# -- Docker --------------------------------------------------------------------
+# -- git -----------------------------------------------------------------------
 
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    Ok "git $((git --version) -replace '^git version ', '')"
+} else {
+    Err "git no encontrado. Instalalo desde https://git-scm.com/downloads"
+    Warn "Hace falta: wildintel-trapper-sdk se instala desde su repositorio de GitHub."
+    exit 1
+}
+
+# Docker solo hace falta para construir los paquetes de Linux.
 if (Get-Command docker -ErrorAction SilentlyContinue) {
     $dockerVersion = (docker --version) -replace '^Docker version ([\d.]+).*', '$1'
     Ok "Docker $dockerVersion"
 } else {
-    Err "Docker no encontrado."
-    Warn "Instalalo desde https://docs.docker.com/get-docker/ para poder usar el modo produccion."
+    Warn "Docker no encontrado (opcional): hace falta para construir los paquetes de Linux. https://docs.docker.com/get-docker/"
 }
 
 # -- uv --------------------------------------------------------------------------
@@ -51,6 +61,11 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 Ok "Dependencias del backend instaladas."
+
+Write-Host ""
+Write-Host "==> Copiando las habilidades para agentes que traen las librerias (.claude/skills)..."
+uv run cli skills
+if ($LASTEXITCODE -ne 0) { Warn "No se pudieron copiar. Puedes hacerlo luego con: uv run cli skills" }
 
 # -- Node.js / npm ----------------------------------------------------------------
 
@@ -91,4 +106,9 @@ Write-Host ""
 Write-Host "    uv run cli dev                  <- backend + frontend (desarrollo)"
 Write-Host "    uv run cli backend serve dev    <- solo backend"
 Write-Host "    uv run cli frontend dev         <- solo frontend"
+Write-Host ""
+Write-Host "    uv run cli backend test         <- tests del backend"
+Write-Host "    uv run cli frontend test        <- tests del frontend"
+Write-Host "    uv run cli docs serve           <- documentacion"
+Write-Host "    uv run cli package build        <- paquete de este sistema (.deb/.rpm/.AppImage, .exe o .dmg)"
 Write-Host ""

@@ -11,17 +11,28 @@ ok()   { echo -e "${GREEN}  ✔  $*${NC}"; }
 warn() { echo -e "${YELLOW}  ⚠  $*${NC}"; }
 err()  { echo -e "${RED}  ✘  $*${NC}" >&2; }
 
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
+
 echo ""
 echo -e "${BOLD}==> CamTrap Verify — setup${NC}"
 echo ""
 
-# ── Docker ────────────────────────────────────────────────────────────────────
+# ── git ───────────────────────────────────────────────────────────────────────
 
+if command -v git &>/dev/null; then
+    ok "git $(git --version | awk '{print $3}')"
+else
+    err "git no encontrado. Instálalo desde https://git-scm.com/downloads"
+    warn "Hace falta: wildintel-trapper-sdk se instala desde su repositorio de GitHub."
+    exit 1
+fi
+
+# Docker solo hace falta para construir los paquetes de Linux.
 if command -v docker &>/dev/null; then
     ok "Docker $(docker --version | awk '{print $3}' | tr -d ',')"
 else
-    err "Docker no encontrado."
-    warn "Instálalo desde https://docs.docker.com/get-docker/ para poder usar el modo producción."
+    warn "Docker no encontrado (opcional): hace falta para construir los paquetes de Linux. https://docs.docker.com/get-docker/"
 fi
 
 # ── uv ────────────────────────────────────────────────────────────────────────
@@ -47,6 +58,10 @@ echo ""
 echo "==> Instalando dependencias del backend..."
 uv sync
 ok "Dependencias del backend instaladas."
+
+echo ""
+echo "==> Copiando las habilidades para agentes que traen las librerías (.claude/skills)..."
+uv run cli skills || warn "No se pudieron copiar. Puedes hacerlo luego con: uv run cli skills"
 
 # ── Node.js / npm ─────────────────────────────────────────────────────────────
 
@@ -83,4 +98,9 @@ echo ""
 echo "    uv run cli dev                  ← backend + frontend (desarrollo)"
 echo "    uv run cli backend serve dev    ← solo backend"
 echo "    uv run cli frontend dev         ← solo frontend"
+echo ""
+echo "    uv run cli backend test         ← tests del backend"
+echo "    uv run cli frontend test        ← tests del frontend"
+echo "    uv run cli docs serve           ← documentación"
+echo "    uv run cli package build        ← paquete de este sistema (.deb/.rpm/.AppImage, .exe o .dmg)"
 echo ""

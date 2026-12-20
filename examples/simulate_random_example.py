@@ -22,11 +22,15 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "backend" / "src"))
+sys.path.insert(0, str(ROOT / "src"))
 
 import pandas as pd  # noqa: E402
-from camtrap_workflow import build_candidates, load_camtrapdp, save_decisions  # noqa: E402
-from random_subsample import simulate_random_subsample  # noqa: E402
+from camtrap_verify.modules.camtrapdp.infrastructure.files import load_camtrapdp  # noqa: E402
+from camtrap_verify.modules.results.domain.random_subsample import simulate_random_subsample  # noqa: E402
+from camtrap_verify.modules.results.infrastructure.session_folder import load_session  # noqa: E402
+from camtrap_verify.modules.review.domain.candidates import build_candidates  # noqa: E402
+from camtrap_verify.modules.review.domain.decisions import save_decisions  # noqa: E402
+from camtrap_verify.shared.infrastructure.file_tables import FileTables  # noqa: E402
 
 SPECIES = ["Cervus elaphus", "Sus scrofa"]
 CONFIRM_AT = 0.8      # umbral del revisor automático de ejemplo
@@ -44,7 +48,7 @@ def make_session(out: Path) -> Path:
     cand.to_csv(out / "candidate_manifest.csv", index=False)
     (out / "config.json").write_text(json.dumps({"target_species": SPECIES, "occasion_days": 2}))
 
-    decisions = out / "decisions"
+    decisions = FileTables(out / "decisions")
     for sp_safe, g in cand.groupby("species_safe"):
         resolved: set[str] = set()
         for rank in range(1, int(g["rank"].max()) + 1):
@@ -59,7 +63,6 @@ def make_session(out: Path) -> Path:
 
 if __name__ == "__main__":
     session = make_session(Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.gettempdir()) / "camtrap_verify_sample_session")
-    from random_subsample import load_session
     candidates, decisions_dir = load_session(session)
     df = simulate_random_subsample(candidates, decisions_dir, draws=1000, seed=42)
     df.to_csv(session / "random_subsample_simulation.csv", index=False)

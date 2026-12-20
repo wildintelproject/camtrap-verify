@@ -145,7 +145,9 @@ The build targets Intel (x86_64) and runs on Apple Silicon Macs via Rosetta 2.
 
 ## 3. Getting Started
 
-Open your browser and navigate to the application URL (default: `http://localhost:8765` for the desktop app, or the address provided by your administrator).
+Start CamTrap Verify: it starts a small server on your computer and opens the application in your default browser (`http://127.0.0.1:8765`, or the next free port). Only the browser it opens can use it: the address it opens carries a key that only that browser keeps; do not share the address with the key. If the browser does not open, open the whole address the window that started the application prints (`… — ábrelo en http://127.0.0.1:8765/?token=…`), with its key.
+
+If the page says **"This page was not opened by the app"**, it was opened without that key (from a bookmark, or the application was started again since). Close it and start CamTrap Verify again, or open the address its window printed.
 
 > **Tip:** The application works entirely in your browser. Your data never leaves your machine.
 
@@ -153,10 +155,12 @@ Open your browser and navigate to the application URL (default: `http://localhos
 
 ## 4. Welcome Screen
 
-When you open the application, you will see the **Welcome Screen**. Which buttons appear depends on your session state, not a fixed set of three:
+When you open the application, you will see the **Welcome Screen**: the logo of the application, *A tool of the WildINTEL project*, a short description and four key points. Which buttons appear depends on your session state, not a fixed set of three:
 
-![Welcome screen](./img/user_manual/welcome-screen.png)
+![Welcome screen](./img/screenshots/welcome.png)
 *The Welcome Screen. The exact buttons shown depend on whether a session is currently active and whether you have session history.*
+
+Every page has the same header — the WildINTEL mark, the logo of the application (it brings you back to this page), its name and version, and the path to the page you are on, with the current page highlighted — and the same footer, with the links to the project's website, GitHub, Bluesky and Facebook. At the right of the header are **Help**, the **language** and the **light / dark theme**.
 
 | Button | When it appears | Description |
 |---|---|---|
@@ -164,18 +168,70 @@ When you open the application, you will see the **Welcome Screen**. Which button
 | **Open a specific session…** | Always | Opens a file browser so you can load any existing session folder. |
 | **Start verifying →** / **New session** | Always — the label depends on state | Starts the Setup Wizard to configure a session. Reads **Start verifying →** if no session is currently active, or **New session** if one is (to start a fresh one alongside it). |
 
+Tick **Do not show this page again** and the application opens straight on what comes after it — the session you left, or a new one. The tick is kept on your computer; to turn the page back on, press the logo of the application (it always opens the Welcome Screen) and untick it.
+
 Below the buttons, a **Recent sessions** list appears if you have previously opened sessions on record, letting you jump back into any of them directly — independently of whether a session is active right now.
+
+### Settings
+
+The **⚙️** button of the header opens the **Settings**, kept on your computer between runs. They look like those of the other WildINTEL apps: a menu at the left with the sections, **Back** to leave, and one **Save** for the whole page.
+
+![Settings — General](./img/screenshots/settings-general.png)
+*Settings, General section.*
+
+**General**
+
+- **About** — the version of the application, **Check for updates** (the application asks once when it starts and whenever you press it; if there is no answer, because you are offline, nothing else is affected), and links to report a problem (a GitHub issue already filled in), the documentation, GitHub and the release notes.
+- **Folder for new sessions** — where the sessions and the packages downloaded from Trapper are kept. Empty: `Documents/camtrap_verify`. A leading `~` is your home folder. (The combined datasets of *Classifiers and reference* are kept apart, in `Documents/camtrap_verify/conversions`, whatever this says.) Moving the folder does not move the sessions already made.
+- **Welcome page** — whether it is shown when the application starts.
+- **Activity log** — the application writes down what it does, so a problem can be tracked down. Choose the level (*Error*, *Warning*, *Info*, *Debug*); raise it only while you look for a problem. It applies right away once saved. Below, where the **log file** is, **Download log** (to attach to a bug report) and **Clear log**, which deletes the file and its older copies after you confirm. The log can name your folders and the Trapper server and user: look at it before you share it. The environment variable `CAMTRAP_LOG_LEVEL`, if set, wins over the level chosen here, and the page says so.
+
+**Sources** — where the images and the data come from, one tab for each:
+
+![Settings — Sources](./img/screenshots/settings-sources.png)
+*Settings, Sources section, Trapper tab.*
+
+- **Trapper** — the server **URL**, your **username** and whether the server uses a **self-signed certificate**. The Trapper form of the setup wizard comes filled in with them. **The password is never kept**: you type it each time you test the connection, and a URL with a user or a password in it (`https://user:pass@…`) is refused, so that none ends up in the file.
+- **Local folder** — the **data folder** where the file pickers open when you choose local data (the CamtrapDP directory, the images or a CSV).
+- **Agouti** — not implemented yet.
+
+A dot on a tab says the source is set up.
+
+**Defaults** — the values a new session starts from in the setup, in three groups. You can still change them for each session. If you already have a session, the setup starts from the parameters of the last one instead, so you can repeat an analysis.
+
+![Settings — Defaults](./img/screenshots/settings-defaults.png)
+*Settings, Defaults section.*
+
+- **Sampling** — the duration of each sampling occasion (in days or hours) and the gap between detection events.
+- **Review** — the minimum detection confidence, the order of the detection events, whether to show all event frames, and the idle threshold for the review time.
+- **Confirmation** — what *Classified by* says, whether the confirmation is extended and whether the actual species is recorded when rejecting.
+
+A number out of its limits is marked in red and the page cannot be saved until it is fixed.
+
+**Config** (Expert mode only) — a config is a saved set of all your settings. The one **in use** is what the application reads and saves. Keep several, for example one per Trapper server, and switch with **Use this one**; **New config** makes another from the default values, and each can be downloaded as a file. Switching takes effect straight away and drops what you had not saved. No password is kept in a config.
+
+![Settings — Config](./img/screenshots/settings-config.png)
+*Settings, Config section.*
+
+**Backup** — keep what you would hate to lose in a `.zip` file, and put it back from there: on this computer after a reinstall, or on another one. It has two choices, as cards:
+
+- **Make a backup** downloads the file. It holds your settings (not the folders, which belong to this computer, and never a password) and, if you tick **Include the review of the recent sessions**, the review of each of them: its candidates and your decisions. It never holds the photos or the CamtrapDP; the outputs are made again from the decisions. A backup is made only of what this application can put back: a session that cannot be read, that the application could not open again, that is larger than a backup holds (64 MiB of review) or that does not fit among the 200 a backup takes is left out of it. The page says which, and why, as soon as you tick the review of the sessions and before you download (the file notes it too, and the log), so a backup you made is always one you can restore and you know what it does not hold.
+- **Restore a backup**: choose the file with the picker and the page shows when it was made and what it holds before anything changes: each setting with its value and whether it is new, the same or different from yours (so you can see, for example, which Trapper server a backup would put in), and each session *already here*, *not here*, with a folder of that name in the way that is not a session (it is left alone), or *cannot be restored* (it is damaged or is not one the application can open: the backup is then not restored at all). **Restore** then adds what is missing and leaves the rest as it is. Tick **Replace what is already here too** (it asks you to confirm) and the backup wins: of a session only its review is replaced, so its folder, its photos and where its data is on this computer stay and its results are marked to be made again. What is replaced is lost, which is why it asks first. The session that is open, a session of another dataset (also when only one of the two says which dataset it is) and a folder that is not a session are never replaced. A file of the review that the backup does not hold is removed with the rest of that review, so that the review is the one of the backup. A summary says how many were added, replaced and left, and which sessions could not be written. A restored session joins the recent list (if it is full, the oldest ones you opened make room; of a backup that holds more sessions than the list does, the most recent ones are listed, and the others are in the output folder). A log level that comes back applies at once.
+
+A file that is not a backup, is damaged, is of a newer version of the application or holds a session that is not one is refused before anything is written. The restore is blocked while the settings page has changes you have not saved: save them first, because restoring would drop them.
+
+![Settings — Backup](./img/screenshots/settings-backup.png)
+*Settings, Backup section.*
+
+**Mode** (General) — *Normal* shows what most people need; *Expert* also shows the activity log and the Config section. It applies once saved.
 
 ---
 
 ## 5. Setup Wizard
 
-The Setup Wizard guides you through four steps. A step indicator at the top shows your progress.
+The Setup Wizard is a single page with four steps and a final review. Only the step you are on is open: a finished step shows a summary and a pencil button to change it, and the steps after it stay locked until you reach them.
 
-![Setup wizard — step indicator](./img/user_manual/setup-steps.png)
-*Step indicator showing the four stages: Source · Species · Period · Parameters.*
-
-You can navigate between steps using the **← Back** and **Next →** buttons, or return to the Welcome Screen with **← Welcome**.
+Use **Next →** and **← Back** to move between steps, or **← Welcome** and the logo of the application to return to the Welcome Screen.
 
 ### Step 1 — Source
 
@@ -202,7 +258,7 @@ First choose where your data comes from: **Local filesystem** or a **Trapper ins
 If you select **Local filesystem**, a second selector appears asking for the **data format**. Four formats are supported (the fourth, **Classifiers and reference**, is described in [Option E](#option-e--classifiers-and-reference)):
 
 ![Setup — Step 1: Format selector](./img/user_manual/setup-step1-format.png)
-*Format selector: CamtrapDP directory, DeepFaune CSV, Custom CSV or Classifiers and reference (the screenshot predates the fourth option).*
+*Format selector: CamtrapDP directory, DeepFaune CSV, Custom CSV or Classifiers and reference.*
 
 #### Option A — CamtrapDP directory
 
@@ -269,10 +325,12 @@ Once you have mapped the columns and the species, click **Convert and import →
 
 Connect to a [Trapper](https://trapper-project.readthedocs.io/) installation to download a CamtrapDP package directly from the platform.
 
-![Setup — Step 1: Trapper](./img/user_manual/setup-step1-trapper.png)
+![Setup — Step 1: Trapper](./img/screenshots/setup-step1-trapper.png)
 *Trapper connection form.*
 
 1. Enter the **Trapper URL**, **username** and **password**, then click **Test connection**.
+
+    If your Trapper server uses a self-signed certificate (typical of a test instance of your own), the connection fails with a message about the certificate. Turn on **This server uses a self-signed certificate** and test again: the identity of the server is then not checked, so use it only for a server you trust. Changing this switch discards the connection, and you have to test it again.
 2. Once connected, select the **Research project** and the **Classification project**.
 3. Click **Generate CamtrapDP** — the package is downloaded and loaded automatically.
 
@@ -329,6 +387,8 @@ Set the date range for the review. Only images whose timestamp falls within this
 
 Fine-tune how images are grouped and how confirmations are recorded. Parameters are divided into two sections.
 
+In **normal mode** this step asks only for the session name, the length of the occasion and the minimum detection confidence; everything else comes from the settings. Choose the **expert mode** in the settings to see and change all of the parameters below for a session.
+
 #### Sampling parameters
 
 These control how the data is segmented into reviewable units.
@@ -372,6 +432,13 @@ These control what is recorded in the output when an expert confirms a detection
 | **Show all event frames** | Off | When enabled, all frames from the same deployment captured between the first and last detection of the target species are shown in the carousel, even if they are not labelled as that species. This lets you see the full context of the animal's visit. Context frames appear dimmed and do not affect the decision. |
 
 Click **✓ Start verification** to process the data and begin the review.
+
+### Review and start
+
+The last step lists what is going to be done: the data, the species, the period and the parameters. If something is wrong, open that step again with its pencil; otherwise press **✓ Start verification**.
+
+![Setup — Step 5: Review and start](./img/user_manual/setup-step5-review.png)
+*The review before the session is made.*
 
 ---
 
@@ -643,7 +710,7 @@ The table has four estimates per species, each with its 95 % confidence interval
 
 When the data do not allow a standard error to be computed (the curvature of the likelihood is flat or ill-defined, typical when ψ is estimated at the edge of 0–1), the table shows the estimate **without** an interval rather than inventing one; in `occupancy_fit.csv` the `_lo` and `_hi` cells are then empty.
 
-**"Degenerate" estimates.** When the data cannot support the model, the table shows *Degenerate* instead of a ψ value: when there are no detections at all or only detections, when the fit does not converge, when ψ is essentially 0 or 1, or when the interval for ψ is wider than 0.9. In those cases report the result at the level of detections (confirmed detection events or cells) rather than as an occupancy estimate. The implementation is in `backend/src/occupancy_model.py`.
+**"Degenerate" estimates.** When the data cannot support the model, the table shows *Degenerate* instead of a ψ value: when there are no detections at all or only detections, when the fit does not converge, when ψ is essentially 0 or 1, or when the interval for ψ is wider than 0.9. In those cases report the result at the level of detections (confirmed detection events or cells) rather than as an occupancy estimate. The implementation is in `backend/src/camtrap_verify/modules/results/domain/occupancy.py`.
 
 ### Time to detection
 

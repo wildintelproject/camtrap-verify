@@ -10,6 +10,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // the pages with many keystrokes take longer when all the files run at once: 5 s timed out at random
+    testTimeout: 15000,
   },
   server: {
     proxy: {

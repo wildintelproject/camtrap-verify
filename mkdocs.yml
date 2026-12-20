@@ -83,7 +83,7 @@ plugins:
   # a normal `docs serve`/`docs build` doesn't pay that cost.
   - with-pdf:
       enabled_if_env: ENABLE_PDF_EXPORT
-      custom_template_path: pdf-templates
+      custom_template_path: docs/pdf-templates
       output_path: pdf/camtrap-verify.pdf
       cover_title: CamTrap Verify
       cover_subtitle: User and developer documentation
@@ -99,4 +99,10 @@ nav:
   - Maintenance: maintenance.md
   - Features: features.md
   - Classifiers and reference: multiclassifier.md
+  - Backend:
+      - Configuration: backend/configuration.md
+      - Workflow: backend/workflow.md
+      - API reference: backend/api.md
+      - Developer guide: backend/developer.md
+  - API errors: errors.md
   - About: about.md

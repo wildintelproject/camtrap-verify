@@ -1,4 +1,4 @@
-# <img src="img/wildIntel_logo.webp" alt="WildINTEL Logo" height="60"> CamTrap Verify
+# <img src="docs/img/wildIntel_logo.webp" alt="WildINTEL Logo" height="60"> CamTrap Verify
 
 ![Python](https://img.shields.io/badge/python-3.13-blue.svg)
 ![License](https://img.shields.io/badge/license-GPLv3-blue.svg)
@@ -18,7 +18,22 @@ In each round, the tool presents the **highest-confidence detection event** not 
 
 Once the review is complete, **CamTrap Verify** exports a verified CamtrapDP package with confirmed observations tagged as human classifications, together with detection histories and camera-operation matrices ready to feed directly into species occupancy models.
 
-<img src="img/welcome-screen.png" alt="Welcome screen" height="200"> <img src="img/setup-step1-directory.png" alt="Setup wizard" height="200"> <img src="img/species-index.png" alt="Species index" height="200"> <img src="img/gallery-overview.png" alt="Image gallery" height="200">
+<img src="docs/img/welcome-screen.png" alt="Welcome screen" height="200"> <img src="docs/img/setup-step1-directory.png" alt="Setup wizard" height="200"> <img src="docs/img/species-index.png" alt="Species index" height="200"> <img src="docs/img/gallery-overview.png" alt="Image gallery" height="200">
+
+## 🚀 Quick start
+
+```bash
+git clone https://github.com/wildintelproject/camtrap-verify.git
+cd camtrap-verify
+
+# Install dependencies
+./setup.sh          # Windows (PowerShell): .\setup.ps1
+
+# Start in development mode
+uv run cli  dev
+```
+
+The browser will open at `http://localhost:5173`. See the [user manual](https://wildintelproject.github.io/camtrap-verify/latest/user-manual/) for a full walkthrough using the included example dataset.
 
 ## ✨ Features
 
@@ -45,13 +60,12 @@ Once the review is complete, **CamTrap Verify** exports a verified CamtrapDP pac
 
 **General**
 - Bilingual interface (Spanish / English)
-- Docker deployment or hot-reload development mode
 
 ## 📋 Requirements
 
 - Python 3.13+ with [uv](https://github.com/astral-sh/uv)
-- Node.js 22 (LTS) / npm 10+
-- Docker + Compose (production only)
+- Node.js 24 (LTS) / npm 10+
+- Docker (optional: only to build the Linux packages)
 
 ## 📚 Documentation
 
@@ -60,21 +74,6 @@ Full documentation available at:
 
 > This repository was previously named `wildintel-trapverify`; the old address redirects here.
   
-## 🚀 Quick start
-
-```bash
-git clone https://github.com/wildintelproject/camtrap-verify.git
-cd camtrap-verify
-
-# Install dependencies
-./setup.sh          # Windows (PowerShell): .\setup.ps1
-
-# Start in development mode
-uv run cli  dev
-```
-
-The browser will open at `http://localhost:5173`. See the [user manual](https://wildintelproject.github.io/camtrap-verify/latest/user-manual/) for a full walkthrough using the included example dataset.
-
 ## 🤝 Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -93,7 +92,7 @@ community afterwards.
 
 - **Supported versions:** the latest release and the `development` branch.
 - **Support:** best effort through GitHub issues; no guaranteed response time.
-- **Staying compatible:** CI runs on every change, a weekly job tests against the latest compatible dependencies and
+- **Staying compatible:** CI runs on every change to `main`, a weekly job tests against the latest compatible dependencies and
   opens an issue if they break, and Dependabot proposes updates.
 - **Releases:** versioned with [Semantic Versioning](https://semver.org/), published as GitHub Releases and described in
   the [CHANGELOG](CHANGELOG.md); the process is in the Developer Manual.
