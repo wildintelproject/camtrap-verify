@@ -1,0 +1,2975 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User and developer documentation for CamTrap Verify">
+      
+      
+      
+        <link rel="canonical" href="https://wildintelproject.github.io/camtrap-verify/main/developer-manual/">
+      
+      
+        <link rel="prev" href="../user-manual/">
+      
+      
+        <link rel="next" href="../maintenance/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../img/wildIntel_logo.webp">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Developer Manual - CamTrap Verify — Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extras.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#camtrap-verify-developer-manual" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="CamTrap Verify — Documentation" class="md-header__button md-logo" aria-label="CamTrap Verify — Documentation" data-md-component="logo">
+      
+  <img src="../img/wildIntel_logo.webp" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            CamTrap Verify — Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Developer Manual
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/wildintelproject/camtrap-verify" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    wildintelproject/camtrap-verify
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../user-manual/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  User Manual
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Developer Manual
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../maintenance/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Maintenance
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../features/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Features
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../multiclassifier/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Classifiers and reference
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../backend/configuration/" class="md-tabs__link">
+          
+  
+  
+  Backend
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../errors/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  API errors
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../about/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  About
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="CamTrap Verify — Documentation" class="md-nav__button md-logo" aria-label="CamTrap Verify — Documentation" data-md-component="logo">
+      
+  <img src="../img/wildIntel_logo.webp" alt="logo">
+
+    </a>
+    CamTrap Verify — Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/wildintelproject/camtrap-verify" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    wildintelproject/camtrap-verify
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-manual/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Manual
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Manual
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Manual
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#table-of-contents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Table of Contents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-architecture-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Architecture Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Prerequisites
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-project-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Project Structure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-development-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Development Setup
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Development Setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#clone-and-install" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clone and install
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-backend-frontend-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run backend + frontend together
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-separately" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run separately
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#debug-mode-vscode-debugpy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Debug mode (VSCode / debugpy)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#skills-of-the-libraries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skills of the libraries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-building-the-frontend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Building the Frontend
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Building the Frontend">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#frontend-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Frontend build
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-building-installers-and-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Building Installers and Packages
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Building Installers and Packages">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-the-windows-build-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the Windows build works
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-linux-build-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the Linux build works
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-cicd-github-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. CI/CD — GitHub Actions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. CI/CD — GitHub Actions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ciyml-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ci.yml — Tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#docsyml-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        docs.yml — Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scheduledyml-weekly-dependency-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scheduled.yml — Weekly dependency check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#releaseyml-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        release.yml — Release
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-backend-api-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Backend API Reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9. Backend API Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-api-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The API contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-frontend-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Frontend Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. Frontend Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#routing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Routing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The shell
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key dependencies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adding-a-translation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a translation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API client
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-anonymized-snapshot-for-double-blind-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Anonymized Snapshot for Double-Blind Review
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. Anonymized Snapshot for Double-Blind Review">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#generating-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generating it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vendoring-sibling-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vendoring sibling dependencies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reviewing-before-you-submit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reviewing before you submit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#running-the-anonymized-copy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running the anonymized copy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#submitting-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Submitting it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#building-the-pdf-manual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building the PDF manual
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#building-installable-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building installable packages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assembling-a-full-review-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Assembling a full review bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-contributing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Contributing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12. Contributing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#commit-style" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit style
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-releasing-a-new-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Releasing a New Version
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="13. Releasing a New Version">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-check-development-is-release-ready" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Check development is release-ready
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-merge-to-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Merge to main
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-tag-and-push" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Tag and push
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-archive-the-release-on-zenodo-recommended" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Archive the release on Zenodo (recommended)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-update-the-github-release-notes-for-past-releases-first-time-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Update the GitHub Release notes for past releases (first time only)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-simulating-a-random-subsample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        14. Simulating a Random Subsample
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../maintenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maintenance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multiclassifier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classifiers and reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Backend
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backend/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backend/workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backend/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backend/developer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#table-of-contents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Table of Contents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-architecture-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Architecture Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Prerequisites
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-project-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Project Structure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-development-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Development Setup
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Development Setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#clone-and-install" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clone and install
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-backend-frontend-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run backend + frontend together
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-separately" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run separately
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#debug-mode-vscode-debugpy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Debug mode (VSCode / debugpy)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#skills-of-the-libraries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skills of the libraries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-building-the-frontend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Building the Frontend
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Building the Frontend">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#frontend-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Frontend build
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-building-installers-and-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Building Installers and Packages
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Building Installers and Packages">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-the-windows-build-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the Windows build works
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-linux-build-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the Linux build works
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-cicd-github-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. CI/CD — GitHub Actions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. CI/CD — GitHub Actions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ciyml-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ci.yml — Tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#docsyml-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        docs.yml — Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scheduledyml-weekly-dependency-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scheduled.yml — Weekly dependency check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#releaseyml-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        release.yml — Release
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-backend-api-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Backend API Reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9. Backend API Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-api-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The API contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-frontend-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Frontend Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. Frontend Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#routing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Routing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The shell
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key dependencies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adding-a-translation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a translation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API client
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-anonymized-snapshot-for-double-blind-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Anonymized Snapshot for Double-Blind Review
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. Anonymized Snapshot for Double-Blind Review">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#generating-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generating it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vendoring-sibling-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vendoring sibling dependencies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reviewing-before-you-submit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reviewing before you submit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#running-the-anonymized-copy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running the anonymized copy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#submitting-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Submitting it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#building-the-pdf-manual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building the PDF manual
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#building-installable-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building installable packages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assembling-a-full-review-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Assembling a full review bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-contributing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Contributing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12. Contributing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#commit-style" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit style
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-releasing-a-new-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Releasing a New Version
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="13. Releasing a New Version">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-check-development-is-release-ready" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Check development is release-ready
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-merge-to-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Merge to main
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-tag-and-push" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Tag and push
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-archive-the-release-on-zenodo-recommended" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Archive the release on Zenodo (recommended)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-update-the-github-release-notes-for-past-releases-first-time-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Update the GitHub Release notes for past releases (first time only)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-simulating-a-random-subsample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        14. Simulating a Random Subsample
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="camtrap-verify-developer-manual">CamTrap Verify — Developer Manual</h1>
+<p>This document covers the project architecture, development setup, configuration, build process and CI/CD pipeline.</p>
+<hr />
+<h2 id="table-of-contents">Table of Contents</h2>
+<ol>
+<li><a href="#1-architecture-overview">Architecture Overview</a></li>
+<li><a href="#2-prerequisites">Prerequisites</a></li>
+<li><a href="#3-project-structure">Project Structure</a></li>
+<li><a href="#4-development-setup">Development Setup</a></li>
+<li><a href="#5-configuration">Configuration</a></li>
+<li><a href="#6-building-the-frontend">Building the Frontend</a></li>
+<li><a href="#7-building-installers-and-packages">Building Installers and Packages</a></li>
+<li><a href="#8-cicd--github-actions">CI/CD — GitHub Actions</a></li>
+<li><a href="#9-backend-api-reference">Backend API Reference</a></li>
+<li><a href="#10-frontend-architecture">Frontend Architecture</a></li>
+<li><a href="#11-anonymized-snapshot-for-double-blind-review">Anonymized Snapshot for Double-Blind Review</a></li>
+<li><a href="#12-contributing">Contributing</a></li>
+<li><a href="#13-releasing-a-new-version">Releasing a New Version</a></li>
+<li><a href="#14-simulating-a-random-subsample">Simulating a Random Subsample</a></li>
+</ol>
+<hr />
+<h2 id="1-architecture-overview">1. Architecture Overview</h2>
+<p>CamTrap Verify is a <strong>local-first web application</strong>: the backend runs on the user's machine and the frontend is served either by the backend (packaged build) or by a Vite dev server (development mode).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>┌────────────────────────────────────────────────────────────┐
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>│  Browser                                                   │
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>│  React 19 SPA (TypeScript + Vite + TailwindCSS)           │
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>└────────────────────┬───────────────────────────────────────┘
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>                     │ HTTP / REST
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>┌────────────────────▼───────────────────────────────────────┐
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│  Backend — FastAPI + Uvicorn (Python 3.13)                 │
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐ │
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│  │ session_svc  │  │ workflow_svc │  │  results_svc     │ │
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>│  └──────────────┘  └──────────────┘  └──────────────────┘ │
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>│  In-memory state · pandas DataFrames · JSON/CSV on disk   │
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>└────────────────────────────────────────────────────────────┘
+</code></pre></div>
+<p>In <strong>production / packaged mode</strong>, the backend also mounts the frontend's static build at <code>/</code> (see <code>src/camtrap_verify/web/main.py</code>) and serves the API under <code>/api/*</code>.</p>
+<p>In <strong>development mode</strong>, the Vite dev server runs on port 5173 and proxies <code>/api</code> requests to the backend on port 8765.</p>
+<hr />
+<h2 id="2-prerequisites">2. Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Version</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python</td>
+<td>3.12+ (3.13 for development and the releases)</td>
+<td>Backend</td>
+</tr>
+<tr>
+<td><a href="https://github.com/astral-sh/uv">uv</a></td>
+<td>latest</td>
+<td>Python package manager</td>
+</tr>
+<tr>
+<td>Node.js</td>
+<td>18+</td>
+<td>Frontend build</td>
+</tr>
+<tr>
+<td>npm</td>
+<td>9+</td>
+<td>Frontend dependencies</td>
+</tr>
+<tr>
+<td>Docker</td>
+<td>any recent</td>
+<td>Building the Linux packages (optional)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-project-structure">3. Project Structure</h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>camtrap-verify/
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>├── src/
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>│   └── camtrap_verify/
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>│       ├── modules/            # one folder per module: domain, application, infrastructure
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>│       ├── entrypoints/        # API routers and the wiring (Dishka)
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>│       ├── shared/             # what every part may use (errors, tables, settings)
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>│       └── web/                # the FastAPI app, who may use it (access.py) and the PyInstaller entry point
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>├── tests/
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>│   ├── unit/
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>│   └── integration/
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>├── Dockerfile.build            # Linux package builder (fpm + PyInstaller)
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>├── mkdocs.yml
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>├── frontend/
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>│   ├── src/
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>│   │   ├── components/         # Shared UI components
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>│   │   ├── locales/            # i18n translations (en.json, es.json)
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>│   │   ├── pages/              # Route-level components
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>│   │   ├── api.ts              # API client
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>│   │   └── main.tsx            # App entry point
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>│   ├── public/
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>│   └── vite.config.ts
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>├── docs/                       # MkDocs source: the user documentation and the backend / API docs (this directory)
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>├── installer/
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>│   └── windows.iss             # Inno Setup script
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>├── .github/
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>│   └── workflows/
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>│       ├── docs.yml            # Deploy MkDocs to GitHub Pages
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>│       └── release.yml         # Build Linux packages + Windows installer
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>├── manage.py                   # Project management CLI (uv run cli …)
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>├── pyproject.toml
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>└── .env.example
+</code></pre></div>
+<hr />
+<h2 id="4-development-setup">4. Development Setup</h2>
+<h3 id="clone-and-install">Clone and install</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/your-org/camtrap-verify.git
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">cd</span><span class="w"> </span>camtrap-verify
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev<span class="w">        </span><span class="c1"># installs Python deps + dev tools (mkdocs, pyinstaller…)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">cd</span><span class="w"> </span>frontend<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>install<span class="w"> </span><span class="c1"># installs Node deps</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">cd</span><span class="w"> </span>..
+</code></pre></div>
+<h3 id="run-backend-frontend-together">Run backend + frontend together</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>dev
+</code></pre></div>
+<p>This starts:
+- Uvicorn on <code>http://localhost:8765</code> (hot-reload)
+- Vite dev server on <code>http://localhost:5173</code></p>
+<p>Open <code>http://localhost:5173</code> in your browser.</p>
+<h3 id="run-separately">Run separately</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Backend only</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>backend<span class="w"> </span>serve<span class="w"> </span>dev<span class="w"> </span><span class="o">[</span>--port<span class="w"> </span><span class="m">8765</span><span class="o">]</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Frontend only</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>frontend<span class="w"> </span>dev<span class="w"> </span><span class="o">[</span>--port<span class="w"> </span><span class="m">5173</span><span class="o">]</span>
+</code></pre></div>
+<h3 id="debug-mode-vscode-debugpy">Debug mode (VSCode / debugpy)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>backend<span class="w"> </span>serve<span class="w"> </span>debug
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># Attach to localhost:5678 from your IDE</span>
+</code></pre></div>
+<h3 id="skills-of-the-libraries">Skills of the libraries</h3>
+<p>FastAPI and Typer ship a skill for coding agents inside their package (<code>&lt;package&gt;/.agents/skills/&lt;name&gt;/SKILL.md</code>, with its references): the official guidance for writing code with them, in step with each version. <code>.claude/</code> is not versioned, so what is reproducible is the command that fills it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>skills<span class="w">            </span><span class="c1"># copies them into .claude/skills/, replacing an older copy</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>skills<span class="w"> </span>--check<span class="w">    </span><span class="c1"># copies nothing; fails if one is missing or out of date</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>skills<span class="w"> </span>--force<span class="w">    </span><span class="c1"># also replaces a skill of the same name that this command did not copy</span>
+</code></pre></div>
+<p>It reads the libraries of the environment that runs it (<code>--venv PATH</code> for another), so the skills are those of the versions in <code>uv.lock</code>; it takes whichever skill any installed library ships, not a fixed list (Pydantic does not ship one yet); it skips, saying why, a skill that holds a link, has a name Windows cannot create or one that another skill has in other letters, or points out of the libraries folder; it replaces a copy by making the new one apart and swapping it in (the old one is put back if that fails, and if even that fails it is kept and its place said), a copy this command wrote that no library ships any more is reported (<code>--check</code> fails while one is left; nothing is deleted), a junction on Windows counts as a link, and every copy carries a marker (<code>.library-skill.json</code>) with its package and version, and a skill of the same name without it (yours, a link into your dotfiles, a file) is not replaced unless <code>--force</code>, and a link is never followed; and it never writes outside the project, nor through a link anywhere on the way to <code>.claude/skills</code> (<code>--check</code> included). <code>setup.sh</code> and <code>setup.ps1</code> run it after <code>uv sync</code>. Run it again after <code>uv sync</code> brings new versions. The code is <code>entrypoints/cli/library_skills.py</code>; <code>uvx library-skills</code> does the same but takes the uv workspace that contains the checkout as the project, which here is the parent folder, so it is not used.</p>
+<h3 id="tests">Tests</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>backend<span class="w"> </span><span class="nb">test</span><span class="w">           </span><span class="c1"># all tests</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>backend<span class="w"> </span><span class="nb">test</span><span class="w"> </span>unit<span class="w">      </span><span class="c1"># unit tests only</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>backend<span class="w"> </span><span class="nb">test</span><span class="w"> </span>integration
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>frontend<span class="w"> </span>lint<span class="w">          </span><span class="c1"># oxlint</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>uv<span class="w"> </span>run<span class="w"> </span>mypy<span class="w">                       </span><span class="c1"># the type checker, over what [tool.mypy] lists — run by CI too</span>
+</code></pre></div>
+<p><strong>Types</strong> (#197), as in wildintel-zooniverse and wildintel-uploader. CI runs <code>uv run mypy</code> over the modules listed in <code>[tool.mypy]</code> of <code>pyproject.toml</code>: Every part keeps to its types: <code>web</code>, <code>shared</code>, <code>entrypoints</code>, <code>manage.py</code> and every module. A module joins the list when mypy finds nothing in it: fix it first, then list it, one at a time. The code runs on Python 3.12 (the whole suite passes there) and is developed and released on 3.13, which is what mypy checks against.</p>
+<p><strong>Who may use the API</strong> (<code>web/access.py</code>, #156). The server listens on <code>127.0.0.1</code> only, and answers only requests whose <code>Host</code> is a name of this computer (<code>CAMTRAP_ALLOWED_HOSTS</code>, whatever the port): what stops a page of another site made to resolve to <code>127.0.0.1</code> (DNS rebinding). The packaged app (<code>web/app_entry.py</code>) also makes a token each time it starts and opens the browser at <code>/?token=…</code>: that first load gets an <code>HttpOnly</code>, <code>SameSite=Strict</code> cookie and goes on to the address without it, and from then on every <code>/api/…</code> but <code>/api/health</code> asks for the cookie (401, a problem of the kind <code>not-opened-by-the-app</code>, without it; the page then says it was not opened by the app). Every answer says <code>Cross-Origin-Resource-Policy: same-origin</code>. A cookie, not a header: the images and the downloads are links the page does not fetch itself. <code>uv run cli backend serve dev|prod|debug</code> start the server with no token (only the packaged app makes one), and the Vite proxy says <code>Host: localhost:8765</code>, so neither needs anything; the tests add <code>testserver</code>, TestClient's name (<code>tests/conftest.py</code>).</p>
+<hr />
+<h2 id="5-configuration">5. Configuration</h2>
+<p>All backend settings use the <code>CAMTRAP_</code> prefix and can be set via environment variables or <code>.env</code> files.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CAMTRAP_PORT</code></td>
+<td><code>8765</code></td>
+<td>Backend API port</td>
+</tr>
+<tr>
+<td><code>CAMTRAP_LOG_LEVEL</code></td>
+<td><code>INFO</code></td>
+<td><code>DEBUG</code> / <code>INFO</code> / <code>WARNING</code> / <code>ERROR</code> / <code>CRITICAL</code></td>
+</tr>
+<tr>
+<td><code>CAMTRAP_CORS_ORIGINS</code></td>
+<td><code>["http://localhost:5173",…]</code></td>
+<td>Allowed browser origins</td>
+</tr>
+<tr>
+<td><code>CAMTRAP_ALLOWED_HOSTS</code></td>
+<td><code>["127.0.0.1","localhost","[::1]"]</code></td>
+<td>Names a request may say in its <code>Host</code> header (whatever the port); anything else gets a 400</td>
+</tr>
+<tr>
+<td><code>CAMTRAP_APP_DIR</code></td>
+<td><code>~/.config/camtrap_verify</code></td>
+<td>Session pointer and config storage</td>
+</tr>
+<tr>
+<td><code>CAMTRAP_DEFAULT_OUTPUT_DIR</code></td>
+<td><code>~/Documents/camtrap_verify</code></td>
+<td>Default output directory</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>.env</code> search order</strong> (highest priority last):</p>
+<ol>
+<li><code>&lt;binary dir&gt;/.env</code> — next to the executable or <code>src/</code></li>
+<li><code>~/.config/camtrap_verify/.env</code> — user config dir</li>
+</ol>
+<p>Copy <code>.env.example</code> to either location and edit as needed.</p>
+<blockquote>
+<p>The frontend port is not an env variable — pass it to the CLI: <code>uv run cli dev --frontend-port 5173</code></p>
+</blockquote>
+<hr />
+<h2 id="6-building-the-frontend">6. Building the Frontend</h2>
+<h3 id="frontend-build">Frontend build</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>frontend<span class="w"> </span>build<span class="w">   </span><span class="c1"># output → frontend/dist/</span>
+</code></pre></div>
+<p>The production build is a static SPA. The packages bundle it in the executable, and the backend serves it at <code>/</code>. See <a href="#7-building-installers-and-packages">Building Installers and Packages</a>.</p>
+<hr />
+<h2 id="7-building-installers-and-packages">7. Building Installers and Packages</h2>
+<p>Use the <code>package</code> subcommand. Docker must be running for Linux packages.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># All the formats of this system (Linux: .deb, .rpm, .AppImage; Windows: .exe; macOS: .dmg)</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>package<span class="w"> </span>build
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># Specific format</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>package<span class="w"> </span>build<span class="w"> </span>--format<span class="w"> </span>deb
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>package<span class="w"> </span>build<span class="w"> </span>--format<span class="w"> </span>rpm
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>package<span class="w"> </span>build<span class="w"> </span>--format<span class="w"> </span>windows<span class="w">   </span><span class="c1"># only on Windows</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>package<span class="w"> </span>build<span class="w"> </span>--format<span class="w"> </span>macos<span class="w">   </span><span class="c1"># only on a Mac</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>package<span class="w"> </span>build<span class="w"> </span>--format<span class="w"> </span>auto<span class="w">    </span><span class="c1"># the one of this system</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="c1"># Explicit version</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>package<span class="w"> </span>build<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.2.3
+</code></pre></div>
+<p>Output goes to <code>dist/</code>.</p>
+<h3 id="how-the-windows-build-works">How the Windows build works</h3>
+<ol>
+<li>The frontend is built with <code>npm run build</code> → <code>frontend/dist/</code>.</li>
+<li>PyInstaller bundles the backend with <code>--onefile</code>, embedding the frontend via <code>--add-data "frontend/dist:static"</code>.</li>
+<li>The result is a single <code>.exe</code> that starts a local server and opens the browser automatically.</li>
+<li>Inno Setup wraps the <code>.exe</code> in an installer (<code>installer/windows.iss</code>).</li>
+</ol>
+<p>Two artefacts are produced:
+- <code>camtrap-verify-backend-X.Y.Z-windows-x64.exe</code> — portable, no installation needed.
+- <code>camtrap-verify-setup-X.Y.Z-windows-x64.exe</code> — installer with Start Menu shortcut and uninstaller.</p>
+<h3 id="how-the-linux-build-works">How the Linux build works</h3>
+<p>A multi-stage Docker build (<code>Dockerfile.build</code>) runs PyInstaller inside a container and then uses <a href="https://fpm.readthedocs.io/">fpm</a> to produce <code>.deb</code> and <code>.rpm</code> packages. The binary installs to <code>/opt/camtrap-verify-backend/</code> with a wrapper script at <code>/usr/local/bin/camtrap-verify-backend</code>.</p>
+<hr />
+<h2 id="8-cicd-github-actions">8. CI/CD — GitHub Actions</h2>
+<p><strong>A push or a merge to <code>development</code> runs nothing</strong>, as in the other WildINTEL applications: tests, documentation
+and packages are run by hand, from GitHub's <strong>Actions</strong> tab → the workflow → <strong>Run workflow</strong>, choosing the branch.</p>
+<h3 id="ciyml-tests"><code>ci.yml</code> — Tests</h3>
+<p>Backend tests and type check (<code>uv run mypy</code>); frontend lint, tests and build. Runs on pushes and pull requests to <code>main</code>, and by hand:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>ci.yml<span class="w"> </span>--ref<span class="w"> </span>development
+</code></pre></div>
+<h3 id="docsyml-documentation"><code>docs.yml</code> — Documentation</h3>
+<p>Triggers on <code>v*</code> tags (publishes that version as <code>latest</code>), on pushes to <code>main</code> that change docs-related files
+(publishes <code>main</code>), and on manual dispatch (on <code>development</code>, publishes <code>dev</code>).</p>
+<p>Steps:
+1. Install Python deps (<code>uv sync --group dev</code>).
+2. Build MkDocs site (<code>mkdocs build</code>).
+3. Deploy to <strong>GitHub Pages</strong>.</p>
+<blockquote>
+<p>Enable Pages in the repo settings: <strong>Settings → Pages → Source: GitHub Actions</strong>.</p>
+</blockquote>
+<h3 id="scheduledyml-weekly-dependency-check"><code>scheduled.yml</code> — Weekly dependency check</h3>
+<p>Runs every Monday (and on manual dispatch) against <code>development</code> with the <strong>latest compatible dependencies</strong>
+(<code>uv sync --upgrade</code>, <code>npm update</code>): backend tests, frontend lint, tests and build. If anything fails it opens (or
+comments on) an issue labelled <code>dependency-check</code>. Dependabot (<code>.github/dependabot.yml</code>) also proposes dependency,
+GitHub Actions and Docker image updates against <code>development</code>.</p>
+<blockquote>
+<p>Scheduled workflows only run from the repository's default branch, so this file takes effect once it is on <code>main</code>.</p>
+</blockquote>
+<h3 id="releaseyml-release"><code>release.yml</code> — Release</h3>
+<p>Triggers on <code>v*</code> tags (which must be on <code>main</code>) or manual dispatch. Pushing or merging to a branch does not build anything.</p>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Runner</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>build-linux</code></td>
+<td><code>ubuntu-latest</code></td>
+<td><code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code> via Docker</td>
+</tr>
+<tr>
+<td><code>build-windows</code></td>
+<td><code>windows-latest</code></td>
+<td>portable <code>.exe</code> + Inno Setup installer</td>
+</tr>
+<tr>
+<td><code>build-macos</code></td>
+<td><code>macos-15</code></td>
+<td><code>.dmg</code> (Apple Silicon arm64)</td>
+</tr>
+<tr>
+<td><code>release</code></td>
+<td><code>ubuntu-latest</code></td>
+<td>GitHub Release with all artefacts</td>
+</tr>
+</tbody>
+</table>
+<p>To publish a release:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>git<span class="w"> </span>tag<span class="w"> </span>v1.0.0
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v1.0.0
+</code></pre></div>
+<p>A manual run (no tag) publishes the <code>dev</code> pre-release instead of a versioned release:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>release.yml<span class="w"> </span>--ref<span class="w"> </span>development
+</code></pre></div>
+<hr />
+<h2 id="9-backend-api-reference">9. Backend API Reference</h2>
+<p>The backend exposes a REST API under <code>/api</code>. Interactive Swagger docs are available at <code>http://localhost:8765/docs</code> when running in development mode.</p>
+<h3 id="architecture">Architecture</h3>
+<p>The backend is organised in modules with ports and adapters, like wildintel-uploader and wildintel-zooniverse.</p>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>modules/&lt;name&gt;/domain/</code></td>
+<td>Records and rules, the module's contract (<code>…Service</code>) and its ports, in <code>ports.py</code>. No framework.</td>
+</tr>
+<tr>
+<td><code>modules/&lt;name&gt;/application/</code></td>
+<td>The use cases that implement the contract over the ports.</td>
+</tr>
+<tr>
+<td><code>modules/&lt;name&gt;/infrastructure/</code></td>
+<td>Adapters (files, images, Trapper, GitHub) and the request models (<code>api_schemas.py</code>).</td>
+</tr>
+<tr>
+<td><code>entrypoints/api/</code></td>
+<td>The routers. Each asks for a contract (<code>FromDishka[…]</code>); every route is a plain <code>def</code> (FastAPI runs it in its thread pool) and the container is synchronous, as in wildintel-uploader and wildintel-zooniverse, so the ports of the modules are plain methods too (the Trapper SDK and <code>httpx.Client</code> are synchronous). What a router needs before every route (<code>deps.require_candidates</code>) asks for the container through <code>inject_sync</code>. A test holds it.</td>
+</tr>
+<tr>
+<td><code>entrypoints/wiring/</code></td>
+<td>The only place that chooses each adapter.</td>
+</tr>
+<tr>
+<td><code>entrypoints/cli/</code></td>
+<td>What the commands of <code>manage.py</code> are made of: tools for who develops the app.</td>
+</tr>
+<tr>
+<td><code>shared/</code></td>
+<td>Errors, the <code>Tables</code> port of the session's CSV files, settings.</td>
+</tr>
+<tr>
+<td><code>web/</code></td>
+<td>The FastAPI app (<code>main.py</code>), who may use it (<code>access.py</code>) and the entry point of the packaged binary.</td>
+</tr>
+</tbody>
+</table>
+<p>A layer only looks inwards, and a module uses another only through its domain.
+<code>tests/unit/app/test_architecture.py</code> checks it, including which modules each one may use.</p>
+<p><strong>Between modules, where we want to get.</strong> A module should know another only by its contract (<code>domain/ports.py</code> and <code>domain/shapes.py</code>):</p>
+<ol>
+<li>Data and state are asked for through the port of the module that owns them. No other module reads or writes its files, by function or by name.</li>
+<li>Vocabulary may be imported directly: constants and pure functions on values (tags, column names, path and URL helpers).</li>
+<li>The <code>DEBT</code> list of the architecture test is empty.</li>
+</ol>
+<p>Today <code>results</code> and <code>workflow</code> still reach into the decisions, the review log and the progress of <code>review</code>. The test lists those
+imports (<code>DEBT</code>) and the vocabulary (<code>VOCABULARY</code>): adding one fails, and so does leaving listed one that is gone (issue #290).</p>
+<h3 id="modules">Modules</h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Responsibility</th>
+<th>Routes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sessions</code></td>
+<td>The active session, kept in its folder; export, import, relink</td>
+<td><code>/api/session</code>, <code>/api/state</code>, <code>/api/image</code></td>
+</tr>
+<tr>
+<td><code>review</code></td>
+<td>What the reviewer sees and records</td>
+<td><code>/api/species</code>, <code>/api/decisions</code></td>
+</tr>
+<tr>
+<td><code>workflow</code></td>
+<td>The actions that change what was decided (setup, rounds, pending, reopen)</td>
+<td><code>/api/setup</code>, <code>/api/decisions</code>, <code>/api/cross</code></td>
+</tr>
+<tr>
+<td><code>results</code></td>
+<td>Detection histories, effort, occupancy, verified CamtrapDP</td>
+<td><code>/api/results</code>, <code>/api/open-folder</code></td>
+</tr>
+<tr>
+<td><code>camtrapdp</code></td>
+<td>Reading and making Camtrap DP packages</td>
+<td><code>/api/convert</code>, <code>/api/fs/inspect</code></td>
+</tr>
+<tr>
+<td><code>media</code></td>
+<td>Finding and drawing the photos, remote photos</td>
+<td><code>/api/proxy-image</code>, <code>/api/fs/check-images</code></td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>Folder picker and CSV columns</td>
+<td><code>/api/fs</code></td>
+</tr>
+<tr>
+<td><code>multiclassifier</code></td>
+<td>Combining several classifiers</td>
+<td><code>/api/multiclassifier</code></td>
+</tr>
+<tr>
+<td><code>trapper</code></td>
+<td>Packages from a Trapper server</td>
+<td><code>/api/trapper</code></td>
+</tr>
+<tr>
+<td><code>updates</code></td>
+<td>Version and newer releases</td>
+<td><code>/api/version</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each module has a <code>README.md</code> with its contract.</p>
+<h3 id="the-api-contract">The API contract</h3>
+<p>Every JSON route declares its <code>response_model</code>, a schema of its module's <code>api_schemas.py</code>, made of <code>shared.answers.Answer</code>, and
+answers with <code>response_model_exclude_unset=True</code> (#165), as in wildintel-uploader and wildintel-zooniverse: a key a route leaves out stays
+out, and one it gives that its schema does not say yet is passed on as it is (<code>extra="allow"</code>), never dropped. A key a route may leave out
+has <code>= None</code>, and <strong>a schema never asks for more than the domain guarantees</strong>: it asks for a key only if every answer the domain gives has it.
+<code>tests/unit/app/test_api_contract.py</code> fails for a JSON route that does not answer with <code>exclude_unset</code>, for a schema that is not an <code>Answer</code>,
+and for a route of the app that its tests do not reach.</p>
+<p><strong>Exact answers</strong> (#189), as in wildintel-uploader (#251): the schemas of the modules whose answers the app builds itself are made of <code>shared.answers.ExactAnswer</code>, which refuses a key it does not say (<code>extra="forbid"</code>), so a route that answers one key more is a 500 and a test fails; a key a route always answers is required and one it sometimes does has <code>= None</code>. They are the modules named in <code>EXACT_MODULES</code> of <code>test_api_contract.py</code>, which holds each of them to it and lists the rest. A module joins when it is looked at and <strong>its data is built by the app</strong>: what is read from a file written by another version, a CSV or another service can hold more than the schema says, and there a new key must not turn an answer into a 500 (that is what happened in wildintel-zooniverse #175), so it stays an <code>Answer</code>. The exact ones now: <code>camtrapdp</code>, <code>files</code>, <code>media</code>, <code>multiclassifier</code>, <code>results</code>, <code>trapper</code>, <code>updates</code> and <code>workflow</code>, and the answers of the routes that belong to no module (<code>entrypoints</code>: health and the log) (#189, #191, #193, #195). The ones left as an <code>Answer</code> on purpose are <code>sessions</code>, <code>backup</code>, <code>preferences</code> and the saved progress of <code>review</code>: they read what another version wrote. A route of an exact module has to be reached by a test that reads what it answers, or its <code>forbid</code> is never checked: that is why the CSV and Trapper routes got theirs in #193.</p>
+<p><strong>What a route receives</strong> is Pydantic's own (#173): a model of a request ignores a key it does not know and reads a value as its field says (<code>"3"</code> is a 3),
+so that a client that sends one more key does not break, and the frontend sends what its types say. The exception is a body that <strong>changes only what it
+sends</strong> — a partial update, which reads <code>model_dump(exclude_unset=True)</code> —: there an unknown key is refused, <code>model_config = ConfigDict(extra="forbid")</code>, as a typo
+would answer "saved" and save nothing, and the strict types (<code>StrictBool</code>, <code>StrictInt</code>…) go where the value must not be converted. The model says why in its
+docstring, as <code>PreferencesRequest</code> does. Making a model strict can break a client, so each one is a change of its own.</p>
+<p>A schema says that its fields with a default are <strong>always</strong> in the answer with
+<code>model_config = ConfigDict(json_schema_serialization_defaults_required=True)</code> (as <code>DeploymentOfSession</code> does in wildintel-uploader): the OpenAPI,
+and the types made from it, then take them as required. It goes only on a schema whose route answers every one of them; a key a route may
+leave out has <code>= None</code> and no option. No schema of this app uses it.</p>
+<p>After changing a route
+or a schema, write the OpenAPI document again and regenerate the frontend's types (tests and CI fail otherwise):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>frontend<span class="w"> </span>types<span class="w">      </span><span class="c1"># frontend/openapi.json and frontend/src/api.generated.ts</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="c1"># the same, by hand</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>src<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>camtrap_verify.web.openapi<span class="o">)</span><span class="w">   </span><span class="c1"># frontend/openapi.json</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>frontend<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>api:types<span class="o">)</span><span class="w">                                </span><span class="c1"># frontend/src/api.generated.ts</span>
+</code></pre></div>
+<p><code>frontend/src/api.contract.ts</code> (#181), as in wildintel-uploader, says for each answer that <code>frontend/src/types.ts</code> types by hand that what the backend answers (<code>api.generated.ts</code>) can be used as that type: <code>npm run build</code> — and CI — stop compiling when a route changes what it answers, and the hand-written type or the route is the one to fix. Two things make the types differ on purpose. What the domain enumerates is a <code>Literal</code> in the schema (<code>phase</code>, <code>status</code>, <code>mode</code>, the decisions, the state of a job), so the OpenAPI says it as an <code>enum</code> and the union of <code>types.ts</code> is checked against it; a key that has no <code>Literal</code> is a <code>str</code>, and the frontend does not narrow it. An id or a date that a CSV gives is a <code>Scalar</code> for the backend (a site <code>7</code> comes back as the number <code>7</code>), and the page reads ids as text: <code>types.ts</code> has the type of what the backend sends (<code>FrameAnswer</code>, <code>DetectionEventAnswer</code>, …) and the type the page reads (<code>Frame</code>, <code>DetectionEvent</code>, …), and <code>api.ts</code> turns one into the other with <code>text()</code>, so a new route that answers an id does the same. The contract compares the first with the OpenAPI. A free record (<code>Document</code>) cannot be checked: its key is left out of the line, with the reason.</p>
+<h3 id="the-errors">The errors</h3>
+<p>Every error of the API is a problem detail (RFC 9457, <code>application/problem+json</code>), as in wildintel-uploader and wildintel-zooniverse. It is
+all in <code>entrypoints/api/problems.py</code>, installed by <code>web/main.py</code> (<code>problems.install(app)</code>, and <code>responses=problems.RESPONSES</code> so that the
+OpenAPI says every route can answer one). The people who read the answers are in <code>docs/errors.md</code>: one entry per kind.</p>
+<ul>
+<li>A use case refuses with <code>AppError(status, detail)</code>. If a page has to tell the error from the others, or a person will look it up, it is a
+  subclass of its own (<code>NoSession</code>, <code>BackupRefused</code>, <code>TrapperCertificate</code>, in <code>shared/errors.py</code>) and <code>KINDS</code> gives that class its <code>Kind</code>
+  (the nearest class of the error that is in it): its <code>slug</code>, which is the end of the <code>type</code> (<code>…/errors/#no-session</code>), and its <code>title</code>. An
+  error of no class of its own is <code>about:blank</code>, titled as its status. As in wildintel-zooniverse and wildintel-uploader.</li>
+<li>FastAPI's own errors (a request that does not match its schema: each wrong field in <code>errors</code>, <code>detail</code> a sentence), the ones of
+  <code>HTTPException</code> and what fails unforeseen (a 500 that says nothing of the error; the traceback goes to the log) are problems too, and so
+  are the 400, the 401 and the 403 of <code>web/access.py</code>.</li>
+<li>A new kind needs: its class in <code>shared/errors.py</code>, its entry in <code>KINDS</code>, its entry in <code>docs/errors.md</code> (a test checks that the two agree).</li>
+</ul>
+<hr />
+<h2 id="10-frontend-architecture">10. Frontend Architecture</h2>
+<p>The frontend is a <strong>React 19 SPA</strong> built with Vite, TypeScript and TailwindCSS.</p>
+<h3 id="routing">Routing</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>/              → the welcome page, or what comes after it when the user turned it off (the preference `show_welcome`)
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>/welcome       → WelcomePage (logo, key points, continue / open / import / new session, recent sessions)
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>/setup         → SetupPage   (4-step wizard)
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>/species       → IndexPage   (species grid)
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>/gallery/:sp   → GalleryPage (image review for species :sp)
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>/results       → ResultsPage
+</code></pre></div>
+<h3 id="the-shell">The shell</h3>
+<p>The header (<code>Navbar.tsx</code>), the footer (<code>Footer.tsx</code>), the title of a page (<code>PageBar.tsx</code>: <code>PageTitle</code>, <code>PAGE_CLASS</code>) and the path shown in the header (<code>Trail.tsx</code>: a page says where it is with <code>usePageTrail</code>) follow the other WildINTEL apps (wildintel-uploader, wildintel-zooniverse). The settings page (<code>SettingsPage.tsx</code>, sections General, Sources, Defaults, Config and Backup, in the style of the other apps') keeps what the <code>preferences</code> module keeps: <code>preferences.json</code> in the app's folder (<code>/api/preferences</code>; the welcome page, the log level, the folder of new sessions, the data folder of the local pickers, and the Trapper URL, user and certificate option — never the password). The parameters a new session starts from (the Defaults section) are preferences too, named as in a session's config (<code>gap_seconds</code>, <code>min_score</code>…) and checked against limits in <code>preferences/application/use_cases.py</code> (<code>RANGES</code>, <code>CHOICES</code>); the setup applies them (<code>utils/startingValues.ts</code>) only when there is no session to start from. A config is one of the files of the <code>preferences</code> module — <code>preferences.json</code> is the default, the others <code>configs/&lt;id&gt;.json</code>, the one in use named in <code>active_config.txt</code> — and <code>/api/preferences/configs</code> lists, creates, activates and downloads them (Config section, Expert mode only). The backup is the <code>backup</code> module (<code>/api/backup</code>: <code>GET</code> downloads, <code>POST /read</code> and <code>POST /restore</code> take the path of the file, as the session import does). It uses <code>preferences</code> and <code>sessions</code> through their domains only (<code>MAY_USE</code>): <code>preferences</code> says what travels (<code>portable</code>: what the user saved that is not a folder, never the defaults) and how it stands against what is here (<code>compare</code>, <code>restore</code>), <code>sessions</code> zips the review state of the recent list (<code>export_recent</code>) and puts a session back by the name of its folder (<code>restore_session</code>; <code>check_zip</code> before anything is written). A backup is a <code>.zip</code> of <code>manifest.json</code> (<code>format</code>, <code>version</code>: a newer one is refused), <code>settings.json</code> (required) and <code>sessions/&lt;folder&gt;.zip</code>, read once whole into memory (<code>infrastructure/zip_archive.py</code>; the limits are in <code>domain/records.py</code> and <code>make</code> applies the same ones, and leaves out a session that <code>check_zip</code> refuses (or that <code>export_recent</code> could not read), so a backup that is made is one that restores; what it leaves out and why (<code>unreadable</code>, <code>too_large</code>, <code>too_many</code>, <code>not_restorable</code>) is in the manifest (<code>left_out</code>) and in <code>plan</code>, which the panel asks for when the sessions are ticked, so that a session is never missing without the user having been told: the file at most 256 MiB, a session zip 64 MiB, 200 sessions, names unique also in other letters, a damaged member, whichever way it is packed (<code>BROKEN</code>: deflate, bzip2 and lzma each fail with another exception), and a file name that is not UTF-8 are an <code>AppError</code> 400 and never a 500), so that what <code>restore</code> checks is what it writes, whatever happens to the file meanwhile; <code>read</code> also gives each setting with its value, because a backup can name a Trapper server or turn the certificate check off, and a folder name must pass <code>is_folder_name</code> (nothing that leaves the output folder, nothing Windows cannot create). <code>restore</code> checks every session first, so a backup with one that is not valid changes nothing; after that a session that cannot be written is reported and the others still come back. The route puts a restored <code>log_level</code> to work (<code>logging_setup.apply_level</code>). A restored session is written apart and moved in (<code>transfer.restore_zip</code>; a session zip may hold at most 256 MiB opened, 5000 files, a config of 2 MiB, no file twice, and <code>check_zip</code> reads every file once, requires a config that the recent list can show (<code>_listable</code>: plain values and a list of species, or one bad config would make <code>/api/session/recent</code> fail for every session), has no file twice in other letters either and no more than <code>MAX_ENTRIES</code> entries, and opens the manifest as the app does (<code>MANIFEST_OPTIONS</code>), so a damaged one, or one the app could not open, is found before anything is written; <code>read</code> says it as <code>invalid</code>); with <code>replace</code> only its review state is swapped (<code>_swap_state</code>: name by name, undone if one fails, and if even the undo fails what is left of the old state stays in a <code>.replaced-*</code> folder whose place the error says), the rest of the folder stays, where its data and photos are on this computer (<code>LOCAL_KEYS</code>) stays, the outputs are marked stale, and a session of another <code>dataset_fingerprint</code> (also when only one side has one: the fingerprint is in <code>LOCAL_KEYS</code>, a replace never changes the dataset of a session), a folder that is not a session (<code>folder_state</code>: no config, a link) and the session that is open (compared by resolved path) are never replaced. <code>remember_restored</code> adds what came back to the recent list after the ones there, dropping the oldest of those when it is full. The page keeps the restore blocked while it has unsaved changes. The activity log is <code>shared/infrastructure/logging_setup.py</code>: console and a rotating file (<code>logs/camtrap-verify.log</code>, 5 MB × 5) at the saved level, which changes on the fly; <code>CAMTRAP_LOG_LEVEL</code> wins over it; <code>/api/log</code> downloads and clears the file. The packaged launcher (<code>web/app_entry.py</code>) starts the server with <code>log_config=None</code> so that uvicorn's loggers reach that file too; <code>manage.py</code> runs uvicorn with its own logging, so in development the file holds the application's lines but not uvicorn's. <code>entrypoints/wiring/preferences.py</code> gives the sessions and the Trapper imports the folder the user chose. Every text is in the four languages (<code>frontend/src/locales/</code>); <code>tools/anonymize_repo.py</code> replaces the project's links and name in the header and the footer.</p>
+<h3 id="key-dependencies">Key dependencies</h3>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>react-router-dom</code></td>
+<td>Client-side routing</td>
+</tr>
+<tr>
+<td><code>i18next</code> / <code>react-i18next</code></td>
+<td>Internationalisation (en / es)</td>
+</tr>
+<tr>
+<td><code>yet-another-react-lightbox</code></td>
+<td>Fullscreen image lightbox</td>
+</tr>
+<tr>
+<td><code>tailwindcss</code></td>
+<td>Utility-first CSS</td>
+</tr>
+</tbody>
+</table>
+<h3 id="adding-a-translation">Adding a translation</h3>
+<p>Edit both <code>frontend/src/locales/en.json</code> and <code>frontend/src/locales/es.json</code>. Use <code>t('key')</code> in components and <code>useTranslation()</code> hook.</p>
+<h3 id="api-client">API client</h3>
+<p>All HTTP calls go through <code>frontend/src/api.ts</code>. A failed answer is an <code>ApiError</code>: its <code>message</code> is the <code>detail</code> of the problem the API answered
+(what the page shows), <code>problem</code> is the problem and <code>kind</code> the end of its <code>type</code> (<code>'trapper-certificate'</code>), which is what a page reads to tell one
+error from another. The base URL is <code>/api</code> in production (same origin) and <code>http://localhost:8765/api</code> in development (configured in <code>vite.config.ts</code> via proxy).</p>
+<hr />
+<h2 id="11-anonymized-snapshot-for-double-blind-review">11. Anonymized Snapshot for Double-Blind Review</h2>
+<p><code>tools/anonymize_repo.py</code> (repo root) exports a clean copy of the codebase for double-blind submission: no git history, no author metadata, and author names/emails, this repo's own GitHub URLs, project branding, and funding/grant identifiers stripped out via a literal find/replace map. Genuinely external dependencies (fastapi, pandas, ...) are left alone. <code>wildintel-trapper-sdk</code> is not treated as external -- it's another WildINTEL repo, so its real git URL would out the org just as much as anything else here -- see "Vendoring sibling dependencies" below.</p>
+<h3 id="generating-it">Generating it</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>python<span class="w"> </span>tools/anonymize_repo.py<span class="w"> </span>--ref<span class="w"> </span>development<span class="w"> </span>--output<span class="w"> </span>../anon-snapshot<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span>--vendor<span class="w"> </span>wildintel-trapper-sdk<span class="o">=</span>../wildintel-trapper-sdk#v0.1.0<span class="w"> </span>--zip
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--source</code></td>
+<td>Local repo path or git URL to export from (default: current repo)</td>
+</tr>
+<tr>
+<td><code>--ref</code></td>
+<td>Branch/tag/commit to export (default: <code>HEAD</code>)</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td>Destination directory (required)</td>
+</tr>
+<tr>
+<td><code>--vendor NAME=SOURCE[#REF]</code></td>
+<td>Vendor a dependency locally instead of leaving its real git URL in the snapshot (repeatable). See below.</td>
+</tr>
+<tr>
+<td><code>--zip</code></td>
+<td>Also produce <code>&lt;output&gt;.zip</code></td>
+</tr>
+<tr>
+<td><code>--force</code></td>
+<td>Overwrite <code>--output</code> if it already exists</td>
+</tr>
+<tr>
+<td><code>--pdf</code></td>
+<td>Also render the anonymized docs into a single PDF manual. See "Building the PDF manual" below.</td>
+</tr>
+<tr>
+<td><code>--packages-repo OWNER/NAME</code></td>
+<td>Push the snapshot to a private scratch GitHub repo, tag it, and wait for its Release workflow to build installable packages, then download them. See "Building installable packages" below.</td>
+</tr>
+<tr>
+<td><code>--packages-create</code></td>
+<td>Create <code>--packages-repo</code> (private) first if it doesn't already exist</td>
+</tr>
+<tr>
+<td><code>--packages-tag TAG</code></td>
+<td>Tag to push/release under in <code>--packages-repo</code> (default: <code>--ref</code>, if it looks like <code>vX.Y.Z</code>)</td>
+</tr>
+<tr>
+<td><code>--bundle</code></td>
+<td>Assemble the snapshot, PDF, and packages into a single directory at <code>--output</code>, with an auto-generated <code>README.md</code>. See "Assembling a full review bundle" below.</td>
+</tr>
+</tbody>
+</table>
+<p>Under the hood: <code>git archive</code> extracts the chosen ref with no <code>.git/</code> at all (history and commit authorship are gone by construction, not by scrubbing), then the redaction map in <code>tools/anonymize_repo.config.json</code> is applied to every text file, a couple of brand-carrying asset files are renamed, and <code>backend/mkdocs.yml</code> is built into <code>site/</code> so the in-app Help button — repointed at the local <code>/docs/</code> mount instead of the public docs site — still resolves to something.</p>
+<h3 id="vendoring-sibling-dependencies">Vendoring sibling dependencies</h3>
+<p><code>wildintel-trapper-sdk</code> is depended on via a real git URL in <code>pyproject.toml</code>'s <code>[tool.uv.sources]</code> -- since it's another WildINTEL repo, not a package like <code>fastapi</code>, that URL is as identifying as anything else, but it can't just be text-substituted like a doc mention: the dependency has to actually resolve for <code>uv sync</code>/<code>uv run</code> to work. <code>--vendor wildintel-trapper-sdk=&lt;path-or-url&gt;[#ref]</code> exports and anonymizes a real copy of it too, under <code>vendor/anon-trapper-sdk/</code> (its own redaction map is <code>tools/anonymize_trapper_sdk.config.json</code> -- author identity, brand, and funding sections are duplicated from the main config on purpose, since they're the same facts about the same org; keep them in sync if either changes), rewrites <code>[tool.uv.sources]</code> to point at that local path, and regenerates <code>uv.lock</code> against it. If <code>--vendor wildintel-trapper-sdk=...</code> is omitted, the run prints a warning and the real git URL stays in the snapshot -- don't submit that copy.</p>
+<h3 id="reviewing-before-you-submit">Reviewing before you submit</h3>
+<p>The run prints a summary and writes <code>&lt;output&gt;.report.txt</code> listing every line that still matches a "might still be identifying" pattern (emails, leftover <code>wildintel</code> mentions, absolute home paths, grant-ID shapes). This is a first pass, not a guarantee — always:</p>
+<ol>
+<li>Read the report; most hits are expected noise (third-party JS library copyrights bundled by mkdocs-material, <code>example.com</code> placeholder emails already substituted in).</li>
+<li>Check <code>img/*.png</code>/<code>*.webp</code> screenshots by eye — the script only rewrites text, never image pixels, so a browser tab title, OS username in a file dialog, or window titlebar baked into a screenshot survives untouched.</li>
+<li>If you edit <code>tools/anonymize_repo.config.json</code> or <code>tools/anonymize_trapper_sdk.config.json</code> to add redaction rules, avoid bracket/brace-wrapped replacement values (<code>[LIKE THIS]</code>) — they can parse as YAML flow sequences if the value ever lands as a bare scalar (e.g. <code>name: [PROJECT] website</code> breaks <code>mkdocs.yml</code>). Test fixtures are a common place to find real names/emails that comments and prose-focused searches miss -- see the <code>pedro.garcia@dci.uhu.es</code>-style entries already in <code>anonymize_trapper_sdk.config.json</code> for the kind of thing to look for.</li>
+</ol>
+<h3 id="running-the-anonymized-copy">Running the anonymized copy</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>unzip<span class="w"> </span>anon-snapshot.zip<span class="w"> </span>-d<span class="w"> </span>anon-test<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>anon-test
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>./setup.sh<span class="w">          </span><span class="c1"># Windows: .\setup.ps1</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>dev
+</code></pre></div>
+<p>Confirm the Help button opens the local (anonymized) manual rather than a dead link, and that no page title, footer, or copyright string still shows the real project name.</p>
+<p>If <code>uv run cli</code> prints the wrong help text (e.g. some other package's CLI instead of this one) after re-running the script against the same <code>--output</code> path, that's <code>uv</code>'s own build cache reusing a stale wheel for that local path -- <code>uv sync --reinstall-package &lt;name&gt;</code> (the anonymized <code>name</code> from <code>pyproject.toml</code>) forces a rebuild. A reviewer unzipping to a fresh path of their own shouldn't hit this.</p>
+<h3 id="submitting-it">Submitting it</h3>
+<ul>
+<li>If the venue accepts a <strong>file upload</strong> (OpenReview, CMT, etc.), submit <code>&lt;output&gt;.zip</code> directly as supplementary material — nothing is exposed publicly.</li>
+<li>If the venue requires an <strong>anonymous code link</strong> (e.g. <code>anonymous.4open.science</code>), that expects a git remote, not a zip — push the exported snapshot to a <strong>brand-new account/repo with no connection to your real GitHub identity</strong>. Never push it to the same account or org that hosts this repo; that alone would deanonymize it.</li>
+</ul>
+<h3 id="building-the-pdf-manual">Building the PDF manual</h3>
+<p><code>--pdf</code> runs the same <code>ENABLE_PDF_EXPORT=1 mkdocs build</code> pipeline as <code>manage.py docs pdf</code> for a real release, just pointed at the already-anonymized <code>mkdocs.yml</code>/<code>docs/</code> in the snapshot (<code>uv sync</code> first, to install the <code>dev</code> group's <code>mkdocs-with-pdf</code>/WeasyPrint). The resulting PDF ends up at <code>&lt;output&gt;.manual.pdf</code> (or <code>manual.pdf</code> inside the bundle with <code>--bundle</code>); the transient <code>site/</code> build directory it's rendered into is deleted afterwards rather than shipped as part of the source snapshot. A build failure only prints a warning — it never aborts the rest of the run.</p>
+<h3 id="building-installable-packages">Building installable packages</h3>
+<p><code>--packages-repo OWNER/NAME</code> pushes the finished snapshot (which already carries this repo's own <code>.github/workflows/release.yml</code>, redacted like everything else) to that repo's <code>development</code> branch, tags it (<code>--packages-tag</code>, or <code>--ref</code> if that looks like <code>vX.Y.Z</code>), and waits for the Release workflow — the exact same one this repo ships with — to build <code>.deb</code>/<code>.rpm</code>/<code>.AppImage</code>/<code>.exe</code>×2/<code>.dmg</code> and publish them as release assets, then downloads them.</p>
+<p><strong>This is not the anonymous code link you submit to a venue.</strong> <code>OWNER/NAME</code> must be a <strong>private</strong>, throwaway scratch repo under an account you control — it exists purely as free GitHub Actions compute to produce binaries, and is never made public or referenced anywhere in the submission. <code>--packages-create</code> creates it (always <code>--private</code>) if it doesn't exist yet; reuse the same repo across versions rather than creating a new one each time.</p>
+<p>If a dependency was vendored (<code>--vendor</code>), <code>Dockerfile.build</code>'s Linux package build needs <code>vendor/</code> copied into its Docker build context — the real repo never has a <code>vendor/</code> directory, so that <code>COPY</code> line only ever gets added to the exported snapshot, never to the real <code>Dockerfile.build</code> (which would then fail to build normally).</p>
+<h3 id="assembling-a-full-review-bundle">Assembling a full review bundle</h3>
+<p><code>--bundle</code> changes what <code>--output</code> means: instead of <em>being</em> the snapshot, it becomes a directory containing everything this run produced --</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>&lt;output&gt;/
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>├── snapshot/               # the anonymized source tree
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>├── snapshot.zip
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>├── snapshot.report.txt
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>├── manual.pdf              # only if --pdf
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>├── packages/                # only if --packages-repo
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>│   ├── camtrap-verify_&lt;version&gt;_amd64.deb
+<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>│   ├── camtrap-verify-&lt;version&gt;-1.x86_64.rpm
+<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>│   ├── camtrap-verify-&lt;version&gt;-linux-x86_64.AppImage
+<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>│   ├── camtrap-verify-&lt;version&gt;-windows-x64.exe
+<a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>│   ├── camtrap-verify-installer-&lt;version&gt;-windows-x64.exe
+<a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>│   └── camtrap-verify-&lt;version&gt;-macos-arm64.dmg
+<a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a>└── README.md                # auto-generated, describes the above
+</code></pre></div>
+<p>Full example, producing everything needed for a v0.4.2 double-blind review bundle in one command:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>python<span class="w"> </span>tools/anonymize_repo.py<span class="w"> </span>--ref<span class="w"> </span>v0.4.2<span class="w"> </span>--output<span class="w"> </span>../anon-bundle-v0.4.2<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span>--vendor<span class="w"> </span>wildintel-trapper-sdk<span class="o">=</span>../wildintel-trapper-sdk#v0.1.0<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="w">  </span>--pdf<span class="w"> </span>--packages-repo<span class="w"> </span>yourname/anon-ci-build-tmp<span class="w"> </span>--bundle<span class="w"> </span>--zip
+</code></pre></div>
+<hr />
+<h2 id="12-contributing">12. Contributing</h2>
+<ol>
+<li>Fork the repository and create a feature branch.</li>
+<li>Install dependencies: <code>uv sync --group dev &amp;&amp; cd frontend &amp;&amp; npm install</code>.</li>
+<li>Run <code>uv run cli dev</code> and verify your changes work end-to-end.</li>
+<li>Run the backend tests: <code>uv run cli backend test</code>.</li>
+<li>Run the frontend linter: <code>uv run cli frontend lint</code>.</li>
+<li>Open a pull request against <code>development</code> (releases are merged from <code>development</code> into <code>main</code>).</li>
+</ol>
+<p>See also <a href="https://github.com/wildintelproject/camtrap-verify/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>, the
+<a href="https://github.com/wildintelproject/camtrap-verify/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a> and
+<a href="../maintenance/">Maintenance and support</a>.</p>
+<h3 id="commit-style">Commit style</h3>
+<p>Follow <a href="https://www.conventionalcommits.org/">Conventional Commits</a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>feat: add brightness control to lightbox
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>fix: correct auto-advance index after decision
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>docs: update configuration table
+</code></pre></div>
+<hr />
+<h2 id="13-releasing-a-new-version">13. Releasing a New Version</h2>
+<p>CHANGELOG promotion is automated (<code>.github/scripts/promote_changelog.py</code>, run by
+<code>release.yml</code> on a tag push) — there is no manual editing step before tagging.</p>
+<h3 id="1-check-development-is-release-ready">1. Check <code>development</code> is release-ready</h3>
+<ul>
+<li>CI is green on the latest <code>development</code> commit (run it by hand: <code>gh workflow run ci.yml --ref development</code>).</li>
+<li><code>CHANGELOG.md</code>'s <strong>Upcoming release</strong> section on <code>development</code> accurately lists
+  everything you want to ship — this is the exact content that gets promoted, so
+  fix it up on <code>development</code> now if it's missing anything or needs wording changes.</li>
+</ul>
+<h3 id="2-merge-to-main">2. Merge to <code>main</code></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>main
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>git<span class="w"> </span>pull<span class="w"> </span>--ff-only
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>git<span class="w"> </span>merge<span class="w"> </span>development
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>main
+</code></pre></div>
+<h3 id="3-tag-and-push">3. Tag and push</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>git<span class="w"> </span>tag<span class="w"> </span>vX.Y.Z
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>vX.Y.Z
+</code></pre></div>
+<p>Tag the commit you have just pushed to <code>main</code>. Pushing a <code>v*</code> tag triggers the <code>release.yml</code> workflow
+automatically, which stops before building if the tagged commit is not on <code>main</code>. It will:</p>
+<ul>
+<li>Build the Linux packages (<code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code>) via Docker.</li>
+<li>Build the Windows packages (portable <code>.exe</code> + Inno Setup installer) via PyInstaller.</li>
+<li>Build the macOS package (<code>.dmg</code>, Apple Silicon arm64).</li>
+<li>Promote <code>CHANGELOG.md</code>'s <strong>Upcoming release</strong> section (read from <code>development</code>,
+  not from the tag) into a new dated, versioned section, restoring <strong>Upcoming
+  release</strong> empty, and commit that straight back to <code>development</code>.</li>
+<li>Fast-forward <code>main</code> to that commit. If <code>development</code> has received other commits
+  since the tag, <code>main</code> is left as it is and the run shows a warning.</li>
+<li>Publish a GitHub Release with all artefacts attached and the promoted section as
+  the release notes.</li>
+</ul>
+<h3 id="4-verify">4. Verify</h3>
+<ul>
+<li>The <code>release</code> job (and the three build jobs it depends on) finished successfully.</li>
+<li>The GitHub Release has all five artefacts attached (<code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code>,
+  <code>.exe</code>, <code>.dmg</code>).</li>
+<li><code>development</code> received the automated <code>docs: promote Upcoming release to vX.Y.Z…</code>
+  commit updating <code>CHANGELOG.md</code>.</li>
+</ul>
+<h3 id="5-archive-the-release-on-zenodo-recommended">5. Archive the release on Zenodo <em>(recommended)</em></h3>
+<p>To get a DOI per release, enable the GitHub–Zenodo integration once for the repository (Zenodo → GitHub → toggle
+the repository on). Every GitHub Release is then archived automatically with its own DOI; add the DOI to the release
+notes and cite it together with the version.</p>
+<h3 id="6-update-the-github-release-notes-for-past-releases-first-time-only">6. Update the GitHub Release notes for past releases <em>(first time only)</em></h3>
+<p>If you need to backfill release notes for releases published before the
+<code>CHANGELOG.md</code> automation was set up, edit each release manually on GitHub and
+paste the corresponding section from <code>CHANGELOG.md</code>.</p>
+<hr />
+<h2 id="14-simulating-a-random-subsample">14. Simulating a Random Subsample</h2>
+<p><code>uv run cli simulate-random</code> tests, on a finished session, the claim that reviewing the same number of photos <strong>at random</strong> would leave most cells with a detection unresolved. It does not need the app to be running.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>uv<span class="w"> </span>run<span class="w"> </span>cli<span class="w"> </span>simulate-random<span class="w"> </span>&lt;session-folder&gt;<span class="w"> </span><span class="o">[</span>--draws<span class="w"> </span><span class="m">1000</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--seed<span class="w"> </span><span class="m">42</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--output<span class="w"> </span>results.csv<span class="o">]</span>
+</code></pre></div>
+<p><code>&lt;session-folder&gt;</code> is the session directory (the one with <code>config.json</code>, <code>candidate_manifest.csv</code> and <code>decisions/</code>). The command prints a table and writes <code>random_subsample_simulation.csv</code> into the session folder (or to <code>--output</code>). The same <code>--seed</code> always gives the same result: each species has its own random stream derived from the seed and the species name, so a species' result does not depend on which others are in the session.</p>
+<p><strong>What is simulated</strong></p>
+<ul>
+<li><strong>Photos reviewed</strong> per species is the number of detection events inspected (inspecting an event means viewing its top-scoring photo). Each draw picks that many <em>candidate photos</em> of the species at random, without replacement.</li>
+<li><strong>Truth</strong> is what was confirmed in the session. A draw <em>finds</em> a cell with a detection when it contains at least one photo of the confirmed detection event of that cell. Other true events in the same cell are unknown (the workflow stops at the first confirmation), so the figure is, if anything, a lower bound for random sampling.</li>
+<li>Cells with no detection cannot be found by chance, so only detection cells are compared. The targeted workflow finds 100 % of them by construction.</li>
+</ul>
+<p><strong>Output columns:</strong> <code>species</code>, <code>candidate_photos</code>, <code>photos_reviewed</code>, <code>cells_with_detection</code>, <code>targeted_found</code>, <code>targeted_found_pct</code>, <code>random_found_mean</code>, <code>random_found_min</code>, <code>random_found_max</code>, <code>random_found_pct_mean</code>, <code>random_found_pct_min</code>, <code>random_found_pct_max</code>, <code>draws</code>, <code>seed</code>, with a final <code>TOTAL</code> row (the per-draw total is summed over species before taking the minimum and maximum). The result depends on how much was reviewed: the smaller the fraction of candidate photos inspected, the fewer detection cells a random sample finds.</p>
+<p>The logic is in <code>src/camtrap_verify/modules/results/domain/random_subsample.py</code> and is unit-tested with small fixtures (<code>tests/unit/results/test_random_subsample.py</code>). An example that builds a small session from <code>examples/camtrap_dp</code> (with an automatic stand-in reviewer, since there is no real one) and runs the simulation is in <code>examples/simulate_random_example.py</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 <a href="https://wildintel.eu/">WildINTEL</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/wildintelproject" target="_blank" rel="noopener" title="WildINTEL on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://wildintel.eu/" target="_blank" rel="noopener" title="WildINTEL website" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
