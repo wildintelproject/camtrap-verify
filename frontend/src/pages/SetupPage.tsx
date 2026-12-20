@@ -105,6 +105,7 @@ export default function SetupPage({ onSetup }: Props) {
   const [availableSpecies, setAvailableSpecies] = useState<string[]>([])
   const [selectedSpecies, setSelectedSpecies] = useState<Set<string>>(new Set())
   const [dataRange, setDataRange] = useState<{ min: string; max: string } | null>(null)
+  const inspected = useRef('')    // the dataset the species, their names and the period on show come from
   const [sourceType, setSourceType] = useState<'local' | 'trapper' | null>(null)
   const [trapperForm, setTrapperForm] = useState(TRAPPER_START)
   const trapperAttempt = useRef(0)
@@ -185,24 +186,35 @@ export default function SetupPage({ onSetup }: Props) {
     setForm((f) => ({ ...f, [key]: value }))
   }
 
+  // Read a dataset and show what it says. Nothing of a dataset read before is left, also when this one cannot be read.
+  // Returns the period of its data.
+  async function inspect(path: string): Promise<{ min: string; max: string } | null> {
+    setInspecting(true)
+    let info: Awaited<ReturnType<typeof api.inspectDir>> | null = null
+    try {
+      info = await api.inspectDir(path)
+    } catch { /* the user can go on by hand */ }
+    finally { setInspecting(false) }
+    const replaces = inspected.current !== '' && inspected.current !== path
+    inspected.current = info ? path : ''
+    setAvailableSpecies(info?.species ?? [])
+    setSelectedSpecies(new Set(info?.species))
+    setDatapackageErrors(info?.datapackage_errors ?? null)
+    setCommonNames(info?.vernacular_names ?? {})
+    const range = info?.study_start && info.study_end ? { min: info.study_start, max: info.study_end } : null
+    setDataRange(range)
+    if (range || replaces) {
+      set('study_start', range?.min ?? '')
+      set('study_end', range?.max ?? '')
+    }
+    return range
+  }
+
   async function handleDirSelected(path: string) {
     if (picker === 'camtrap_dir') {
       set('camtrap_dir', path)
       setPicker(null)
-      setInspecting(true)
-      try {
-        const info = await api.inspectDir(path)
-        setAvailableSpecies(info.species)
-        setSelectedSpecies(new Set(info.species))
-        setDatapackageErrors(info.datapackage_errors)
-        setCommonNames(info.vernacular_names ?? {})
-        if (info.study_start && info.study_end) {
-          set('study_start', info.study_start)
-          set('study_end', info.study_end)
-          setDataRange({ min: info.study_start, max: info.study_end })
-        }
-      } catch { /* usuario puede continuar manualmente */ }
-      finally { setInspecting(false) }
+      await inspect(path)
     } else if (picker === 'img_base_dir') {
       set('image_base_dir', path)
       setPicker(null)
@@ -224,22 +236,7 @@ export default function SetupPage({ onSetup }: Props) {
   // from there exactly like a CamtrapDP directory picked directly.
   async function afterConversion(camtrap_dir: string) {
     set('camtrap_dir', camtrap_dir)
-    setInspecting(true)
-    try {
-      const info = await api.inspectDir(camtrap_dir)
-      if (info.species.length) {
-        setAvailableSpecies(info.species)
-        setSelectedSpecies(new Set(info.species))
-      }
-      setDatapackageErrors(info.datapackage_errors)
-      setCommonNames(info.vernacular_names ?? {})
-      if (info.study_start && info.study_end) {
-        set('study_start', info.study_start)
-        set('study_end', info.study_end)
-        setDataRange({ min: info.study_start, max: info.study_end })
-      }
-    } catch { /* continúa manualmente */ }
-    finally { setInspecting(false) }
+    await inspect(camtrap_dir)
     setStepError(null)
     setLocalFormat('camtrapdp')
   }
@@ -304,24 +301,8 @@ export default function SetupPage({ onSetup }: Props) {
 
   async function goNext() {
     let currentDataRange = dataRange
-    if (step === 0 && !dataRange && form.camtrap_dir.trim()) {
-      setInspecting(true)
-      try {
-        const info = await api.inspectDir(form.camtrap_dir)
-        if (info.species.length) {
-          setAvailableSpecies(info.species)
-          setSelectedSpecies(new Set(info.species))
-        }
-        setDatapackageErrors(info.datapackage_errors)
-        setCommonNames(info.vernacular_names ?? {})
-        if (info.study_start && info.study_end) {
-          set('study_start', info.study_start)
-          set('study_end', info.study_end)
-          currentDataRange = { min: info.study_start, max: info.study_end }
-          setDataRange(currentDataRange)
-        }
-      } catch { /* usuario puede continuar manualmente */ }
-      finally { setInspecting(false) }
+    if (step === 0 && form.camtrap_dir.trim() && form.camtrap_dir !== inspected.current) {
+      currentDataRange = await inspect(form.camtrap_dir)
     }
     const err = validate(currentDataRange)
     if (err) { setStepError(err); return }
@@ -424,25 +405,7 @@ export default function SetupPage({ onSetup }: Props) {
           setGenerated({ path: extractedPath, project: String(cpk) })
 
           // Inspect the extracted CamtrapDP to pre-fill species and dates
-          setInspecting(true)
-          try {
-            const info = await api.inspectDir(extractedPath)
-            if (info.species.length) {
-              setAvailableSpecies(info.species)
-              setSelectedSpecies(new Set(info.species))
-            }
-            setDatapackageErrors(info.datapackage_errors)
-            setCommonNames(info.vernacular_names ?? {})
-            if (info.study_start && info.study_end) {
-              set('study_start', info.study_start)
-              set('study_end', info.study_end)
-              setDataRange({ min: info.study_start, max: info.study_end })
-            }
-          } catch {
-            // user can fill species and dates manually
-          } finally {
-            setInspecting(false)
-          }
+          await inspect(extractedPath)
 
           setStepError(null)
           setStep(1)
@@ -536,7 +499,7 @@ export default function SetupPage({ onSetup }: Props) {
         {(step === 0 && sourceType === null) || (step === 0 && sourceType === 'local' && localFormat === null) || (step === 0 && sourceType === 'trapper' && !packageReady) ? (
           <div />
         ) : (
-          <button type="button" className={btnPrimary} onClick={goNext}>
+          <button type="button" className={btnPrimary} onClick={goNext} disabled={inspecting}>
             {t('setup.next')}
           </button>
         )}
@@ -844,6 +807,7 @@ export default function SetupPage({ onSetup }: Props) {
                     placeholder={t('setup.placeholder_data_dir')}
                     value={form.camtrap_dir}
                     onChange={(e) => set('camtrap_dir', e.target.value)}
+                    disabled={inspecting}
                   />
                   <button type="button" className={browseBtn}
                     onClick={() => setPicker('camtrap_dir')} disabled={inspecting}>
