@@ -45,13 +45,15 @@
     "edit_step": "{{title}} bearbeiten"
   },
   "setup": {
+    "review_note_title": "Beim Start wird die Sitzung angelegt",
+    "review_note": "Die Stichprobenparameter gelten fest für diese Sitzung. Name und „Klassifiziert von“ können später geändert werden.",
     "next": "Weiter →",
     "section_source": "Datenquelle",
     "section_format": "Datenformat",
     "review_title": "Prüfen und starten",
     "review_desc": "Das wird jetzt getan. Wenn etwas nicht stimmt, bearbeiten Sie den Schritt mit dem Stift.",
     "review_table": "Was getan wird",
-    "review_question": "Möchten Sie fortfahren?",
+    "review_question": "Möchten Sie fortfahren und mit der Prüfung beginnen?",
     "review_yes": "Ja",
     "review_no": "Nein",
     "review_no_name": "Ohne Namen",

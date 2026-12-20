@@ -45,13 +45,15 @@
     "edit_step": "Edytuj: {{title}}"
   },
   "setup": {
+    "review_note_title": "Rozpoczęcie tworzy sesję",
+    "review_note": "Parametry próbkowania są stałe dla tej sesji. Nazwę i „Sklasyfikowane przez” można zmienić później.",
     "next": "Dalej →",
     "section_source": "Źródło danych",
     "section_format": "Format danych",
     "review_title": "Sprawdź i rozpocznij",
     "review_desc": "Oto, co zostanie zrobione. Jeśli coś się nie zgadza, popraw ten krok ołówkiem.",
     "review_table": "Co zostanie zrobione",
-    "review_question": "Czy chcesz kontynuować?",
+    "review_question": "Czy chcesz kontynuować i rozpocząć weryfikację?",
     "review_yes": "Tak",
     "review_no": "Nie",
     "review_no_name": "Bez nazwy",

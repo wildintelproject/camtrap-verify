@@ -45,13 +45,15 @@
     "edit_step": "Editar {{title}}"
   },
   "setup": {
+    "review_note_title": "Al empezar se crea la sesión",
+    "review_note": "Los parámetros del muestreo quedan fijados para esta sesión. El nombre y «Clasificado por» se pueden cambiar después.",
     "next": "Siguiente →",
     "section_source": "Origen de los datos",
     "section_format": "Formato de los datos",
     "review_title": "Revisar y empezar",
     "review_desc": "Esto es lo que se va a hacer. Si algo no está bien, edita ese paso con su lápiz.",
     "review_table": "Lo que se va a hacer",
-    "review_question": "¿Quieres continuar?",
+    "review_question": "¿Quieres continuar y empezar a verificar?",
     "review_yes": "Sí",
     "review_no": "No",
     "review_no_name": "Sin nombre",

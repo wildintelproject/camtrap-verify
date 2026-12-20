@@ -48,7 +48,6 @@ const labelClass = 'block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-z
 const hintClass  = 'text-xs text-zinc-500 dark:text-zinc-400 mt-1'
 const btnOutline = 'px-4 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-xl py-2.5 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
 const btnPrimary = 'px-6 text-sm bg-blue-600 text-white rounded-xl py-2.5 hover:bg-blue-700 transition-colors'
-const btnSuccess = 'px-6 text-sm bg-emerald-600 text-white rounded-xl py-2.5 hover:bg-emerald-700 transition-colors disabled:opacity-50 flex items-center gap-2'
 const btnOutlineSm = 'px-3 py-1 text-xs border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors'
 const outputBrowseBtn = 'px-5 py-2.5 text-sm font-semibold rounded-xl border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex-shrink-0 flex items-center gap-2'
 const browseBtn = 'px-3 py-2 text-sm border border-l-0 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-r hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50 flex-shrink-0 flex items-center'
@@ -531,15 +530,9 @@ export default function SetupPage({ onSetup }: Props) {
         }
         {(step === 0 && sourceType === null) || (step === 0 && sourceType === 'local' && localFormat === null) || (step === 0 && sourceType === 'local' && localFormat === 'deepfaune') || (step === 0 && sourceType === 'local' && localFormat === 'csv') || (step === 0 && sourceType === 'local' && localFormat === 'multiclassifier') || (step === 0 && sourceType === 'trapper') ? (
           <div />
-        ) : step < REVIEW ? (
+        ) : (
           <button type="button" className={btnPrimary} onClick={goNext}>
             {t('setup.next')}
-          </button>
-        ) : (
-          <button type="button" className={btnSuccess}
-            onClick={handleSubmit} disabled={submitting}>
-            {submitting && <SmallSpinner />}
-            {submitting ? t('setup.submitting') : t('setup.submit')}
           </button>
         )}
       </div>
@@ -1346,18 +1339,37 @@ export default function SetupPage({ onSetup }: Props) {
         canEdit={false} onEdit={() => goTo(REVIEW)}>
         {step === REVIEW && (<>
           {notices}
-          <section aria-label={t('setup.review_table')} className="rounded-xl border border-zinc-300 dark:border-zinc-700 overflow-hidden">
+          <section aria-label={t('setup.review_table')} className="mb-4 rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/30 p-5">
+            <h6 className="mb-1 flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-700 pb-3 text-sm font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-emerald-400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
+              {t('setup.review_table')}
+            </h6>
             <dl className="divide-y divide-zinc-200 dark:divide-zinc-700 text-sm">
               {reviewRows.map(([label, value]) => (
-                <div key={label} className="grid gap-1 px-4 py-2 sm:grid-cols-[16rem_1fr]">
-                  <dt className="font-semibold text-zinc-700 dark:text-zinc-300">{label}</dt>
+                <div key={label} className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4">
+                  <dt className="text-zinc-500 dark:text-zinc-400">{label}</dt>
                   <dd className="break-all text-zinc-900 dark:text-zinc-100">{value}</dd>
                 </div>
               ))}
             </dl>
           </section>
-          <p className="mt-4 text-sm font-semibold text-zinc-800 dark:text-zinc-200">{t('setup.review_question')}</p>
-          {navigation}
+          <div role="note" className="mb-4 flex items-start gap-4 rounded-2xl border border-amber-300 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 px-6 py-5 text-amber-900 dark:text-amber-200">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-6 w-6 shrink-0 fill-none stroke-amber-500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+            <div>
+              <p className="text-lg font-semibold">{t('setup.review_note_title')}</p>
+              <p className="text-base leading-relaxed">{t('setup.review_question')}</p>
+              <p className="text-base leading-relaxed">{t('setup.review_note')}</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" className={`${btnOutline} flex items-center gap-2 !h-14 !px-6 !text-lg`} disabled={submitting} onClick={goBack}>
+              {t('setup.back')}
+            </button>
+            <button type="button" className={`${btnPrimary} flex items-center gap-2 !h-14 !px-6 !text-lg disabled:opacity-50`} disabled={submitting} onClick={handleSubmit}>
+              {submitting && <SmallSpinner />}
+              {submitting ? t('setup.submitting') : t('setup.submit')}
+            </button>
+          </div>
         </>)}
       </WizardStep>
 

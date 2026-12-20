@@ -45,13 +45,15 @@
     "edit_step": "Edit {{title}}"
   },
   "setup": {
+    "review_note_title": "Starting makes the session",
+    "review_note": "The sampling parameters are fixed for this session. Its name and “Classified by” can be changed later.",
     "next": "Next →",
     "section_source": "Data source",
     "section_format": "Data format",
     "review_title": "Review and start",
     "review_desc": "This is what is going to be done. If something is wrong, edit that step with its pencil.",
     "review_table": "What is going to be done",
-    "review_question": "Do you want to continue?",
+    "review_question": "Do you want to continue and start verifying?",
     "review_yes": "Yes",
     "review_no": "No",
     "review_no_name": "Unnamed",
