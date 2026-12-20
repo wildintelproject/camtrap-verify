@@ -126,6 +126,8 @@ export default function MultiClassifierForm({ onConverted, onBack }: Props) {
     try {
       const r = await api.mcLabels({ classifiers: filled })
       setInv(r)
+      const there = new Set(r.labels.map(l => l.label))
+      setSelected(s => new Set([...s].filter(sp => there.has(sp))))    // ticked for other data: not sent
       setDates(d => ({ start: d.start || r.date_min || '', end: d.end || r.date_max || '' }))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))

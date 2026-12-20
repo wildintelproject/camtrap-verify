@@ -65,6 +65,31 @@ describe('MultiClassifierForm', () => {
     expect(body.output_name).toBeNull()
   })
 
+  it('drops the species ticked that the labels read again no longer have', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.mcRun).mockClear()
+    render(<MultiClassifierForm onConverted={vi.fn()} />)
+    await user.type(screen.getAllByLabelText('Name')[0], 'DF')
+    await user.type(screen.getAllByLabelText('CamtrapDP folder')[0], '/data/df')
+    await user.click(screen.getByRole('button', { name: 'Read labels' }))
+    await user.click(await screen.findByLabelText('Dama dama'))
+    await user.click(screen.getByLabelText('Sus scrofa'))
+
+    vi.mocked(api.mcLabels).mockResolvedValueOnce({
+      date_min: '2023-02-01', date_max: '2023-05-31', n_photos: 80, families: [], remote_paths: 0,
+      labels: [{ classifier: 'DF', label: 'Sus scrofa', photos: 80 }],
+    })
+    await user.clear(screen.getAllByLabelText('CamtrapDP folder')[0])
+    await user.type(screen.getAllByLabelText('CamtrapDP folder')[0], '/data/other')
+    await user.click(screen.getByRole('button', { name: 'Read labels' }))
+    expect(await screen.findByLabelText('Sus scrofa')).toBeChecked()
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Combine' })).toBeEnabled())
+    await user.click(screen.getByRole('button', { name: 'Combine' }))
+    await waitFor(() => expect(api.mcRun).toHaveBeenCalled())
+    expect(vi.mocked(api.mcRun).mock.calls[0][0].groups).toEqual({ 'Sus scrofa': ['Sus scrofa'] })
+  })
+
   it('asks for a different name when two classifiers share one', async () => {
     const user = userEvent.setup()
     render(<MultiClassifierForm onConverted={vi.fn()} />)
