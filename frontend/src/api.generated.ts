@@ -609,7 +609,7 @@ export interface paths {
         };
         /**
          * Proxy Image
-         * @description Proxy a remote image URL to bypass browser CORS restrictions.
+         * @description A photo of the session whose ``filePath`` is a URL, fetched by the server. Any other address is refused.
          */
         get: operations["proxy_image_api_proxy_image_get"];
         put?: never;

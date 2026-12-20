@@ -2,7 +2,6 @@ from fastapi import APIRouter, Response
 from fastapi.responses import FileResponse
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 
-from camtrap_verify.modules.media.domain.ports import MediaService
 from camtrap_verify.modules.sessions.domain.ports import PhotoService
 
 
@@ -26,7 +25,7 @@ def serve_image(media_id: str, obs: str | None = None, boxes: bool = False, v: s
 
 
 @router.get("/proxy-image")
-def proxy_image(url: str, media: FromDishka[MediaService]) -> Response:
-    """Proxy a remote image URL to bypass browser CORS restrictions."""
-    content, media_type = media.remote(url)
-    return Response(content=content, media_type=media_type)
+def proxy_image(url: str, photos: FromDishka[PhotoService]) -> Response:
+    """A photo of the session whose ``filePath`` is a URL, fetched by the server. Any other address is refused."""
+    content, media_type = photos.remote_photo(url)
+    return Response(content=content, media_type=media_type, headers={"X-Content-Type-Options": "nosniff"})

@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 from camtrap_verify.modules.camtrapdp.domain.ports import CamtrapService
+from camtrap_verify.modules.media.domain.image_types import image_type
 from camtrap_verify.modules.media.domain.paths import is_remote_path
 from camtrap_verify.modules.media.domain.placeholder import error_image
 from camtrap_verify.modules.media.domain.ports import MediaFiles, MediaLocator, MediaService, RemoteImages
@@ -74,13 +75,18 @@ class MediaUseCases(MediaService):
     def remote(self, url: str) -> tuple[bytes, str]:
         logger.debug("Proxying image: %s", url)
         try:
-            status, content, media_type = self._remote_images.fetch(url)
+            status, content, _ = self._remote_images.fetch(url)
         except Exception as exc:
             logger.warning("Proxy image failed (%s): %s", type(exc).__name__, url)
             return error_image("Network error")
         if status != 200:
             logger.warning("Proxy image HTTP %d: %s", status, url)
             return error_image(f"HTTP {status}")
+        # The type the other server says is not believed: what is served runs on the origin of the application.
+        media_type = image_type(content)
+        if media_type is None:
+            logger.warning("Proxy image: what %s answered is not an image", url)
+            return error_image("Not an image")
         return content, media_type
 
     def ambiguities(self, media: pd.DataFrame, image_base_dir: str) -> list[dict]:

@@ -58,6 +58,10 @@ class PhotoService(ABC):
         """A candidate photo, with the boxes of an observation drawn when asked."""
 
     @abstractmethod
+    def remote_photo(self, url: str) -> tuple[bytes, str]:
+        """A photo of the active session kept on another server, as ``(bytes, media type)``. No other address is fetched."""
+
+    @abstractmethod
     def media_lookup(self, media_id: str) -> Optional[Document]:
         """``filePath``, ``deploymentID`` and ``fileName`` of a candidate photo."""
 
