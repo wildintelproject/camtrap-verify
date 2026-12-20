@@ -1,5 +1,6 @@
 """Sessions kept as folders on disk, and the app's own list of them."""
 import json
+import os
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -51,6 +52,12 @@ class SessionFolders(SessionStore):
 
     def write_rejected(self, session_dir: Path, media_ids: set[str]) -> None:
         (folders_of(session_dir)["rejected"]).write_text(json.dumps(list(media_ids)))
+
+    def same_folder(self, left: Path, right: Path) -> bool:
+        try:
+            return left.resolve() == right.resolve()
+        except (OSError, RuntimeError):
+            return os.path.normcase(str(left)) == os.path.normcase(str(right))
 
     def create_folder(self, base_out: Path) -> Path:
         name = datetime.now().strftime("%Y-%m-%d_%H%M%S")

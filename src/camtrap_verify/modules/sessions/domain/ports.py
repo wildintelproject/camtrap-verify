@@ -236,6 +236,10 @@ class SessionStore(ABC):
     """What the module needs from the disk: session folders and the app's own files."""
 
     @abstractmethod
+    def same_folder(self, left: Path, right: Path) -> bool:
+        """Whether both name one folder, whatever the way (a link, a ``.``, another case on a system that ignores it)."""
+
+    @abstractmethod
     def read_config(self, session_dir: Path) -> Document:
         """Read ``config.json``; raises OSError or ValueError."""
 

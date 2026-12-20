@@ -1,5 +1,4 @@
 """The preferences contract over their store."""
-import os
 from urllib.parse import urlsplit
 import re
 from pathlib import Path
@@ -86,19 +85,17 @@ class PreferencesUseCases(PreferencesService):
     def get(self) -> dict:
         return self._view(self._store.read())
 
-    @staticmethod
-    def _view(saved: dict) -> dict:
-        return {key: PreferencesUseCases._clean(key, saved[key]) if key in saved and _valid(key, saved[key]) else default
+    def _view(self, saved: dict) -> dict:
+        return {key: self._clean(key, saved[key]) if key in saved and _valid(key, saved[key]) else default
                 for key, default in DEFAULTS.items()}
 
-    @staticmethod
-    def _clean(key: str, value):
+    def _clean(self, key: str, value):
         if isinstance(DEFAULTS[key], float):
             return float(value)
         value = value.strip() if isinstance(value, str) else value
         if key == "trapper_url":
             return _without_login(value)
-        return os.path.expanduser(value) if key in PATH_KEYS and value else value
+        return self._store.expand(value) if key in PATH_KEYS and value else value
 
     def update(self, changes: dict) -> dict:
         for key, value in changes.items():
@@ -152,8 +149,8 @@ class PreferencesUseCases(PreferencesService):
 
     def config_file(self, config_id: str) -> Path:
         self._known(config_id)
-        path = self._store.path_of(config_id)
-        if not path.is_file() or path.resolve().parent != path.parent.resolve():     # a link to a file elsewhere is not served
+        path = self._store.own_file(config_id)
+        if path is None:
             raise AppError(404, "There is no settings file yet.")
         return path
 

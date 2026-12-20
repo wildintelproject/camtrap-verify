@@ -93,5 +93,13 @@ class PreferencesStore(ABC):
         """Where the file of that config is (or would be)."""
 
     @abstractmethod
+    def expand(self, path: str) -> str:
+        """A path as the user typed it, with ``~`` as their home folder."""
+
+    @abstractmethod
+    def own_file(self, config_id: str) -> Path | None:
+        """The saved file of a config: None when there is none, or when it is a link to a file elsewhere."""
+
+    @abstractmethod
     def create(self, config_id: str, preferences: Document) -> None:
         """Writes a new config; AppError 422 when there is one with that id already (two instances creating the same name)."""

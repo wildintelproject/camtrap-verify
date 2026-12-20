@@ -9,6 +9,7 @@
 entrypoints/ are the ways into the app (the API) and where it is put together; web/ is the server that hosts the API.
 """
 import ast
+import re
 from pathlib import Path
 
 import pytest
@@ -117,6 +118,31 @@ def test_the_ports_name_their_shapes(path: Path):
     bare = [n.lineno for a in annotations for n in ast.walk(a)
             if isinstance(n, ast.Name) and n.id in {"dict", "list", "set", "tuple"} and id(n) not in keyed]
     assert not bare, f"{_name(path)} has a bare container at lines {bare}"
+
+
+# What reaches the disk or the home folder, and no port has a method called so
+DISK = {"read_text", "write_text", "read_bytes", "write_bytes", "mkdir", "unlink", "rmdir", "touch", "iterdir", "rglob",
+        "stat", "expanduser", "home", "cwd", "samefile"}
+# Names a path and a port share: allowed only when asked of a port
+ASKED_OF_A_PORT = {"exists", "is_file", "is_dir", "resolve", "glob"}
+PORT = re.compile(r"self\._\w+|decisions|resolver|d")
+PURE_OS = {"os.path", "os.path.normcase", "os.path.splitext"}       # work on the text of a path only
+
+
+@pytest.mark.parametrize("path", CORE, ids=_name)
+def test_the_domain_and_the_use_cases_leave_the_disk_to_the_ports(path: Path):
+    wrong = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "open":
+            wrong.add("open()")
+        if not isinstance(node, ast.Attribute):
+            continue
+        said, receiver = ast.unparse(node), ast.unparse(node.value)
+        if said.startswith("os.") and said not in PURE_OS:
+            wrong.add(said)
+        elif node.attr in DISK or (node.attr in ASKED_OF_A_PORT and not PORT.fullmatch(receiver)):
+            wrong.add(said)
+    assert not wrong, f"{_name(path)} reaches the system: {sorted(wrong)}"
 
 
 @pytest.mark.parametrize("path", _files("modules/**/*.py"), ids=_name)
