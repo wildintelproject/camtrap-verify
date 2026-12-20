@@ -157,7 +157,8 @@ export default function SetupPage({ onSetup }: Props) {
       const start = sessionStart(config, prefs)
       setForm((f) => ({
         ...f,
-        ...Object.fromEntries(Object.entries(start).filter(([k]) => f[k as keyof typeof f] === DEFAULT[k as keyof typeof DEFAULT])),
+        // only what is of the form: a config.json holds more (where the session is, figures of its dataset)
+        ...Object.fromEntries(Object.entries(start).filter(([k]) => k in DEFAULT && f[k as keyof typeof f] === DEFAULT[k as keyof typeof DEFAULT])),
       }))
       if (config) {
         setSelectedSpecies((s) => (s.size > 0 ? s : new Set(config.target_species)))
@@ -613,13 +614,14 @@ export default function SetupPage({ onSetup }: Props) {
             const tf = trapperForm
             const setTF = (k: keyof typeof tf, v: string | boolean) => {
               abandonGeneration()
-              setTrapperForm(f => ({ ...f, [k]: v }))
-              if (k === 'url' || k === 'user' || k === 'password' || k === 'verifySsl') {
+              const changesServer = k === 'url' || k === 'user' || k === 'password' || k === 'verifySsl'
+              // another server or account: the projects chosen belong to the one before
+              setTrapperForm(f => ({ ...f, [k]: v, ...(changesServer ? { researchProject: '', classificationProject: '' } : {}) }))
+              if (changesServer) {
                 trapperAttempt.current++                    // a test in progress no longer counts
                 setTrapperConn({ status: 'idle', message: '' })
                 setTrapperResearchProjects([])
                 setTrapperClassificationProjects([])
-                setTrapperForm(f => ({ ...f, [k]: v, researchProject: '', classificationProject: '' }))
               }
             }
             const hasProject = tf.researchProject !== ''
