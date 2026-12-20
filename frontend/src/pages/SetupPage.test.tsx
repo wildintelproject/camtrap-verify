@@ -49,6 +49,14 @@ describe('local data formats', () => {
     }
   })
 
+  it('keeps the source and the format chosen on show', async () => {
+    await openFormats()
+    await userEvent.click(screen.getByRole('button', { name: /Classifiers and reference/ }))
+
+    expect(screen.getByRole('button', { name: /Local filesystem/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Classifiers and reference/, pressed: true })).toBeInTheDocument()
+  })
+
   it('opens the combination form from that option', async () => {
     await openFormats()
     await userEvent.click(screen.getByRole('button', { name: /Classifiers and reference/ }))

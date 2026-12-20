@@ -45,6 +45,8 @@
     "edit_step": "Edytuj: {{title}}"
   },
   "setup": {
+    "section_source": "Źródło danych",
+    "section_format": "Format danych",
     "review_title": "Sprawdź i rozpocznij",
     "review_desc": "Oto, co zostanie zrobione. Jeśli coś się nie zgadza, popraw ten krok ołówkiem.",
     "review_table": "Co zostanie zrobione",
@@ -151,8 +153,6 @@
     "hint_record_rejection_species": "Dodaje opcjonalne pole przy odrzuconych zdarzeniach detekcji, aby wpisać czym naprawdę jest zwierzę (gatunek, człowiek lub brak zwierzęcia). Nigdy nie zmienia weryfikacji: odrzucenie pozostaje odrzuceniem. Służy do raportowania głównych źródeł fałszywych alarmów dla każdego gatunku. Domyślnie wyłączone.",
     "label_burst_context": "Pokaż wszystkie klatki zdarzenia",
     "hint_burst_context": "Zawiera wszystkie klatki z tego samego stanowiska między pierwszym a ostatnim wykryciem gatunku docelowego, nawet jeśli nie są oznaczone jako gatunek docelowy. Są przyciemnione w karuzeli i nie wpływają na decyzję.",
-    "local_format_title": "Format danych",
-    "local_format_desc": "W jakim formacie są Twoje dane?",
     "local_format_camtrapdp": "Katalog CamtrapDP",
     "local_format_camtrapdp_desc": "Folder z deployments.csv, media.csv i observations.csv",
     "local_format_deepfaune": "CSV DeepFaune",

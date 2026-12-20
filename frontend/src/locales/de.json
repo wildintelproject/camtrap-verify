@@ -45,6 +45,8 @@
     "edit_step": "{{title}} bearbeiten"
   },
   "setup": {
+    "section_source": "Datenquelle",
+    "section_format": "Datenformat",
     "review_title": "Prüfen und starten",
     "review_desc": "Das wird jetzt getan. Wenn etwas nicht stimmt, bearbeiten Sie den Schritt mit dem Stift.",
     "review_table": "Was getan wird",
@@ -151,8 +153,6 @@
     "hint_record_rejection_species": "Fügt abgelehnten Detektionsereignissen ein optionales Feld hinzu, um einzutragen, was das Tier wirklich ist (eine Art, ein Mensch oder kein Tier). Die Verifikation ändert sich nie: Eine Ablehnung bleibt eine Ablehnung. Dient dazu, die Hauptquellen falsch-positiver Treffer je Art auszuweisen. Standardmäßig aus.",
     "label_burst_context": "Alle Frames des Ereignisses anzeigen",
     "hint_burst_context": "Enthält alle Frames desselben Einsatzes zwischen der ersten und letzten Detektion der Zielart, auch wenn sie nicht als Zielart markiert sind. Sie erscheinen im Karussell gedimmt und beeinflussen die Entscheidung nicht.",
-    "local_format_title": "Datenformat",
-    "local_format_desc": "In welchem Format liegen Ihre Daten vor?",
     "local_format_camtrapdp": "CamtrapDP-Verzeichnis",
     "local_format_camtrapdp_desc": "Ordner mit deployments.csv, media.csv und observations.csv",
     "local_format_deepfaune": "DeepFaune CSV",

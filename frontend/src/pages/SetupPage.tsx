@@ -66,6 +66,19 @@ const SOURCES = [
     icon: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9s1.3-6.5 3.8-9z" /></> },
 ] as const
 
+// The formats of the data of this computer
+const FORMATS = [
+  { value: 'camtrapdp', emoji: '📁', title: 'setup.local_format_camtrapdp', desc: 'setup.local_format_camtrapdp_desc' },
+  { value: 'deepfaune', emoji: '🤖', title: 'setup.local_format_deepfaune', desc: 'setup.local_format_deepfaune_desc' },
+  { value: 'csv', emoji: '📊', title: 'setup.local_format_csv', desc: 'setup.local_format_csv_desc' },
+  { value: 'multiclassifier', emoji: '🧩', title: 'setup.local_format_mc', desc: 'setup.local_format_mc_desc' },
+] as const
+
+const sectionClass = 'text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2'
+const choiceClass = (chosen: boolean) => `rounded-xl border text-left transition-colors ${chosen
+  ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
+  : 'border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500'}`
+
 const REVIEW = 4          // the last step: what is going to be done, before it is done
 
 export default function SetupPage({ onSetup }: Props) {
@@ -316,6 +329,26 @@ export default function SetupPage({ onSetup }: Props) {
     setStep(i)
   }
 
+  // A combination of classifiers ends up as a CamtrapDP directory: the card that stays chosen is the one that was picked
+  const chosenFormat = mcLocked ? 'multiclassifier' : localFormat
+
+  function chooseSource(value: 'local' | 'trapper') {
+    if (value === sourceType) return
+    setStepError(null)
+    setConvertError(null)
+    setSourceType(value)
+    setLocalFormat(null)
+    setMcLocked(false)
+  }
+
+  function chooseFormat(value: (typeof FORMATS)[number]['value']) {
+    if (value === chosenFormat) return
+    setStepError(null)
+    setConvertError(null)
+    setLocalFormat(value)
+    setMcLocked(false)
+  }
+
   function goBack() {
     setStepError(null)
     if (step === 0 && sourceType === 'local' && localFormat !== null) {
@@ -543,13 +576,14 @@ export default function SetupPage({ onSetup }: Props) {
         canEdit={!submitting} onEdit={() => goTo(0)} summary={sourceSummary}>
         {step === 0 && (<>
           {notices}
-          {/* ── Step 0a: source selection ── */}
-          {step === 0 && sourceType === null && (
-            <div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* ── Step 0a: the source and, for this computer, the format; what is chosen stays on show ── */}
+          {step === 0 && (
+            <div className="mb-6">
+              <p className={sectionClass}>{t('setup.section_source')}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {SOURCES.map((o) => (
-                  <button key={o.value} type="button" onClick={() => setSourceType(o.value)}
-                    className="flex items-center gap-4 p-4 rounded-xl border border-zinc-300 dark:border-zinc-700 text-left hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors">
+                  <button key={o.value} type="button" aria-pressed={sourceType === o.value} onClick={() => chooseSource(o.value)}
+                    className={`flex items-center gap-4 p-4 ${choiceClass(sourceType === o.value)}`}>
                     <span className={`w-11 h-11 flex items-center justify-center rounded-lg border shrink-0 ${o.tone}`}>
                       <svg aria-hidden="true" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">{o.icon}</svg>
                     </span>
@@ -560,6 +594,19 @@ export default function SetupPage({ onSetup }: Props) {
                   </button>
                 ))}
               </div>
+
+              {sourceType === 'local' && (<>
+                <p className={`${sectionClass} mt-5`}>{t('setup.section_format')}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {FORMATS.map((o) => (
+                    <button key={o.value} type="button" title={t(o.desc)} aria-pressed={chosenFormat === o.value} onClick={() => chooseFormat(o.value)}
+                      className={`flex flex-col items-start gap-2 p-4 ${choiceClass(chosenFormat === o.value)}`}>
+                      <span aria-hidden="true" className="text-2xl">{o.emoji}</span>
+                      <strong className="text-sm text-zinc-900 dark:text-zinc-100">{t(o.title)}</strong>
+                    </button>
+                  ))}
+                </div>
+              </>)}
             </div>
           )}
 
@@ -765,56 +812,6 @@ export default function SetupPage({ onSetup }: Props) {
               </div>
             )
           })()}
-
-          {/* ── Step 0c: local format selector ── */}
-          {step === 0 && sourceType === 'local' && localFormat === null && (
-            <div>
-              <h4 className="text-lg font-semibold mb-1">{t('setup.local_format_title')}</h4>
-              <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">{t('setup.local_format_desc')}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <button
-                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
-                  onClick={() => setLocalFormat('camtrapdp')}
-                >
-                  <span className="text-4xl">📁</span>
-                  <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                    {t('setup.local_format_camtrapdp')}
-                  </strong>
-                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_camtrapdp_desc')}</span>
-                </button>
-                <button
-                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
-                  onClick={() => setLocalFormat('deepfaune')}
-                >
-                  <span className="text-4xl">🤖</span>
-                  <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                    {t('setup.local_format_deepfaune')}
-                  </strong>
-                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_deepfaune_desc')}</span>
-                </button>
-                <button
-                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
-                  onClick={() => setLocalFormat('csv')}
-                >
-                  <span className="text-4xl">📊</span>
-                  <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                    {t('setup.local_format_csv')}
-                  </strong>
-                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_csv_desc')}</span>
-                </button>
-                <button
-                  className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors text-center group"
-                  onClick={() => setLocalFormat('multiclassifier')}
-                >
-                  <span className="text-4xl">🧩</span>
-                  <strong className="text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                    {t('setup.local_format_mc')}
-                  </strong>
-                  <span className="text-zinc-500 dark:text-zinc-400 text-sm">{t('setup.local_format_mc_desc')}</span>
-                </button>
-              </div>
-            </div>
-          )}
 
           {/* ── Step 0d: CamtrapDP directory ── */}
           {step === 0 && sourceType === 'local' && localFormat === 'camtrapdp' && (
