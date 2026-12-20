@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from camtrap_verify.shared.infrastructure.atomic import replacing
 from camtrap_verify.shared.tables import Tables
 
 
@@ -27,9 +28,8 @@ class FileTables(Tables):
 
     def write(self, name: str, table: pd.DataFrame) -> None:
         target = self.folder / name
-        tmp = target.with_name(target.name + ".tmp")
-        table.to_csv(tmp, index=False)
-        tmp.replace(target)                                 # written whole or not at all
+        with replacing(target) as tmp:
+            table.to_csv(tmp, index=False)
 
     def delete(self, name: str) -> None:
         (self.folder / name).unlink(missing_ok=True)

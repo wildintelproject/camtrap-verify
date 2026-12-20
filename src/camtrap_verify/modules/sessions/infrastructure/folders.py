@@ -10,6 +10,7 @@ import pandas as pd
 from camtrap_verify.modules.sessions.domain.records import folders_of
 from camtrap_verify.modules.sessions.domain.ports import SessionStore
 from camtrap_verify.modules.sessions.infrastructure.transfer import MANIFEST_OPTIONS, check_zip, export_zip, extract_zip, folder_state, restore_zip
+from camtrap_verify.shared.infrastructure.atomic import replacing
 from camtrap_verify.shared.infrastructure.file_tables import FileTables
 from camtrap_verify.shared.tables import Tables
 
@@ -32,9 +33,8 @@ class SessionFolders(SessionStore):
 
     def write_config(self, session_dir: Path, config: dict) -> None:
         cfg_file = folders_of(session_dir)["config"]
-        tmp = cfg_file.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(config, indent=2))
-        tmp.replace(cfg_file)
+        with replacing(cfg_file) as tmp:
+            tmp.write_text(json.dumps(config, indent=2))
 
     def has_config(self, session_dir: Path) -> bool:
         return (folders_of(session_dir)["config"]).exists()
