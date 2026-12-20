@@ -7,7 +7,7 @@ import i18n from '../i18n'
 const api = vi.hoisted(() => ({
   getState: vi.fn(), getRecentSessions: vi.fn(), getSpecies: vi.fn(), renameSession: vi.fn(), loadSession: vi.fn(),
   mcDefaults: vi.fn(), getPreferences: vi.fn(), trapperLogin: vi.fn(), trapperResearchProjects: vi.fn(), trapperClassificationProjects: vi.fn(),
-  trapperGenerate: vi.fn(), trapperGenerateStatus: vi.fn(), inspectDir: vi.fn(),
+  trapperGenerate: vi.fn(), trapperGenerateStatus: vi.fn(), inspectDir: vi.fn(), checkImages: vi.fn(),
 }))
 const ApiError = vi.hoisted(() => class extends Error {
   status: number
@@ -215,5 +215,58 @@ describe('the wizard as a single page', () => {
     expect(await screen.findByRole('region', { name: 'Data source and format' })).toHaveTextContent('How would you like to load the data?')
     expect(screen.getAllByRole('img', { name: 'Locked' })).toHaveLength(4)
     expect(screen.queryByText('Do you want to continue?')).not.toBeInTheDocument()
+  })
+})
+
+describe('a dataset typed by hand', () => {
+  const dataset = (species: string, year: number) => ({
+    species: [species], study_start: `${year}-01-01`, study_end: `${year}-01-31`, datapackage_errors: [], vernacular_names: {},
+  })
+
+  beforeEach(() => {
+    api.checkImages.mockResolvedValue({ total: 0, missing: 0, permission_denied: 0, ambiguous: [] })
+    api.inspectDir.mockImplementation((path: string) => {
+      if (path === '/a') return Promise.resolve(dataset('Sus scrofa', 2024))
+      if (path === '/b') return Promise.resolve(dataset('Vulpes vulpes', 2025))
+      return Promise.reject(new Error('no observations.csv'))
+    })
+  })
+
+  async function inspectThenType(path: string) {
+    renderSetup()
+    await userEvent.click(await screen.findByRole('button', { name: /Local filesystem/ }))
+    await userEvent.click(screen.getByRole('button', { name: i18n.t('setup.local_format_camtrapdp') }))
+    const input = () => screen.getByPlaceholderText(i18n.t('setup.placeholder_data_dir'))
+    await userEvent.type(input(), '/a')
+    await userEvent.click(screen.getByRole('button', { name: /^Next/ }))
+    await screen.findByRole('checkbox', { name: /Sus scrofa/ })
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Data source and format' }))
+    await userEvent.clear(input())
+    await userEvent.type(input(), path)
+    await userEvent.click(screen.getByRole('button', { name: /^Next/ }))
+  }
+
+  it('takes the species and the period of the new one', async () => {
+    await inspectThenType('/b')
+
+    expect(await screen.findByRole('checkbox', { name: /Vulpes vulpes/ })).toBeChecked()
+    expect(screen.queryByRole('checkbox', { name: /Sus scrofa/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Next/ }))
+    expect(screen.getByDisplayValue('2025-01-01')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('2025-01-31')).toBeInTheDocument()
+  })
+
+  it('keeps nothing of the previous one when the new one cannot be read', async () => {
+    await inspectThenType('/nowhere')
+
+    expect(await screen.findByText(i18n.t('setup.no_species'))).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Sus scrofa/ })).not.toBeInTheDocument()
+  })
+
+  it('is not read again when the path has not changed', async () => {
+    await inspectThenType('/a')
+
+    await screen.findByRole('checkbox', { name: /Sus scrofa/ })
+    expect(api.inspectDir).toHaveBeenCalledTimes(1)
   })
 })
