@@ -182,6 +182,21 @@ describe('GalleryPage', () => {
     expect(body.decisions).toEqual({ a: 'confirmed' })
   })
 
+  it('does not send the progress again while the one before is on its way', async () => {
+    api.getSpecies.mockResolvedValue([stats({ current_iteration: 3 })])
+    let arrive: () => void = () => {}
+    api.saveProgress.mockImplementationOnce(() => new Promise((resolve) => { arrive = () => resolve({ success: true, saved_at: '2026-01-01T10:00:00+00:00', n: 1 }) }))
+    renderGallery()
+    await userEvent.click(await screen.findByRole('button', { name: /Confirm all in this location/ }))
+    await waitFor(() => expect(api.saveProgress).toHaveBeenCalledTimes(1), { timeout: 5000 })
+    await userEvent.click(screen.getAllByRole('button', { name: /Unsure/ })[0])                  // another decision
+    await new Promise((r) => setTimeout(r, 3000))                     // past the autosave wait
+    expect(api.saveProgress).toHaveBeenCalledTimes(1)
+    arrive()
+    await waitFor(() => expect(api.saveProgress).toHaveBeenCalledTimes(2))
+    expect(api.saveProgress.mock.calls[1][1].decisions).toEqual({ a: 'unsure' })
+  }, 20000)
+
   it('reopens the previous round and loads it', async () => {
     api.getSpecies.mockResolvedValue([stats({ current_iteration: 3 })])
     api.reopenRound.mockResolvedValue({ success: true, iteration: 2, restored: 1 })
