@@ -1892,7 +1892,7 @@ def test_import_opens_the_session_in_a_new_folder(client, setup_session, tmp_pat
     assert dest.parent == import_root and dest != sd
     assert (dest / "decisions" / "decisions_x_iter1.csv").read_text() == "a\n1\n"
     cfg = r.json()["config"]
-    assert cfg["session_dir"] == str(dest) and cfg["output_dir"] == str(dest / "camtrap_dp_verified")
+    assert cfg["session_dir"] == str(dest) and cfg["output_dir"] == str(dest.parent)
     assert client.get("/api/state").json()["session_dir"] == str(dest)
 
 

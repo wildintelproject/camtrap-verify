@@ -17,6 +17,8 @@ const HIDDEN_IN_NORMAL = ['gap_seconds', 'review_order', 'include_burst_context'
 export function sessionStart(left: WorkflowConfig | null | undefined, prefs: Partial<Preferences> | null): Partial<WorkflowConfig> {
   if (left) {
     const start: Partial<WorkflowConfig> = { ...left, session_name: '' }      // a new session must not inherit the old name
+    // a session imported by an earlier version says its own camtrap_dp_verified: the next one must not be made inside it
+    if (/[\\/]camtrap_dp_verified[\\/]?$/.test(start.output_dir ?? '')) start.output_dir = ''
     if (prefs?.expert !== false) return start
     for (const key of HIDDEN_IN_NORMAL) delete start[key]
     const settings = startingValues(prefs)

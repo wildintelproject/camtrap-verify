@@ -57,4 +57,10 @@ describe('where a new session starts from in normal mode', () => {
   it('takes everything from the session left in expert mode', () => {
     expect(sessionStart(left, { expert: true, gap_seconds: 90 })).toMatchObject({ gap_seconds: 45, output_dir: '/elsewhere' })
   })
+
+  it('does not take as the folder of the next session what an imported one said of itself', () => {
+    for (const output_dir of ['/out/a_imported/camtrap_dp_verified', 'C:\\out\\a_imported\\camtrap_dp_verified']) {
+      expect(sessionStart({ ...left, output_dir }, { expert: true }).output_dir).toBe('')
+    }
+  })
 })
