@@ -139,6 +139,10 @@ class SessionFolders(SessionStore):
     def reach(self, path: Path) -> None:
         path.stat()
 
+    def first_bytes(self, path: Path) -> bytes:
+        with path.open("rb") as f:
+            return f.read(16)
+
     def has_contents(self, folder: Path) -> bool:
         return folder.is_dir() and any(folder.iterdir())
 

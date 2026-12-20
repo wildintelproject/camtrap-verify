@@ -360,6 +360,10 @@ class SessionStore(SessionHistory, SessionArchives):
         """Check the file can be reached; raises OSError."""
 
     @abstractmethod
+    def first_bytes(self, path: Path) -> bytes:
+        """The start of a file, enough to tell what kind of image it is; raises OSError."""
+
+    @abstractmethod
     def has_contents(self, folder: Path) -> bool:
         """Whether the folder is there and not empty."""
 
