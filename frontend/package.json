@@ -14,12 +14,12 @@
   },
   "dependencies": {
     "@types/react-router-dom": "^5.3.3",
-    "i18next": "^27.2.12",
+    "i18next": "^27.2.13",
     "i18next-browser-languagedetector": "^8.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "yet-another-react-lightbox": "^3.33.2"
   },
   "devDependencies": {
@@ -36,7 +36,7 @@
     "oxlint": "^1.98.0",
     "tailwindcss": "^4.0.0",
     "typescript": "~7.0.2",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
