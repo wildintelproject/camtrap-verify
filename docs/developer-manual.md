@@ -324,6 +324,15 @@ The backend is organised in modules with ports and adapters, like wildintel-uplo
 A layer only looks inwards, and a module uses another only through its domain.
 `tests/unit/app/test_architecture.py` checks it, including which modules each one may use.
 
+**Between modules, where we want to get.** A module should know another only by its contract (`domain/ports.py` and `domain/shapes.py`):
+
+1. Data and state are asked for through the port of the module that owns them. No other module reads or writes its files, by function or by name.
+2. Vocabulary may be imported directly: constants and pure functions on values (tags, column names, path and URL helpers).
+3. The `DEBT` list of the architecture test is empty.
+
+Today `results` and `workflow` still reach into the decisions, the review log and the progress of `review`. The test lists those
+imports (`DEBT`) and the vocabulary (`VOCABULARY`): adding one fails, and so does leaving listed one that is gone (issue #290).
+
 ### Modules
 
 | Module | Responsibility | Routes |

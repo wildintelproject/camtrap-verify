@@ -237,6 +237,75 @@ def test_a_port_names_the_shapes_it_answers_with(path: Path):
     assert not bare, f"{_name(path)}: {sorted(bare)} answer or take a dict without a name"
 
 
+# A module knows another by its contract, domain/ports.py and domain/shapes.py. These are the imports of anything else of it, there are today.
+# Where to get to (the issue of this list): the data and the state of a module are asked for through its port, and DEBT is empty.
+# Vocabulary (constants and pure functions on values) may stay. Nothing is added to DEBT; what is paid is taken out of it.
+VOCABULARY = {
+    ("backup/infrastructure/zip_archive.py", "sessions.domain.records"): "is_folder_name",
+    ("files/application/use_cases.py", "camtrapdp.domain.records"): "DEEPFAUNE_LABEL_MAP",
+    ("multiclassifier/infrastructure/ingest.py", "camtrapdp.domain.records"): "detect_site_col",
+    ("multiclassifier/infrastructure/pipeline.py", "camtrapdp.domain.tags"): "TAG_FILTERED TAG_REFERENCE",
+    ("results/application/use_cases.py", "sessions.domain.records"): "EXPORT_STALE_MARKER OUTPUTS_STALE_MARKER",
+    ("results/domain/export.py", "camtrapdp.domain.records"): "restore_observation_ids",
+    ("results/domain/export.py", "camtrapdp.domain.tags"): "TAG_ACTUAL_SPECIES TAG_ADDED TAG_CONFIRMED TAG_REJECTED TAG_UNSURE",
+    ("results/domain/histories.py", "camtrapdp.domain.records"): "detect_site_col",
+    ("results/domain/histories.py", "review.domain.candidates"): "config_occasion_hours occasion_windows_dt",
+    ("results/infrastructure/archive.py", "sessions.domain.records"): "EXPORT_STALE_MARKER OUTPUTS_STALE_MARKER",
+    ("results/infrastructure/export.py", "camtrapdp.domain.datapackage"): "generate_default_datapackage",
+    ("review/domain/candidates.py", "camtrapdp.domain.records"): "BOX_COLS detect_site_col",
+    ("review/domain/candidates.py", "camtrapdp.domain.tags"): "TAG_FILTERED has_tag",
+    ("review/domain/events.py", "media.domain.paths"): "count_boxes",
+    ("review/domain/events.py", "media.domain.urls"): "gallery_frame_img_url",
+    ("review/domain/frames.py", "media.domain.paths"): "capture_seq",
+    ("sessions/application/photos.py", "media.domain.image_types"): "image_type",
+    ("sessions/application/photos.py", "media.domain.paths"): "count_boxes is_remote_path",
+    ("sessions/application/use_cases.py", "media.domain.paths"): "is_remote_path",
+    ("workflow/application/use_cases.py", "camtrapdp.domain.records"): "compute_archive_stats",
+    ("workflow/application/use_cases.py", "sessions.domain.records"): "clean_session_name",
+}
+
+# results and workflow reach the decisions, the log and the progress of review without asking review for them
+DEBT = {
+    ("results/application/use_cases.py", "review.domain.decisions"): "rounds_completed",
+    ("results/application/use_cases.py", "review.domain.log"): "load_rejection_corrections load_review_log",
+    ("results/domain/effort.py", "review.domain.decisions"): "cell_states cleared_keys_set cross_keys_set load_all_decisions load_all_unsure",
+    ("results/domain/effort.py", "review.domain.log"): "CORRECTIONS_FILE load_rejection_corrections",
+    ("results/domain/export.py", "review.domain.decisions"):
+        ("added_cross_keys cleared_keys_set load_all_unsure load_cross load_pending_rejected rounds_completed "),
+    ("results/domain/histories.py", "review.domain.decisions"):
+        ("added_cross_keys cell_states cross_keys_set load_all_decisions load_cross rounds_completed "),
+    ("results/domain/random_subsample.py", "review.domain.decisions"): "load_all_decisions rounds_completed",
+    ("results/domain/summary.py", "review.domain.decisions"): "added_cross_keys cell_states confirmed_keys_set load_cross rounds_completed",
+    ("results/domain/summary.py", "review.domain.log"): "load_review_log",
+    ("workflow/application/use_cases.py", "review.domain.candidates"): "build_candidates compute_min_score_exclusions",
+    ("workflow/application/use_cases.py", "review.domain.decisions"):
+        ("DECISION_COLUMNS cell_states confirmed_keys_set confirmed_observations cross_key load_all_decisions "
+         "load_all_unsure load_cross remove_cross_confirmations resolve_pending rounds_completed save_decisions "
+         "save_unsure set_cross_confirmation "),
+    ("workflow/application/use_cases.py", "review.domain.events"): "get_events",
+    ("workflow/application/use_cases.py", "review.domain.log"):
+        ("load_rejection_corrections load_review_log save_rejection_corrections save_review_log "),
+    ("workflow/application/use_cases.py", "review.domain.progress"): "clear_progress save_progress",
+}
+
+
+def test_a_module_reaches_no_further_into_another_than_is_written_down():
+    listed = {(file, module, name) for table in (VOCABULARY, DEBT) for (file, module), names in table.items() for name in names.split()}
+    found = set()
+    for path in _files("modules/**/*.py"):
+        mine = path.relative_to(SRC / "modules").as_posix()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not (isinstance(node, ast.ImportFrom) and (node.module or "").startswith(f"{PACKAGE}.modules.")):
+                continue
+            other = node.module.removeprefix(f"{PACKAGE}.modules.")
+            for alias in node.names:
+                full = f"{other}.{alias.name}".split(".")
+                if full[0] != mine.split("/")[0] and full[1:3] not in (["domain", "ports"], ["domain", "shapes"]):
+                    found.add((mine, other, alias.name))
+    assert not found - listed, f"new reaches into another module, ask through its port instead: {sorted(found - listed)}"
+    assert not listed - found, f"gone, take them out of the list: {sorted(listed - found)}"
+
+
 def test_no_folder_but_those_of_the_architecture():
     assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {
         "entrypoints", "modules", "shared", *SERVER}
